@@ -9,6 +9,11 @@ import {
 
 import { createClient } from '@/lib/supabase/server'
 import { PremiumForm } from '@/components/clientes/premium-form'
+import { FivipPointsForm } from '@/components/clientes/fivip-points-form'
+import {
+  FivipPointsHistory,
+  type FivipPointMovement,
+} from '@/components/clientes/fivip-points-history'
 
 export default async function ClientesPage() {
   const supabase = await createClient()
@@ -101,6 +106,46 @@ export default async function ClientesPage() {
 
   if (membershipResult.error) {
     throw new Error('No se pudieron consultar las membresias.')
+  }
+
+  const fpResult = ids.length
+    ? await supabase
+        .from('fp_test_movements')
+        .select(
+          'user_id, movement_type, points, reference, description, created_at',
+          { count: 'exact' }
+        )
+        .in('user_id', ids)
+        .order('created_at', { ascending: false })
+        .order('reference')
+        .limit(1000)
+    : { data: [], error: null, count: 0 }
+
+  const fpReady =
+    !fpResult.error &&
+    fpResult.data !== null &&
+    fpResult.count === fpResult.data.length &&
+    fpResult.data.every((movement) =>
+      (movement.movement_type === 'TEST_CREDIT' ||
+        movement.movement_type === 'TEST_DEBIT') &&
+      Number.isSafeInteger(Number(movement.points)) &&
+      Number(movement.points) > 0
+    )
+
+  const fpByUser = new Map<string, FivipPointMovement[]>()
+
+  if (fpReady) {
+    for (const movement of fpResult.data ?? []) {
+      const movements = fpByUser.get(movement.user_id) ?? []
+      movements.push({
+        movement_type: movement.movement_type,
+        points: Number(movement.points),
+        reference: movement.reference,
+        description: movement.description,
+        created_at: movement.created_at,
+      })
+      fpByUser.set(movement.user_id, movements)
+    }
   }
 
   const memberships = new Map(
@@ -213,6 +258,15 @@ export default async function ClientesPage() {
           const customerName =
             profile.full_name || 'Cliente FIVIP'
 
+          const movements = fpByUser.get(profile.id) ?? []
+          const balance = movements.reduce(
+            (total, movement) => total +
+              (movement.movement_type === 'TEST_CREDIT'
+                ? movement.points
+                : -movement.points),
+            0
+          )
+
           return (
             <article
               key={profile.id}
@@ -273,6 +327,31 @@ export default async function ClientesPage() {
                   />
                 </div>
 
+              </details>
+
+              <details className="mt-4">
+                <summary className="cursor-pointer rounded-xl border border-[#D4AF37]/40 px-4 py-3 text-sm font-semibold text-[#D4AF37]">
+                  Gestionar FIVIP POINTS
+                </summary>
+
+                {!fpReady || !Number.isSafeInteger(balance) || balance < 0 ? (
+                  <p role="alert" className="mt-4 rounded-lg border p-4 text-sm text-red-600">
+                    No se pudo consultar un saldo completo y valido de FP.
+                    Los ajustes estan temporalmente deshabilitados.
+                  </p>
+                ) : (
+                  <div className="mt-4 grid gap-4 xl:grid-cols-2">
+                    <FivipPointsForm
+                      userId={profile.id}
+                      customerName={customerName}
+                      balance={balance}
+                    />
+                    <FivipPointsHistory
+                      movements={movements}
+                      balance={balance}
+                    />
+                  </div>
+                )}
               </details>
 
             </article>
