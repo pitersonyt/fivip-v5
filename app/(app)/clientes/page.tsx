@@ -1,7 +1,14 @@
 
 import { redirect } from 'next/navigation'
-import { Users, Crown, ShieldCheck, UserCircle } from 'lucide-react'
+import {
+  Users,
+  Crown,
+  ShieldCheck,
+  UserCircle,
+} from 'lucide-react'
+
 import { createClient } from '@/lib/supabase/server'
+import { PremiumForm } from '@/components/clientes/premium-form'
 
 export default async function ClientesPage() {
   const supabase = await createClient()
@@ -30,18 +37,57 @@ export default async function ClientesPage() {
     redirect('/cliente')
   }
 
-  const {
-    data: profiles,
-    count,
-    error: profilesError,
-  } = await supabase
-    .from('customer_profiles')
-    .select('id, full_name', { count: 'exact' })
-    .order('id')
-    .limit(50)
+  const [
+    profilesResult,
+    methodsResult,
+    premiumResult,
+  ] = await Promise.all([
+    supabase
+      .from('customer_profiles')
+      .select('id, full_name', { count: 'exact' })
+      .order('full_name')
+      .order('id')
+      .limit(50),
 
-  if (profilesError || !profiles) {
+    supabase
+      .from('payment_methods')
+      .select('id, country_code, currency, method_name')
+      .eq('active', true)
+      .order('country_code')
+      .order('method_name'),
+
+    supabase
+      .from('membership_plans')
+      .select('monthly_price_usd')
+      .eq('code', 'PREMIUM')
+      .eq('active', true)
+      .single(),
+  ])
+
+  if (profilesResult.error || !profilesResult.data) {
     throw new Error('No se pudieron consultar los clientes.')
+  }
+
+  if (methodsResult.error) {
+    throw new Error('No se pudieron consultar los metodos de pago.')
+  }
+
+  if (premiumResult.error || !premiumResult.data) {
+    throw new Error('No se pudo consultar el precio Premium.')
+  }
+
+  const profiles = profilesResult.data
+  const methods = methodsResult.data ?? []
+
+  const monthlyPriceUsd = Number(
+    premiumResult.data.monthly_price_usd
+  )
+
+  if (
+    !Number.isFinite(monthlyPriceUsd) ||
+    monthlyPriceUsd <= 0
+  ) {
+    throw new Error('Precio Premium no valido.')
   }
 
   const ids = profiles.map((profile) => profile.id)
@@ -70,7 +116,7 @@ export default async function ClientesPage() {
       <header className="flex items-center justify-between">
         <div>
           <p className="text-sm text-muted-foreground">
-            FIVIP PRO V6
+            FIVIP PRO V6 / SUPER ADMIN
           </p>
 
           <h1 className="text-3xl font-bold">
@@ -85,7 +131,7 @@ export default async function ClientesPage() {
         <ShieldCheck className="h-9 w-9 text-[#D4AF37]" />
       </header>
 
-      <section className="grid gap-4 sm:grid-cols-2">
+      <section className="grid gap-4 sm:grid-cols-3">
 
         <div className="rounded-xl border bg-card p-5">
           <Users className="mb-3 h-7 w-7 text-[#D4AF37]" />
@@ -95,7 +141,7 @@ export default async function ClientesPage() {
           </p>
 
           <p className="mt-2 text-3xl font-bold">
-            {count ?? 'No disponible'}
+            {profilesResult.count ?? 'No disponible'}
           </p>
         </div>
 
@@ -103,20 +149,38 @@ export default async function ClientesPage() {
           <Crown className="mb-3 h-7 w-7 text-[#D4AF37]" />
 
           <p className="text-sm text-muted-foreground">
-            Planes disponibles
+            Mensualidad Premium
           </p>
 
-          <p className="mt-2 text-xl font-bold">
-            Standard / Premium
+          <p className="mt-2 text-3xl font-bold">
+            US$ {monthlyPriceUsd.toFixed(2)}
+          </p>
+        </div>
+
+        <div className="rounded-xl border bg-card p-5">
+          <p className="text-sm text-muted-foreground">
+            Metodos de pago activos
+          </p>
+
+          <p className="mt-2 text-3xl font-bold">
+            {methods.length}
           </p>
         </div>
 
       </section>
 
-      <section className="rounded-xl border bg-card">
+      {methods.length === 0 && (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
+          No hay metodos de pago habilitados.
+          Por ahora solo estan disponibles las
+          activaciones de cortesia.
+        </div>
+      )}
 
-        <div className="border-b p-5">
-          <h2 className="text-lg font-semibold">
+      <section className="flex flex-col gap-4">
+
+        <div>
+          <h2 className="text-xl font-semibold">
             Clientes registrados
           </h2>
 
@@ -126,7 +190,7 @@ export default async function ClientesPage() {
         </div>
 
         {profiles.length === 0 && (
-          <p className="p-6 text-sm text-muted-foreground">
+          <p className="rounded-xl border p-5 text-sm">
             No hay clientes registrados.
           </p>
         )}
@@ -146,41 +210,42 @@ export default async function ClientesPage() {
             ? premium ? 'PREMIUM' : 'STANDARD'
             : 'Sin membresia'
 
+          const customerName =
+            profile.full_name || 'Cliente FIVIP'
+
           return (
-            <div
+            <article
               key={profile.id}
-              className="flex flex-col gap-4 border-b p-5 last:border-b-0 sm:flex-row sm:items-center sm:justify-between"
+              className="rounded-2xl border bg-card p-5"
             >
 
-              <div className="flex items-start gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-4">
 
-                <UserCircle className="h-10 w-10 shrink-0 text-[#D4AF37]" />
+                <div className="flex items-start gap-3">
+                  <UserCircle className="h-10 w-10 shrink-0 text-[#D4AF37]" />
 
-                <div>
-                  <p className="font-semibold">
-                    {profile.full_name || 'Cliente FIVIP'}
-                  </p>
+                  <div>
+                    <p className="font-semibold">
+                      {customerName}
+                    </p>
 
-                  <p className="break-all text-xs text-muted-foreground">
-                    ID: {profile.id}
-                  </p>
+                    <p className="break-all text-xs text-muted-foreground">
+                      ID: {profile.id}
+                    </p>
 
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Vencimiento registrado: {
-                      membership?.expires_at
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      Vencimiento registrado:{' '}
+                      {membership?.expires_at
                         ? new Date(
                             membership.expires_at
                           ).toLocaleDateString('es-PE', {
                             timeZone: 'America/Lima',
                           })
-                        : 'Sin vencimiento'
-                    }
-                  </p>
+                        : 'Sin vencimiento'}
+                    </p>
+                  </div>
                 </div>
 
-              </div>
-
-              <div>
                 <span
                   className={
                     premium
@@ -190,24 +255,31 @@ export default async function ClientesPage() {
                 >
                   {plan}
                 </span>
+
               </div>
 
-            </div>
+              <details className="mt-5">
+
+                <summary className="cursor-pointer rounded-xl border border-[#D4AF37]/40 px-4 py-3 text-sm font-semibold text-[#D4AF37]">
+                  Gestionar membresia Premium
+                </summary>
+
+                <div className="mt-4">
+                  <PremiumForm
+                    userId={profile.id}
+                    customerName={customerName}
+                    monthlyPriceUsd={monthlyPriceUsd}
+                    methods={methods}
+                  />
+                </div>
+
+              </details>
+
+            </article>
           )
         })}
 
       </section>
-
-      <div className="rounded-xl border border-dashed p-5">
-        <h3 className="font-semibold">
-          Operaciones administrativas
-        </h3>
-
-        <p className="mt-2 text-sm text-muted-foreground">
-          Proximamente: activar Premium, renovar membresias,
-          gestionar FP de prueba y consultar pagos.
-        </p>
-      </div>
 
     </div>
   )
