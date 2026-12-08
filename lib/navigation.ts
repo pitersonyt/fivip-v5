@@ -106,10 +106,19 @@ export const navGroups: NavGroup[] = [
     label: 'Servicios',
     items: [encomiendasNav, entretenimientoNav],
   },
+  
+  {
+    label: 'Comunidad FIVIP',
+    items: [
+      { title: 'Clientes', href: '/clientes', icon: Users },
+      { title: 'Métodos de pago', href: '/metodos-pago', icon: CreditCard },
+    ],
+  },
   {
     label: 'Sistema',
     items: [{ title: 'Configuración', href: '/settings', icon: Settings }],
   },
+
 ]
 
 export function isNavItemActive(item: NavItem, pathname: string) {
