@@ -1,14 +1,43 @@
+
+import { redirect } from 'next/navigation'
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { MobileNav } from '@/components/layout/mobile-nav'
 import { UserMenu } from '@/components/layout/user-menu'
 import { BrandLogo } from '@/components/brand-logo'
-import { SupabaseNotice } from '@/components/supabase-notice'
-import { getCurrentUser } from '@/lib/supabase/server'
-import { isSupabaseConfigured } from '@/lib/supabase/config'
+import { createClient } from '@/lib/supabase/server'
 
-export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const user = await getCurrentUser()
-  const email = user?.email ?? null
+export default async function AppLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  const supabase = await createClient()
+
+  if (!supabase) {
+    throw new Error('Supabase V6 no configurado.')
+  }
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser()
+
+  if (!user || userError) {
+    redirect('/login')
+  }
+
+  const { data: isAdmin, error: roleError } =
+    await supabase.rpc('fivip_is_super_admin')
+
+  if (roleError || typeof isAdmin !== 'boolean') {
+    throw new Error('No se pudieron verificar los permisos.')
+  }
+
+  if (isAdmin !== true) {
+    redirect('/cliente')
+  }
+
+  const email = user.email ?? null
 
   return (
     <div className="min-h-dvh bg-background">
@@ -21,7 +50,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
       <div className="lg:pl-64">
         <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          {!isSupabaseConfigured() && <SupabaseNotice />}
           {children}
         </main>
       </div>
