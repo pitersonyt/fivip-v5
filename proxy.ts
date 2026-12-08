@@ -1,3 +1,4 @@
+
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
@@ -5,9 +6,11 @@ export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-  // Until Supabase is connected, the UI is browsable without authentication.
   if (!url || !anonKey) {
-    return NextResponse.next({ request })
+    return new NextResponse(
+      'FIVIP V6: servicio no configurado.',
+      { status: 503 }
+    )
   }
 
   let response = NextResponse.next({ request })
@@ -18,34 +21,75 @@ export async function proxy(request: NextRequest) {
         return request.cookies.getAll()
       },
       setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+        cookiesToSet.forEach(({ name, value }) =>
+          request.cookies.set(name, value)
+        )
+
         response = NextResponse.next({ request })
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
+
+        cookiesToSet.forEach(({ name, value, options }) =>
+          response.cookies.set(name, value, options)
+        )
       },
     },
   })
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  function redirectTo(path: string) {
+    const destination = request.nextUrl.clone()
+    destination.pathname = path
+    destination.search = ''
 
-  const isLoginRoute = request.nextUrl.pathname.startsWith('/login')
+    const redirectResponse = NextResponse.redirect(destination)
 
-  if (!user && !isLoginRoute) {
-    const loginUrl = request.nextUrl.clone()
-    loginUrl.pathname = '/login'
-    return NextResponse.redirect(loginUrl)
+    response.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie)
+    })
+
+    return redirectResponse
   }
 
-  if (user && isLoginRoute) {
-    const dashboardUrl = request.nextUrl.clone()
-    dashboardUrl.pathname = '/dashboard'
-    return NextResponse.redirect(dashboardUrl)
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser()
+
+  const pathname = request.nextUrl.pathname
+  const isLogin = pathname === '/login'
+
+  const isClientRoute =
+    pathname === '/cliente' ||
+    pathname.startsWith('/cliente/')
+
+  if (!user || userError) {
+    if (isLogin) return response
+    return redirectTo('/login')
+  }
+
+  const { data: isAdmin, error: roleError } =
+    await supabase.rpc('fivip_is_super_admin')
+
+  if (roleError || typeof isAdmin !== 'boolean') {
+    return new NextResponse(
+      'No se pudieron verificar los permisos.',
+      { status: 503 }
+    )
+  }
+
+  if (isLogin || pathname === '/') {
+    return redirectTo(
+      isAdmin ? '/dashboard' : '/cliente'
+    )
+  }
+
+  if (!isAdmin && !isClientRoute) {
+    return redirectTo('/cliente')
   }
 
   return response
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)'],
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+  ],
 }
