@@ -1,4 +1,3 @@
-
 import { redirect } from 'next/navigation'
 import {
   ArrowLeftRight,
@@ -15,13 +14,14 @@ import {
 import { createClient } from '@/lib/supabase/server'
 import { BrandLogo } from '@/components/brand-logo'
 import { signOut } from '@/app/actions/auth'
+import { MobileNav } from '@/components/cliente/mobile-nav'
 
 const services = [
   { name: 'Remesas', icon: ArrowLeftRight },
   { name: 'Encomiendas', icon: Package },
   { name: 'FAZZIL TV', icon: Tv },
   { name: 'Juegos', icon: Gamepad2 },
-  { name: 'Membresias', icon: Crown },
+  { name: 'Membresías', icon: Crown },
   { name: 'Soporte', icon: Headset },
 ]
 
@@ -72,18 +72,22 @@ export default async function ClientePage() {
       : `${balance.data} FP`
 
   return (
-    <div className="min-h-dvh bg-[#101010] text-white">
-      <main className="mx-auto max-w-5xl px-5 py-6">
+    <div
+      id="inicio"
+      className="min-h-dvh bg-[#101010] text-white"
+    >
+      <main className="mx-auto max-w-5xl px-4 pt-6 pb-28 md:px-6 md:pb-8">
 
         <header className="mb-8 flex items-center justify-between">
           <BrandLogo />
 
-          <UserCircle
-            className="h-8 w-8 text-[#D4AF37]"
-          />
+          <a href="#cuenta" aria-label="Mi cuenta">
+            <UserCircle className="h-8 w-8 text-[#D4AF37]" />
+          </a>
         </header>
 
         <section className="mb-6">
+
           <p className="text-sm text-zinc-400">
             Bienvenido a FIVIP PRO
           </p>
@@ -94,18 +98,24 @@ export default async function ClientePage() {
 
           <div className="mt-3 flex items-center gap-2 text-[#D4AF37]">
             <Crown className="h-5 w-5" />
-            <span>Membresia {plan}</span>
+            <span>Membresía {plan}</span>
           </div>
+
         </section>
 
-        <section className="mb-8 rounded-2xl border border-[#D4AF37]/40 bg-[#292216] p-6">
+        <section
+          id="puntos"
+          className="mb-8 scroll-mt-6 rounded-2xl border border-[#D4AF37]/40 bg-[#292216] p-5 md:p-6"
+        >
 
           <div className="flex items-center justify-between">
+
             <p className="text-sm text-[#D4AF37]">
               FIVIP POINTS
             </p>
 
             <Wallet className="h-7 w-7 text-[#D4AF37]" />
+
           </div>
 
           <p className="mt-3 text-4xl font-bold text-[#D4AF37]">
@@ -118,50 +128,82 @@ export default async function ClientePage() {
 
         </section>
 
-        <h2 className="mb-4 text-lg font-semibold">
-          Nuestros servicios
-        </h2>
+        <section id="servicios" className="scroll-mt-6">
 
-        <section className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          <h2 className="mb-4 text-lg font-semibold">
+            Nuestros servicios
+          </h2>
 
-          {services.map(({ name, icon: Icon }) => (
-            <div
-              key={name}
-              className="flex min-h-36 flex-col items-center justify-center gap-3 rounded-2xl border border-zinc-800 bg-[#202020] p-5"
-            >
-              <Icon className="h-9 w-9 text-[#D4AF37]" />
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
 
-              <span className="text-center text-sm font-semibold">
-                {name}
-              </span>
+            {services.map(({ name, icon: Icon }) => (
+              <div
+                key={name}
+                className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-zinc-800 bg-[#202020] p-4 md:min-h-36"
+              >
 
-              <span className="text-xs text-zinc-500">
-                Proximamente
-              </span>
-            </div>
-          ))}
+                <Icon className="h-8 w-8 text-[#D4AF37]" />
+
+                <span className="text-center text-sm font-semibold">
+                  {name}
+                </span>
+
+                <span className="text-xs text-zinc-500">
+                  Próximamente
+                </span>
+
+              </div>
+            ))}
+
+          </div>
 
         </section>
 
-        <footer className="mt-10 border-t border-zinc-800 pt-6">
+        <footer
+          id="cuenta"
+          className="mt-10 scroll-mt-6 border-t border-zinc-800 pt-6"
+        >
 
-          <p className="mb-4 text-center text-xs text-zinc-500">
-            FIVIP PRO V6 - SUPER APP
-          </p>
+          <h2 className="mb-4 text-lg font-semibold">
+            Mi cuenta
+          </h2>
+
+          <div className="mb-5 rounded-xl border border-zinc-800 bg-[#202020] p-4">
+
+            <p className="font-semibold">{name}</p>
+
+            <p className="mt-1 break-all text-sm text-zinc-400">
+              {user.email}
+            </p>
+
+            <p className="mt-2 text-sm text-[#D4AF37]">
+              Membresía {plan}
+            </p>
+
+          </div>
 
           <form action={signOut}>
+
             <button
               type="submit"
               className="mx-auto flex items-center gap-2 rounded-xl border border-zinc-700 px-5 py-3 text-sm text-zinc-300"
             >
               <LogOut className="h-4 w-4" />
-              Cerrar sesion
+              Cerrar sesión
             </button>
+
           </form>
+
+          <p className="mt-6 text-center text-xs text-zinc-500">
+            FIVIP PRO V6 - SUPER APP
+          </p>
 
         </footer>
 
       </main>
+
+      <MobileNav />
+
     </div>
   )
 }
