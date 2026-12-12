@@ -16,6 +16,7 @@ import { BrandLogo } from '@/components/brand-logo'
 import { signOut } from '@/app/actions/auth'
 import { MobileNav } from '@/components/cliente/mobile-nav'
 import { ClientPointsHistory } from '@/components/cliente/points-history'
+import { CustomerProfileForm } from '@/components/cliente/profile-form'
 const services = [
   { name: 'Remesas', icon: ArrowLeftRight },
   { name: 'Encomiendas', icon: Package },
@@ -44,7 +45,7 @@ export default async function ClientePage() {
  const [profile, membership, balance, membershipDetails] = await Promise.all([
     supabase
       .from('customer_profiles')
-      .select('full_name')
+     .select('full_name, country, whatsapp')
       .eq('id', user.id)
       .maybeSingle(),
 
@@ -225,7 +226,13 @@ const remainingDays = validExpiry
             </p>
 
           </div>
-
+<div className="mb-6">
+  <CustomerProfileForm
+    fullName={profile.data?.full_name}
+    country={profile.data?.country}
+    whatsapp={profile.data?.whatsapp}
+  />
+</div>
           <form action={signOut}>
 
             <button
