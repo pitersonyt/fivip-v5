@@ -55,6 +55,11 @@ export async function proxy(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname
   const isLogin = pathname === '/login'
+    const isAuthConfirm = pathname === '/auth/confirm'
+
+  if (isAuthConfirm) {
+    return response
+  }
 
   const isClientRoute =
     pathname === '/cliente' ||
