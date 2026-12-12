@@ -38,6 +38,14 @@ export default function LoginPage() {
             <p className="text-sm text-muted-foreground">Ingresa tus credenciales para acceder a FIVIP V5.</p>
           </div>
           <LoginForm configured={isSupabaseConfigured()} />
+          <div className="text-center">
+  <a
+    href="/recuperar"
+    className="text-sm font-semibold text-[#D4AF37] hover:underline"
+  >
+    ¿Olvidaste tu contraseña?
+  </a>
+</div>
           <div className="border-t border-zinc-300 pt-5 text-center">
   <p className="mb-3 text-sm text-muted-foreground">
     ¿Todavía no tienes una cuenta?
