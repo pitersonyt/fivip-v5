@@ -41,7 +41,7 @@ export default async function ClientePage() {
     redirect('/login')
   }
 
-  const [profile, membership, balance] = await Promise.all([
+ const [profile, membership, balance, membershipDetails] = await Promise.all([
     supabase
       .from('customer_profiles')
       .select('full_name')
@@ -51,6 +51,11 @@ export default async function ClientePage() {
     supabase.rpc('fivip_effective_plan'),
 
     supabase.rpc('fivip_get_test_balance'),
+supabase
+  .from('customer_memberships')
+  .select('expires_at')
+  .eq('user_id', user.id)
+  .maybeSingle(),
   ])
 
   const name = profile.data?.full_name || 'Cliente FIVIP'
@@ -65,7 +70,30 @@ export default async function ClientePage() {
       : membership.data === 'STANDARD'
         ? 'STANDARD'
         : 'No disponible'
+const expiresAt = membershipDetails.error
+  ? null
+  : membershipDetails.data?.expires_at
 
+const expiresTime = expiresAt
+  ? Date.parse(expiresAt)
+  : NaN
+
+const validExpiry = Number.isFinite(expiresTime)
+
+const expiryDate = validExpiry
+  ? new Date(expiresTime).toLocaleDateString('es-PE', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'America/Lima',
+    })
+  : 'No disponible'
+
+const remainingDays = validExpiry
+  ? Math.max(0, Math.ceil(
+      (expiresTime - Date.now()) / 86400000
+    ))
+  : null
   const points =
     balance.error || balance.data == null
       ? 'No disponible'
@@ -100,7 +128,23 @@ export default async function ClientePage() {
             <Crown className="h-5 w-5" />
             <span>Membresía {plan}</span>
           </div>
+{premium && (
+  <div className="mt-3 rounded-xl border border-[#D4AF37]/30 bg-[#292216] p-4">
+    <p className="text-xs text-zinc-400">
+      Vencimiento de membresía
+    </p>
 
+    <p className="mt-1 font-semibold text-[#D4AF37]">
+      {expiryDate}
+    </p>
+
+    <p className="mt-1 text-sm text-zinc-300">
+      {remainingDays !== null
+        ? `${remainingDays} días restantes`
+        : 'Días restantes no disponibles'}
+    </p>
+  </div>
+)}
         </section>
 
         <section
