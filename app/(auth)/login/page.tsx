@@ -38,6 +38,22 @@ export default function LoginPage() {
             <p className="text-sm text-muted-foreground">Ingresa tus credenciales para acceder a FIVIP V5.</p>
           </div>
           <LoginForm configured={isSupabaseConfigured()} />
+          <div className="border-t border-zinc-300 pt-5 text-center">
+  <p className="mb-3 text-sm text-muted-foreground">
+    ¿Todavía no tienes una cuenta?
+  </p>
+
+  <a
+    href="/registro"
+    className="flex w-full items-center justify-center rounded-xl bg-[#D4AF37] px-4 py-3 text-sm font-bold text-black"
+  >
+    Crear mi cuenta gratis
+  </a>
+
+  <p className="mt-3 text-xs text-muted-foreground">
+    Únete a la comunidad FIVIP PRO
+  </p>
+</div>
         </div>
       </main>
     </div>
