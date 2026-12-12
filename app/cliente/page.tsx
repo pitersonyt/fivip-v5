@@ -15,7 +15,7 @@ import { createClient } from '@/lib/supabase/server'
 import { BrandLogo } from '@/components/brand-logo'
 import { signOut } from '@/app/actions/auth'
 import { MobileNav } from '@/components/cliente/mobile-nav'
-
+import { ClientPointsHistory } from '@/components/cliente/points-history'
 const services = [
   { name: 'Remesas', icon: ArrowLeftRight },
   { name: 'Encomiendas', icon: Package },
@@ -127,7 +127,7 @@ export default async function ClientePage() {
           </p>
 
         </section>
-
+<ClientPointsHistory />
         <section id="servicios" className="scroll-mt-6">
 
           <h2 className="mb-4 text-lg font-semibold">
