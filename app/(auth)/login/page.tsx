@@ -1,69 +1,220 @@
 import type { Metadata } from 'next'
-import { ShieldCheck } from 'lucide-react'
+import Link from 'next/link'
+
+import {
+  ShieldCheck,
+  ArrowLeftRight,
+  Package,
+  Tv,
+  Gamepad2,
+  Crown,
+  Wallet,
+  UserCircle,
+  UserPlus,
+} from 'lucide-react'
+
 import { BrandLogo } from '@/components/brand-logo'
 import { LoginForm } from '@/components/auth/login-form'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
 
-export const metadata: Metadata = { title: 'Iniciar sesión' }
+export const metadata: Metadata = {
+  title: 'Iniciar sesión | FIVIP PRO',
+}
+
+const services = [
+  { name: 'Remesas', icon: ArrowLeftRight },
+  { name: 'Encomiendas', icon: Package },
+  { name: 'FAZZIL TV', icon: Tv },
+  { name: 'Juegos', icon: Gamepad2 },
+  { name: 'Membresías', icon: Crown },
+  { name: 'FIVIP POINTS', icon: Wallet },
+]
 
 export default function LoginPage() {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-2">
-      <aside className="hidden flex-col justify-between bg-sidebar p-10 lg:flex">
-        <BrandLogo />
-        <div className="flex max-w-md flex-col gap-4">
-          <h2 className="text-3xl font-semibold tracking-tight text-balance text-white">
-            Remesas y operaciones financieras, en un solo lugar.
-          </h2>
-          <p className="text-pretty text-sidebar-foreground/80">
-            Gestiona transferencias, agentes, tasas de cambio, cuentas bancarias y gastos desde una sola consola
-            administrativa.
-          </p>
-        </div>
-        <p className="flex items-center gap-2 text-xs text-sidebar-foreground/60">
-          <ShieldCheck className="size-4" aria-hidden="true" />
-          Solo personal autorizado
-        </p>
-      </aside>
+    <main className="min-h-dvh bg-[#101010] text-white">
 
-      <main className="flex flex-col items-center justify-center bg-background px-4 py-12">
-        <div className="flex w-full max-w-sm flex-col gap-8">
-          <div className="lg:hidden">
-            <div className="inline-flex rounded-lg bg-sidebar px-4 py-3">
+      <div className="mx-auto grid min-h-dvh max-w-7xl lg:grid-cols-2">
+
+        <aside className="hidden flex-col justify-between border-r border-[#D4AF37]/20 bg-gradient-to-br from-[#181818] to-[#101010] p-12 lg:flex">
+
+          <BrandLogo />
+
+          <div className="space-y-8">
+
+            <div>
+
+              <p className="mb-4 text-sm font-semibold tracking-[0.25em] text-[#D4AF37]">
+                FIVIP PRO SUPER APP
+              </p>
+
+              <h2 className="text-4xl font-bold leading-tight xl:text-5xl">
+                Todo lo que necesitas,
+                <span className="block text-[#D4AF37]">
+                  en un solo lugar.
+                </span>
+              </h2>
+
+              <p className="mt-5 text-base leading-relaxed text-zinc-400">
+                Conectando personas, servicios y
+                oportunidades en una sola plataforma.
+              </p>
+
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+
+              {services.map((service) => {
+                const Icon = service.icon
+
+                return (
+                  <div
+                    key={service.name}
+                    className="rounded-xl border border-zinc-800 bg-[#202020] px-3 py-6 text-center"
+                  >
+
+                    <Icon className="mx-auto mb-3 h-7 w-7 text-[#D4AF37]" />
+
+                    <p className="text-xs font-medium text-zinc-200">
+                      {service.name}
+                    </p>
+
+                  </div>
+                )
+              })}
+
+            </div>
+
+          </div>
+
+          <div className="space-y-3">
+
+            <p className="flex items-center gap-2 text-xs text-zinc-400">
+              <ShieldCheck className="h-4 w-4 text-[#D4AF37]" />
+              Acceso protegido
+            </p>
+
+            <p className="text-xs font-semibold text-[#D4AF37]">
+              CORPORATIVO FIVIP SAC
+            </p>
+
+          </div>
+
+        </aside>
+
+        <section className="flex flex-col items-center justify-center px-4 py-10 sm:px-8">
+
+          <div className="w-full max-w-md">
+
+            <div className="mb-7 flex justify-center lg:hidden">
               <BrandLogo />
             </div>
-          </div>
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Iniciar sesión</h1>
-            <p className="text-sm text-muted-foreground">Ingresa tus credenciales para acceder a FIVIP V5.</p>
-          </div>
-          <LoginForm configured={isSupabaseConfigured()} />
-          <div className="text-center">
-  <a
-    href="/recuperar"
-    className="text-sm font-semibold text-[#D4AF37] hover:underline"
-  >
-    ¿Olvidaste tu contraseña?
-  </a>
-</div>
-          <div className="border-t border-zinc-300 pt-5 text-center">
-  <p className="mb-3 text-sm text-muted-foreground">
-    ¿Todavía no tienes una cuenta?
-  </p>
 
-  <a
-    href="/registro"
-    className="flex w-full items-center justify-center rounded-xl bg-[#D4AF37] px-4 py-3 text-sm font-bold text-black"
-  >
-    Crear mi cuenta gratis
-  </a>
+            <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#181818] p-6 shadow-xl sm:p-9">
 
-  <p className="mt-3 text-xs text-muted-foreground">
-    Únete a la comunidad FIVIP PRO
-  </p>
-</div>
-        </div>
-      </main>
-    </div>
+              <div className="mb-7 text-center">
+
+                <UserCircle className="mx-auto mb-4 h-14 w-14 text-[#D4AF37]" />
+
+                <h1 className="text-2xl font-bold">
+                  Bienvenido a FIVIP PRO
+                </h1>
+
+                <p className="mt-3 text-sm text-zinc-400">
+                  Inicia sesión para acceder a tu cuenta.
+                </p>
+
+              </div>
+
+              <div className="
+                [&_label]:text-[#D4AF37]
+                [&_input]:h-12
+                [&_input]:rounded-xl
+                [&_input]:border-zinc-700
+                [&_input]:bg-[#202020]
+                [&_input]:text-white
+                [&_input]:placeholder:text-zinc-500
+                [&_input]:focus-visible:border-[#D4AF37]
+                [&_input]:focus-visible:ring-[#D4AF37]/20
+                [&_button]:h-12
+                [&_button]:rounded-xl
+                [&_button]:bg-[#D4AF37]
+                [&_button]:font-bold
+                [&_button]:text-[#101010]
+                [&_button:hover]:bg-[#E5C458]
+                [&_[role=alert]]:text-red-300
+                [&_[role=status]]:text-zinc-200
+              ">
+
+                <LoginForm
+                  configured={isSupabaseConfigured()}
+                />
+
+              </div>
+
+              <div className="mt-5 text-center">
+
+                <Link
+                  href="/recuperar"
+                  className="text-sm font-semibold text-[#D4AF37] hover:underline"
+                >
+                  ¿Olvidaste tu contraseña?
+                </Link>
+
+              </div>
+
+              <div className="mt-6 border-t border-zinc-800 pt-6 text-center">
+
+                <p className="mb-4 text-sm text-zinc-400">
+                  ¿Todavía no tienes una cuenta?
+                </p>
+
+                <Link
+                  href="/registro"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#D4AF37] px-4 py-3.5 text-sm font-bold text-[#D4AF37] transition-colors hover:bg-[#D4AF37]/10"
+                >
+
+                  <UserPlus className="h-5 w-5" />
+
+                  Crear mi cuenta gratis
+
+                </Link>
+
+                <p className="mt-4 text-xs text-[#D4AF37]">
+                  Registro gratuito · Membresía STANDARD
+                </p>
+
+              </div>
+
+            </div>
+
+            <footer className="mt-7 space-y-2 text-center">
+
+              <p className="flex items-center justify-center gap-2 text-xs text-zinc-400">
+                <ShieldCheck className="h-4 w-4 text-[#D4AF37]" />
+                Acceso protegido
+              </p>
+
+              <p className="pt-3 text-xs font-semibold text-[#D4AF37]">
+                CORPORATIVO FIVIP SAC
+              </p>
+
+              <p className="text-xs text-zinc-500">
+                Conectando personas, servicios y oportunidades.
+              </p>
+
+              <p className="pt-2 text-[10px] text-zinc-600">
+                FIVIP PRO V6 - SUPER APP
+              </p>
+
+            </footer>
+
+          </div>
+
+        </section>
+
+      </div>
+
+    </main>
   )
 }
