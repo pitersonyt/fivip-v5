@@ -114,6 +114,16 @@ export const navGroups: NavGroup[] = [
       { title: 'Métodos de pago', href: '/metodos-pago', icon: CreditCard },
     ],
   },
+    {
+    label: 'Gestión empresarial',
+    items: [
+      {
+        title: 'Empresas y socios',
+        href: '/empresas',
+        icon: Building2,
+      },
+    ],
+  },
   {
     label: 'Sistema',
     items: [{ title: 'Configuración', href: '/settings', icon: Settings }],
