@@ -396,7 +396,12 @@ export default async function EmpresasPage({
                       ? 'PENDIENTE'
                       : 'SUSPENDIDO'}
                 </p>
-
+                <a
+                  href={`/empresas/${company.id}`}
+                  className="mt-4 inline-flex items-center justify-center rounded-lg bg-[#D4AF37] px-4 py-2.5 text-sm font-bold text-black hover:bg-[#E5C458]"
+                >
+                  Gestionar empresa
+                </a>
               </div>
 
             </div>
