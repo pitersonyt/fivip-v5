@@ -256,7 +256,16 @@ export default async function RemittancesPage() {
           la rentabilidad antes de registrar.
         </p>
 
+   
+        <a
+          href="/remittances/historial"
+          className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#D4AF37]/50 px-5 py-3 text-sm font-bold text-[#D4AF37]"
+        >
+          VER HISTORIAL DE REMESAS
+        </a>
+
       </header>
+
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
 
