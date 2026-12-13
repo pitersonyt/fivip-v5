@@ -37,10 +37,11 @@ export default async function AppLayout({
     redirect('/cliente')
   }
 
- <div className="dark fivip-admin min-h-dvh bg-background text-foreground">
+  const email = user.email ?? null
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="dark fivip-admin min-h-dvh bg-background text-foreground">
+
       <AppSidebar email={email} />
 
       <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-sidebar-border bg-sidebar px-4 lg:hidden">
@@ -53,6 +54,7 @@ export default async function AppLayout({
           {children}
         </main>
       </div>
+
     </div>
   )
 }
