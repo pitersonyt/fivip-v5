@@ -141,9 +141,10 @@ async function updateRoute(
   )
 }
 
+
 async function updateBinance(
   id: string,
-  routeId: string
+  routeId: string | null
 ) {
   'use server'
 
@@ -156,69 +157,112 @@ async function updateBinance(
     redirect(`${path}?resultado=permiso`)
   }
 
-  let price = 0
+  const supported = [
+    'PEN', 'CLP', 'COP', 'CRC',
+    'ARS', 'MXN', 'EUR', 'USD',
+  ]
 
-  try {
-    const url = new URL(
-      'https://www.binance.com/bapi/c2c/v1/public/c2c/agent/quote-price'
-    )
+  let query = supabase
+    .from('fivip_fx_routes')
+    .select('id, currency_code')
+    .eq('company_id', id)
+    .eq('active', true)
+    .eq('payment_channel', 'general')
+    .in('currency_code', supported)
 
-    url.searchParams.set('fiat', 'PEN')
-    url.searchParams.set('asset', 'USDT')
-    url.searchParams.set('tradeType', 'BUY')
-
-    const response = await fetch(url.toString(), {
-      method: 'GET',
-      cache: 'no-store',
-      headers: {
-        Accept: 'application/json',
-      },
-      signal: AbortSignal.timeout(10000),
-    })
-
-    if (!response.ok) {
-      throw new Error('Binance no disponible')
-    }
-
-    const result = await response.json()
-
-    if (
-      result.success !== true ||
-      result.code !== '000000' ||
-      result.data?.fiat !== 'PEN' ||
-      result.data?.asset !== 'USDT'
-    ) {
-      throw new Error('Respuesta invalida')
-    }
-
-    price = Number(result.data.price)
-
-    if (!Number.isFinite(price) || price <= 0) {
-      throw new Error('Precio invalido')
-    }
-  } catch {
-    redirect(`${path}?resultado=binance_error`)
+  if (routeId) {
+    query = query.eq('id', routeId)
   }
 
-  const { data, error } = await supabase
-    .from('fivip_fx_routes')
-    .update({
-      reference_per_usdt: price,
-      reference_source: 'binance_p2p',
-      reference_at: new Date().toISOString(),
-    })
-    .eq('company_id', id)
-    .eq('id', routeId)
-    .eq('currency_code', 'PEN')
-    .eq('payment_channel', 'general')
-    .eq('active', true)
-    .select('id')
-    .maybeSingle()
+  const { data: routes, error: routesError } =
+    await query
 
-  redirect(
-    `${path}?resultado=${error || !data ? 'error' : 'guardado'}`
+  if (routesError || !routes?.length) {
+    redirect(`${path}?resultado=error`)
+  }
+
+  const currencies = Array.from(
+    new Set(routes.map((route) => route.currency_code))
   )
+
+  const results = await Promise.all(
+    currencies.map(async (currency) => {
+      try {
+        const url = new URL(
+          'https://www.binance.com/bapi/c2c/v1/public/c2c/agent/quote-price'
+        )
+
+        url.searchParams.set('fiat', currency)
+        url.searchParams.set('asset', 'USDT')
+        url.searchParams.set('tradeType', 'BUY')
+
+        const response = await fetch(url.toString(), {
+          method: 'GET',
+          cache: 'no-store',
+          headers: {
+            Accept: 'application/json',
+          },
+          signal: AbortSignal.timeout(8000),
+        })
+
+        if (!response.ok) return false
+
+        const result = await response.json()
+
+        if (
+          result.success !== true ||
+          result.code !== '000000' ||
+          result.data?.fiat !== currency ||
+          result.data?.asset !== 'USDT'
+        ) {
+          return false
+        }
+
+        const price = Number(result.data.price)
+
+        if (!Number.isFinite(price) || price <= 0) {
+          return false
+        }
+
+        const ids = routes
+          .filter((route) => route.currency_code === currency)
+          .map((route) => route.id)
+
+        const { data, error } = await supabase
+          .from('fivip_fx_routes')
+          .update({
+            reference_per_usdt: price,
+            reference_source: 'binance_p2p',
+            reference_at: new Date().toISOString(),
+          })
+          .eq('company_id', id)
+          .eq('active', true)
+          .eq('payment_channel', 'general')
+          .eq('currency_code', currency)
+          .in('id', ids)
+          .select('id')
+
+        return !error && data?.length === ids.length
+
+      } catch {
+        return false
+      }
+    })
+  )
+
+  const successful = results.filter(Boolean).length
+
+  const status =
+    successful === currencies.length
+      ? 'guardado'
+      : successful > 0
+        ? 'binance_parcial'
+        : 'binance_error'
+
+  redirect(`${path}?resultado=${status}`)
 }
+
+
 
 
 export default async function RatesPage({
@@ -264,6 +308,7 @@ export default async function RatesPage({
     invalido: 'Revisa los valores ingresados.',
     permiso: 'No tienes permisos operativos vigentes.',
     binance_error: 'Binance no disponible. Se conserva la referencia anterior.',
+    binance_parcial: 'Actualizacion parcial. Algunas referencias no pudieron actualizarse. Revisa las fechas de cada moneda.',
   }
 
   return (
@@ -347,7 +392,22 @@ export default async function RatesPage({
             </p>
           )}
         </section>
+{canManage && (routes ?? []).length > 0 && (
+  <section className="rounded-2xl border border-[#D4AF37]/30 bg-[#181818] p-5">
+    <form action={updateBinance.bind(null, id, null)}>
+      <SubmitButton
+        label="ACTUALIZAR TODAS DESDE BINANCE"
+        pendingLabel="Consultando todas las monedas..."
+        className={buttonClass}
+      />
+    </form>
 
+    <p className="mt-3 text-center text-xs text-zinc-400">
+      Actualiza las referencias disponibles de Binance P2P.
+      PayPal y USDT conservan su configuracion independiente.
+    </p>
+  </section>
+)}
         {(routes ?? []).map((route) => (
           <section
             key={route.id}
@@ -374,7 +434,7 @@ export default async function RatesPage({
 )}
 
 {canManage &&
-  route.currency_code === 'PEN' &&
+  ['PEN', 'CLP', 'COP', 'CRC', 'ARS', 'MXN', 'EUR', 'USD'].includes(route.currency_code) &&
   route.payment_channel === 'general' && (
     <form action={updateBinance.bind(null, id, route.id)}>
       <SubmitButton
