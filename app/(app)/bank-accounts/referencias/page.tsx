@@ -228,10 +228,7 @@ const messages: Record<string, string> = {
 
 }
 
-    guardado: 'Referencias guardadas correctamente.',
-    invalido: 'Revisa los valores ingresados.',
-    error: 'No se pudo guardar. Revisa las referencias y el estado del canal.',
-  }
+  
 
   return (
 
