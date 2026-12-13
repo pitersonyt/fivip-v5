@@ -106,7 +106,36 @@ export default async function RemittancesPage() {
     throw new Error('No se pudieron cargar las monedas')
   }
 
+ 
   const channels = (data ?? []) as Channel[]
+
+  const [accountsResult, agentsResult] =
+    await Promise.all([
+
+      supabase
+        .from('fivip_remittance_accounts')
+        .select('id,channel_id,method_name,account_label,account_holder,account_details,instructions,receive_enabled,send_enabled')
+        .in('channel_id', channels.map(c => c.id))
+        .eq('active', true)
+        .order('account_label'),
+
+      supabase
+        .from('fivip_agents')
+        .select('id,display_name')
+        .eq('company_id', COMPANY_ID)
+        .eq('status', 'active')
+        .order('display_name'),
+
+    ])
+
+  if (accountsResult.error || agentsResult.error) {
+    throw new Error(
+      'No se pudieron cargar las cuentas o agentes'
+    )
+  }
+
+  const accounts = accountsResult.data ?? []
+  const agents = agentsResult.data ?? []
 
   return (
 
@@ -157,10 +186,14 @@ export default async function RemittancesPage() {
 
       </section>
 
+    
       <RemittanceCalculator
         channels={channels}
+        accounts={accounts}
+        agents={agents}
         quoteAction={quoteRemittance}
       />
+
 
       <p className="text-xs text-zinc-500">
         Los porcentajes son objetivos comerciales.
