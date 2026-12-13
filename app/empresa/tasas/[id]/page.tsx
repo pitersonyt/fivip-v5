@@ -93,9 +93,9 @@ async function updatePurchase(id: string, form: FormData) {
 }
 
 
-async function updateRoute(
+
+async function updateAllRates(
   id: string,
-  routeId: string,
   form: FormData
 ) {
   'use server'
@@ -105,91 +105,97 @@ async function updateRoute(
 
   const path = `/empresa/tasas/${id}`
 
-  if (!canManage) redirect(`${path}?resultado=permiso`)
+  if (!canManage) {
+    redirect(`${path}?resultado=permiso`)
+  }
 
-  const marginRaw = String(form.get('margin') ?? '').trim()
-  const agentRaw = String(form.get('agent_margin') ?? '').trim()
-  const referenceRaw = String(form.get('reference') ?? '').trim()
+  const ids = form
+    .getAll('route_id')
+    .map(String)
 
-  const margin = marginRaw === ''
-    ? null
-    : decimal(marginRaw)
-
-  const agent = agentRaw === ''
-    ? null
-    : decimal(agentRaw)
-
-  const reference = referenceRaw === ''
-    ? null
-    : decimal(referenceRaw)
-
-  const rounding = decimal(form.get('rounding'))
-
-  if (
-    (margin !== null &&
-      (!Number.isFinite(margin) || margin < 0 || margin > 99.9999)) ||
-    (agent !== null &&
-      (!Number.isFinite(agent) || agent < 0 || agent > 99.9999)) ||
-    (reference !== null &&
-      (!Number.isFinite(reference) || reference <= 0)) ||
-    !Number.isFinite(rounding) ||
-    rounding <= 0
-  ) {
+  if (!ids.length || ids.length !== new Set(ids).size) {
     redirect(`${path}?resultado=invalido`)
   }
 
-  const { data: current, error: readError } =
-    await supabase
-      .from('fivip_fx_routes')
-      .select('currency_code, payment_channel, reference_per_usdt')
-      .eq('company_id', id)
-      .eq('id', routeId)
-      .eq('active', true)
-      .maybeSingle()
+  const rates = ids.map((routeId) => {
 
-  if (readError || !current) {
+    const marginValue = form.get(`margin_${routeId}`)
+    const manualValue = form.get(`manual_${routeId}`)
+    const roundingValue = form.get(`rounding_${routeId}`)
+
+    if (
+      marginValue === null ||
+      manualValue === null ||
+      roundingValue === null
+    ) {
+      redirect(`${path}?resultado=invalido`)
+    }
+
+    const marginRaw = String(marginValue).trim()
+    const manualRaw = String(manualValue).trim()
+
+    return {
+      id: routeId,
+
+      standard_margin_pct:
+        marginRaw === ''
+          ? null
+          : decimal(marginRaw),
+
+      rounding_step:
+        decimal(roundingValue),
+
+      manual_standard_rate:
+        manualRaw === ''
+          ? null
+          : decimal(manualRaw),
+    }
+  })
+
+  const invalid = rates.some((rate) =>
+
+    (
+      rate.standard_margin_pct !== null &&
+      (
+        !Number.isFinite(rate.standard_margin_pct) ||
+        rate.standard_margin_pct < 0 ||
+        rate.standard_margin_pct > 99.9999
+      )
+    )
+
+    || !Number.isFinite(rate.rounding_step)
+
+    || rate.rounding_step <= 0
+
+    || (
+      rate.manual_standard_rate !== null &&
+      (
+        !Number.isFinite(rate.manual_standard_rate) ||
+        rate.manual_standard_rate <= 0
+      )
+    )
+  )
+
+  if (invalid) {
+    redirect(`${path}?resultado=invalido`)
+  }
+
+  const { data, error } = await supabase.rpc(
+    'fivip_save_all_fx_rates',
+    {
+      p_company_id: id,
+      p_rates: rates,
+    }
+  )
+
+  if (error || Number(data) !== rates.length) {
+    console.error('Error guardando tasas', error?.message)
     redirect(`${path}?resultado=error`)
   }
 
-  const fixed =
-    current.payment_channel === 'paypal' ||
-    current.currency_code === 'USDT'
-
-  const changes = {
-    standard_margin_pct: margin,
-    agent_margin_pct: agent,
-    rounding_step: rounding,
-
-    ...(fixed
-      ? Number(current.reference_per_usdt) !== 1
-        ? {
-            reference_per_usdt: 1,
-            reference_source: 'manual',
-            reference_at: new Date().toISOString(),
-          }
-        : {}
-      : reference !== null
-        ? {
-            reference_per_usdt: reference,
-            reference_source: 'manual',
-            reference_at: new Date().toISOString(),
-          }
-        : {}),
-  }
-
-  const { data, error } = await supabase
-    .from('fivip_fx_routes')
-    .update(changes)
-    .eq('company_id', id)
-    .eq('id', routeId)
-    .eq('active', true)
-    .select('id')
-    .maybeSingle()
-
-  redirect(
-    `${path}?resultado=${error || !data ? 'error' : 'guardado'}`
-  )
+  redirect(`${path}?resultado=guardado`)
 }
+
 
 
 
@@ -339,7 +345,7 @@ export default async function RatesPage({
 
   const { data: routes, error: routesError } =
     await supabase
-      .from('fivip_fx_calculated_rates')
+.from('fivip_fx_effective_rates')
       .select('*')
       .eq('company_id', id)
       .order('country_code')
@@ -461,221 +467,237 @@ export default async function RatesPage({
   </section>
 )}
        
-{(routes ?? []).length > 0 && (
-  <section className="rounded-2xl border border-zinc-800 bg-[#181818] p-3 sm:p-5">
 
-    <h2 className="mb-4 text-xl font-bold text-[#D4AF37]">
-      Control de tasas comerciales
-    </h2>
+{!!routes?.length && (
+  <section className="rounded-2xl border border-zinc-800 bg-[#181818] p-4">
 
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[1100px] text-sm">
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <h2 className="text-xl font-bold text-[#D4AF37]">
+        Control de tasas comerciales
+      </h2>
 
-        <thead className="bg-[#242424] text-zinc-400">
-          <tr>
-            <th className="p-3 text-left">Moneda</th>
-            <th className="p-3">Referencia</th>
-            <th className="p-3">% STD</th>
-            <th className="p-3">% PREM</th>
-            <th className="p-3">% Agente</th>
-            <th className="p-3">Redondeo</th>
-            <th className="p-3">Standard</th>
-            <th className="p-3">Premium</th>
-            <th className="p-3">Agente</th>
-            <th className="p-3">Accion</th>
-          </tr>
-        </thead>
+      <div className="rounded-xl bg-[#242424] px-4 py-2">
+        <p className="text-xs text-zinc-400">
+          Comision general de agentes
+        </p>
+        <p className="text-xl font-bold text-green-400">
+          {format(settings?.agent_commission_pct ?? null)}%
+        </p>
+      </div>
+    </div>
 
-        <tbody>
-          {[...routes].sort((a, b) => {
-            const order = [
-              'PE', 'CL', 'US', 'EU', 'MX', 'CR',
-              'paypal', 'EC', 'AR', 'PA', 'CO', 'USDT'
-            ]
+    <form action={updateAllRates.bind(null, id)}>
 
-            const key = (r: typeof a) =>
-              r.payment_channel === 'paypal'
-                ? 'paypal'
-                : r.currency_code === 'USDT'
-                  ? 'USDT'
-                  : r.country_code
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[850px] text-sm">
 
-            return order.indexOf(key(a)) - order.indexOf(key(b))
-          }).map((route) => {
+          <thead className="bg-[#242424] text-zinc-400">
+            <tr>
+              <th className="p-3 text-left">Moneda</th>
+              <th className="p-3">Referencia</th>
+              <th className="p-3">Margen STD %</th>
+              <th className="p-3">Redondeo</th>
+              <th className="p-3">Standard</th>
+              <th className="p-3">Premium</th>
+              <th className="p-3">Ajuste manual STD</th>
+            </tr>
+          </thead>
 
-            const formId = `rate-${route.id}`
+          <tbody>
+            {[...routes].sort((a, b) => {
+              const order = [
+                'PE', 'CL', 'US', 'EU',
+                'MX', 'CR', 'paypal', 'EC',
+                'AR', 'PA', 'CO', 'USDT',
+              ]
 
-            const fixed =
-              route.payment_channel === 'paypal' ||
-              route.currency_code === 'USDT'
+              const key = (r: typeof a) =>
+                r.payment_channel === 'paypal'
+                  ? 'paypal'
+                  : r.currency_code === 'USDT'
+                    ? 'USDT'
+                    : r.country_code
 
-            const names: Record<string, string> = {
-              PE: '🇵🇪 PEN',
-              CL: '🇨🇱 CLP',
-              US: '🇺🇸 USD',
-              EU: '🇪🇺 EUR',
-              MX: '🇲🇽 MXN',
-              CR: '🇨🇷 CRC',
-              EC: '🇪🇨 Ecuador',
-              AR: '🇦🇷 ARS',
-              PA: '🇵🇦 Panama',
-              CO: '🇨🇴 COP',
-            }
+              const rank = (r: typeof a) => {
+                const index = order.indexOf(key(r))
+                return index < 0 ? 999 : index
+              }
 
-            const name =
-              route.payment_channel === 'paypal'
-                ? 'PayPal'
-                : route.currency_code === 'USDT'
-                  ? 'USDT'
-                  : names[route.country_code] ??
-                    route.currency_code
+              return rank(a) - rank(b)
 
-            const cell =
-              'border-b border-zinc-800 p-3 text-center'
+            }).map((route) => {
 
-            const field =
-              'w-24 rounded-lg border border-zinc-700 bg-[#101010] p-2 text-center text-white'
+              const names: Record<string, string> = {
+                PE: '🇵🇪 PEN',
+                CL: '🇨🇱 CLP',
+                US: '🇺🇸 USD',
+                EU: '🇪🇺 EUR',
+                MX: '🇲🇽 MXN',
+                CR: '🇨🇷 CRC',
+                EC: '🇪🇨 Ecuador',
+                AR: '🇦🇷 ARS',
+                PA: '🇵🇦 Panama',
+                CO: '🇨🇴 COP',
+              }
 
-            return (
-              <tr key={route.id} className="hover:bg-[#202020]">
+              const name =
+                route.payment_channel === 'paypal'
+                  ? 'PayPal'
+                  : route.currency_code === 'USDT'
+                    ? 'USDT'
+                    : names[route.country_code] ??
+                      route.currency_code
 
-                <td className="border-b border-zinc-800 p-3 font-bold">
-                  {name}
-                </td>
+              const fixed =
+                route.payment_channel === 'paypal' ||
+                route.currency_code === 'USDT'
 
-                <td className={cell}>
-                  <p className="font-semibold">
-                    {format(route.reference_per_usdt)}
-                  </p>
+              const cell =
+                'border-b border-zinc-800 p-3 text-center'
 
-                  <p className="mt-1 text-xs text-zinc-400">
-                    {fixed ? 'Fija' :
-                      route.reference_source === 'binance_p2p'
-                        ? 'Binance'
-                        : 'Manual'}
-                  </p>
+              const field =
+                'w-24 rounded-lg border border-zinc-700 bg-[#101010] p-2 text-center text-white'
 
-                  {!fixed && route.reference_at && (
-                    <p className="text-[10px] text-zinc-500">
-                      {new Date(route.reference_at).toLocaleString(
-                        'es-PE',
-                        { timeZone: 'America/Lima' }
-                      )}
-                    </p>
-                  )}
+              return (
+                <tr key={route.id} className="hover:bg-[#202020]">
 
-                  {canManage && !fixed && (
+                  <td className="border-b border-zinc-800 p-3 font-bold">
                     <input
-                      form={formId}
-                      name="reference"
-                      type="number"
-                      min="0.00000001"
-                      step="0.00000001"
-                      placeholder="Ajuste manual"
-                      aria-label={`Referencia manual ${name}`}
-                      className={`${field} mt-2`}
+                      type="hidden"
+                      name="route_id"
+                      value={route.id}
                     />
-                  )}
-                </td>
+                    {name}
+                  </td>
 
-                <td className={cell}>
-                  {canManage ? (
+                  <td className={cell}>
+                    <p className="font-bold">
+                      {format(route.reference_per_usdt)}
+                    </p>
+
+                    <p className="text-xs text-zinc-400">
+                      {fixed
+                        ? 'Fija'
+                        : route.reference_source === 'binance_p2p'
+                          ? 'Binance'
+                          : 'Manual'}
+                    </p>
+
+                    {!fixed && route.reference_at && (
+                      <p className="text-[10px] text-zinc-500">
+                        {new Date(route.reference_at).toLocaleString(
+                          'es-PE',
+                          { timeZone: 'America/Lima' }
+                        )}
+                      </p>
+                    )}
+                  </td>
+
+                  <td className={cell}>
                     <input
-                      form={formId}
-                      name="margin"
+                      name={`margin_${route.id}`}
                       type="number"
                       min="0"
                       max="99.9999"
                       step="0.0001"
                       defaultValue={route.standard_margin_pct ?? ''}
-                      aria-label={`Margen Standard ${name}`}
+                      disabled={!canManage}
+                      aria-label={`Margen ${name}`}
                       className={field}
                     />
-                  ) : format(route.standard_margin_pct)}
-                </td>
 
-                <td className={`${cell} text-[#D4AF37]`}>
-                  {format(route.premium_margin_pct)}
-                </td>
+                    <p className="mt-1 text-xs text-zinc-500">
+                      PREM: {format(route.premium_margin_pct)}%
+                      {route.manual_standard_rate !== null
+                        ? ' (margen configurado)'
+                        : ''}
+                    </p>
+                  </td>
 
-                <td className={cell}>
-                  {canManage ? (
+                  <td className={cell}>
                     <input
-                      form={formId}
-                      name="agent_margin"
-                      type="number"
-                      min="0"
-                      max="99.9999"
-                      step="0.0001"
-                      defaultValue={route.agent_margin_pct ?? ''}
-                      placeholder="Pendiente"
-                      aria-label={`Margen agente ${name}`}
-                      className={field}
-                    />
-                  ) : format(route.agent_margin_pct)}
-                </td>
-
-                <td className={cell}>
-                  {canManage ? (
-                    <input
-                      form={formId}
-                      name="rounding"
+                      name={`rounding_${route.id}`}
                       type="number"
                       min="0.00000001"
                       step="0.00000001"
-                      required
                       defaultValue={route.rounding_step}
+                      disabled={!canManage}
+                      required
                       aria-label={`Redondeo ${name}`}
                       className={field}
                     />
-                  ) : format(route.rounding_step)}
-                </td>
+                  </td>
 
-                <td className={`${cell} font-bold`}>
-                  {format(route.standard_rate)}
-                </td>
+                  <td className={`${cell} text-lg font-bold`}>
+                    {format(route.standard_rate)}
+                  </td>
 
-                <td className={`${cell} font-bold text-[#D4AF37]`}>
-                  {format(route.premium_rate)}
-                </td>
+                  <td className={`${cell} text-lg font-bold text-[#D4AF37]`}>
+                    {format(route.premium_rate)}
+                  </td>
 
-                <td className={`${cell} font-bold text-green-400`}>
-                  {format(route.agent_rate)}
-                </td>
+                  <td className={cell}>
+                    <input
+                      name={`manual_${route.id}`}
+                      type="number"
+                      min="0.00000001"
+                      step="0.00000001"
+                      defaultValue={route.manual_standard_rate ?? ''}
+                      placeholder="Auto"
+                      disabled={!canManage}
+                      aria-label={`Tasa manual ${name}`}
+                      className={`${field} border-[#D4AF37]/50`}
+                    />
 
-                <td className={cell}>
-                  {canManage ? (
-                    <form
-                      id={formId}
-                      action={updateRoute.bind(null, id, route.id)}
-                    >
-                      <SubmitButton
-                        label="Guardar"
-                        pendingLabel="Guardando..."
-                        className="rounded-lg bg-[#D4AF37] px-3 py-2 font-bold text-black"
-                      />
-                    </form>
-                  ) : 'Solo lectura'}
-                </td>
+                    <p className={`mt-1 text-xs ${
+                      route.manual_standard_rate !== null
+                        ? 'text-amber-400'
+                        : 'text-green-400'
+                    }`}>
+                      {route.manual_standard_rate !== null
+                        ? 'Manual'
+                        : 'Automatico'}
+                    </p>
+                  </td>
 
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
 
-    <p className="mt-4 text-xs text-zinc-400">
-      Deja el ajuste manual vacio para conservar la
-      referencia actual de Binance.
-    </p>
+      <p className="mt-4 text-xs text-zinc-400">
+        Escribe una tasa manual STANDARD si deseas
+        ajustar el precio comercial. Deja el campo
+        vacio para volver al calculo automatico.
+        Los cambios se aplican al guardar.
+      </p>
 
-    <p className="mt-2 text-sm text-amber-400">
+      <p className="mt-2 text-sm text-green-400">
+        Los agentes utilizan la tasa STANDARD.
+        Su comision se calcula sobre el monto enviado.
+      </p>
+
+      {canManage && (
+        <div className="mt-5">
+          <SubmitButton
+            label="GUARDAR TODAS LAS TASAS"
+            pendingLabel="Guardando y recalculando..."
+            className={buttonClass}
+          />
+        </div>
+      )}
+
+    </form>
+
+    <p className="mt-3 text-center text-xs text-amber-400">
       Tasas calculadas. Aun no publicadas.
     </p>
 
   </section>
 )}
+
 
 
         {!routes?.length && (
