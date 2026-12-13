@@ -165,3 +165,64 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* FIVIP PRO V6 - Identidad administrativa */
+
+.fivip-admin {
+  color-scheme: dark;
+
+  --background: #101010;
+  --foreground: #f5f5f5;
+
+  --card: #181818;
+  --card-foreground: #f5f5f5;
+
+  --popover: #202020;
+  --popover-foreground: #f5f5f5;
+
+  --primary: #D4AF37;
+  --primary-foreground: #101010;
+
+  --secondary: #242424;
+  --secondary-foreground: #f5f5f5;
+
+  --muted: #222222;
+  --muted-foreground: #a3a3a3;
+
+  --accent: #30291b;
+  --accent-foreground: #D4AF37;
+
+  --destructive: #ef4444;
+  --success: #4ade80;
+
+  --border: #303030;
+  --input: #383838;
+  --ring: #D4AF37;
+
+  --radius: 0.75rem;
+
+  --sidebar: #151515;
+  --sidebar-foreground: #d4d4d4;
+  --sidebar-primary: #D4AF37;
+  --sidebar-primary-foreground: #101010;
+  --sidebar-accent: #352d18;
+  --sidebar-accent-foreground: #D4AF37;
+  --sidebar-border: #303030;
+  --sidebar-ring: #D4AF37;
+
+  --chart-1: #D4AF37;
+  --chart-2: #4ade80;
+  --chart-3: #60a5fa;
+  --chart-4: #f59e0b;
+  --chart-5: #f87171;
+}
+
+.fivip-admin * {
+  scrollbar-width: thin;
+  scrollbar-color: #454545 transparent;
+}
+
+.fivip-admin ::selection {
+  background: #D4AF37;
+  color: #101010;
+}
