@@ -120,16 +120,16 @@ async function changeStatus(
   redirect('/agents?resultado=actualizado')
 }
 
+
 export default async function AgentsPage({
   searchParams,
 }: {
   searchParams: Promise<{
     resultado?: string
+    q?: string
   }>
 }) {
-
-  const { resultado } = await searchParams
-
+  const { resultado, q } = await searchParams
   const supabase = await requireAdmin()
 
   const companyId =
@@ -139,9 +139,7 @@ export default async function AgentsPage({
     .from('fivip_agents')
     .select('id, display_name, status, created_at')
     .eq('company_id', companyId)
-    .order('created_at', {
-      ascending: false,
-    })
+    .order('created_at', { ascending: false })
 
   const { data: settings, error: settingsError } =
     await supabase
@@ -155,25 +153,42 @@ export default async function AgentsPage({
   }
 
   const agents = data ?? []
+  const query = typeof q === 'string' ? q.trim() : ''
 
-  const active = agents.filter(
-    a => a.status === 'active'
-  ).length
+  const filtered = agents.filter(agent =>
+    agent.display_name.toLowerCase()
+      .includes(query.toLowerCase())
+  )
 
-  const suspended = agents.filter(
-    a => a.status === 'suspended'
-  ).length
-
-  const blocked = agents.filter(
-    a => a.status === 'blocked'
-  ).length
+  const stats = [
+    {
+      label: 'Total agentes',
+      value: agents.length,
+      color: 'text-[#D4AF37]',
+    },
+    {
+      label: 'Activos',
+      value: agents.filter(a => a.status === 'active').length,
+      color: 'text-green-400',
+    },
+    {
+      label: 'Suspendidos',
+      value: agents.filter(a => a.status === 'suspended').length,
+      color: 'text-amber-400',
+    },
+    {
+      label: 'Bloqueados',
+      value: agents.filter(a => a.status === 'blocked').length,
+      color: 'text-red-400',
+    },
+  ]
 
   const messages: Record<string, string> = {
     creado: 'Agente autorizado correctamente.',
-    actualizado: 'Estado del agente actualizado.',
+    actualizado: 'Estado actualizado.',
     invalido: 'Revisa los datos ingresados.',
     no_registrado: 'El agente debe registrarse y verificar su correo.',
-    duplicado: 'Este usuario ya esta registrado como agente.',
+    duplicado: 'Este usuario ya es agente.',
     empresarial: 'Este usuario pertenece a una cuenta empresarial.',
     error: 'No se pudo completar la operacion.',
   }
@@ -182,35 +197,25 @@ export default async function AgentsPage({
     resultado === 'creado' ||
     resultado === 'actualizado'
 
-  const inputClass =
-    'w-full rounded-xl border border-zinc-700 bg-[#101010] px-4 py-3 text-white'
+  const field =
+    'w-full rounded-lg border border-zinc-700 bg-[#101010] px-3 py-2.5 text-white'
 
-  const buttonClass =
-    'rounded-xl bg-[#D4AF37] px-4 py-3 font-bold text-black'
+  const button =
+    'rounded-lg bg-[#D4AF37] px-4 py-2.5 font-bold text-black'
 
   return (
-
-    <div className="space-y-6 rounded-2xl bg-[#101010] p-4 text-white sm:p-6">
+    <div className="space-y-6">
 
       <header>
-
-        <p className="text-sm font-bold text-[#D4AF37]">
-          FIVIP PRO V6
-        </p>
-
-        <h1 className="mt-2 flex items-center gap-3 text-2xl font-bold">
-          <Users className="text-[#D4AF37]" />
+        <h1 className="text-2xl font-bold">
           Administracion de agentes
         </h1>
-
-        <p className="mt-2 text-sm text-zinc-400">
-          Gestion de cuentas privadas de agentes de remesas.
+        <p className="mt-1 text-sm text-zinc-400">
+          Gestiona tu red de agentes comerciales.
         </p>
-
       </header>
 
       {resultado && messages[resultado] && (
-
         <div className={`rounded-xl border p-4 ${
           success
             ? 'border-green-700 text-green-400'
@@ -218,226 +223,206 @@ export default async function AgentsPage({
         }`}>
           {messages[resultado]}
         </div>
-
       )}
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-
-        {[
-          { label: 'Total agentes', value: agents.length },
-          { label: 'Activos', value: active },
-          { label: 'Suspendidos', value: suspended },
-          { label: 'Bloqueados', value: blocked },
-        ].map(item => (
-
-          <div
-            key={item.label}
-            className="rounded-xl border border-zinc-800 bg-[#181818] p-4"
-          >
-
+        {stats.map(item => (
+          <div key={item.label}
+            className="rounded-xl border border-zinc-800 bg-[#181818] p-4">
+            <Users className={`mb-3 h-5 w-5 ${item.color}`} />
             <p className="text-sm text-zinc-400">
               {item.label}
             </p>
-
-            <p className="mt-2 text-3xl font-bold text-[#D4AF37]">
+            <p className={`mt-1 text-3xl font-bold ${item.color}`}>
               {item.value}
             </p>
-
           </div>
-
         ))}
-
       </section>
 
-      <section className="space-y-5 rounded-2xl border border-[#D4AF37]/40 bg-[#181818] p-5">
+      <section className="space-y-4 rounded-xl border border-zinc-800 bg-[#181818] p-4 sm:p-5">
 
-        <h2 className="flex items-center gap-2 text-xl font-bold text-[#D4AF37]">
-          <UserPlus className="h-5 w-5" />
-          Autorizar nuevo agente
-        </h2>
+        <details open={resultado && !success ? true : undefined}>
+          <summary className="cursor-pointer list-none">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold">
+                  Directorio de agentes
+                </h2>
+                <p className="mt-1 text-sm text-zinc-400">
+                  Comision general:
+                  <span className="ml-1 font-bold text-green-400">
+                    {settings?.agent_commission_pct == null
+                      ? 'Pendiente'
+                      : `${Number(settings.agent_commission_pct)}%`}
+                  </span>
+                </p>
+              </div>
+              <span className={`${button} inline-flex items-center gap-2`}>
+                <UserPlus className="h-4 w-4" />
+                Nuevo agente
+              </span>
+            </div>
+          </summary>
 
-        <p className="text-sm text-zinc-400">
-          El agente debe registrarse previamente
-          y confirmar su correo electronico.
-        </p>
+          <form action={authorizeAgent}
+            className="mt-4 space-y-4 rounded-xl border border-[#D4AF37]/30 bg-[#202020] p-4">
 
-        <form
-          action={authorizeAgent}
-          className="space-y-4"
-        >
+            <h3 className="font-bold text-[#D4AF37]">
+              Autorizar nuevo agente
+            </h3>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+            <p className="text-sm text-zinc-400">
+              Debe registrarse y verificar su correo previamente.
+            </p>
 
-            <label className="space-y-2 text-sm">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-2 text-sm">
+                <span>Nombre completo</span>
+                <input name="display_name"
+                  minLength={3}
+                  maxLength={120}
+                  required
+                  className={field}
+                  placeholder="Nombre del agente" />
+              </label>
 
-              <span>Nombre completo</span>
-
-              <input
-                name="display_name"
-                minLength={3}
-                maxLength={120}
-                required
-                placeholder="Nombre del agente"
-                className={inputClass}
-              />
-
-            </label>
-
-            <label className="space-y-2 text-sm">
-
-              <span>Correo registrado</span>
-
-              <input
-                name="email"
-                type="email"
-                required
-                placeholder="correo@ejemplo.com"
-                className={inputClass}
-              />
-
-            </label>
-
-          </div>
-
-          <div className="flex items-center justify-between rounded-xl bg-[#242424] p-4">
-
-            <div>
-
-              <p className="text-sm text-zinc-400">
-                Comision general
-              </p>
-
-              <p className="mt-1 text-2xl font-bold text-green-400">
-                {settings?.agent_commission_pct == null
-                  ? 'Pendiente'
-                  : `${Number(settings.agent_commission_pct)}%`}
-              </p>
-
+              <label className="space-y-2 text-sm">
+                <span>Correo registrado</span>
+                <input name="email"
+                  type="email"
+                  required
+                  className={field}
+                  placeholder="correo@ejemplo.com" />
+              </label>
             </div>
 
-            <ShieldCheck className="text-[#D4AF37]" />
+            <SubmitButton
+              label="AUTORIZAR AGENTE"
+              pendingLabel="Autorizando..."
+              className={button}
+            />
+          </form>
+        </details>
 
-          </div>
+        <form method="get"
+          className="flex flex-wrap gap-2 border-t border-zinc-800 pt-4">
 
-          <SubmitButton
-            label="AUTORIZAR AGENTE"
-            pendingLabel="Autorizando agente..."
-            className={`${buttonClass} w-full`}
+          <input
+            name="q"
+            defaultValue={query}
+            aria-label="Buscar agente"
+            placeholder="Buscar por nombre..."
+            className={`${field} min-w-40 flex-1`}
           />
+
+          <button type="submit" className={button}>
+            Buscar
+          </button>
+
+          {query && (
+            <a href="/agents"
+              className="rounded-lg border border-zinc-700 px-4 py-2">
+              Limpiar
+            </a>
+          )}
 
         </form>
 
-      </section>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[680px] text-sm">
+            <thead className="bg-[#242424] text-zinc-400">
+              <tr>
+                <th className="p-3 text-left">Agente</th>
+                <th className="p-3 text-left">Registro</th>
+                <th className="p-3 text-left">Estado</th>
+                <th className="p-3 text-left">Acciones</th>
+              </tr>
+            </thead>
 
-      <section className="rounded-2xl border border-zinc-800 bg-[#181818] p-5">
+            <tbody>
+              {filtered.map(agent => (
+                <tr key={agent.id}
+                  className="border-b border-zinc-800">
 
-        <h2 className="mb-5 text-xl font-bold text-[#D4AF37]">
-          Agentes registrados
-        </h2>
+                  <td className="p-3 font-semibold">
+                    {agent.display_name}
+                  </td>
 
-        {!agents.length ? (
+                  <td className="p-3 text-zinc-400">
+                    {new Date(agent.created_at)
+                      .toLocaleDateString('es-PE', {
+                        timeZone: 'America/Lima',
+                      })}
+                  </td>
 
-          <p className="py-8 text-center text-sm text-zinc-400">
-            Todavia no hay agentes registrados.
-          </p>
+                  <td className="p-3">
+                    <span className={`font-semibold ${
+                      agent.status === 'active'
+                        ? 'text-green-400'
+                        : agent.status === 'suspended'
+                          ? 'text-amber-400'
+                          : 'text-red-400'
+                    }`}>
+                      {agent.status === 'active'
+                        ? 'Activo'
+                        : agent.status === 'suspended'
+                          ? 'Suspendido'
+                          : 'Bloqueado'}
+                    </span>
+                  </td>
 
-        ) : (
+                  <td className="p-3">
+                    <form
+                      action={changeStatus.bind(null, agent.id)}
+                      className="flex items-center gap-2">
 
-          <div className="space-y-3">
+                      <select
+                        name="status"
+                        defaultValue={agent.status}
+                        aria-label={`Estado de ${agent.display_name}`}
+                        className="rounded-lg border border-zinc-700 bg-[#101010] px-2 py-2">
 
-            {agents.map(agent => (
+                        <option value="active">Activo</option>
+                        <option value="suspended">Suspendido</option>
+                        <option value="blocked">Bloqueado</option>
+                      </select>
 
-              <div
-                key={agent.id}
-                className="space-y-4 rounded-xl border border-zinc-700 bg-[#202020] p-4"
-              >
+                      <SubmitButton
+                        label="Guardar"
+                        pendingLabel="Guardando..."
+                        className={button}
+                      />
 
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-                  <div>
-
-                    <p className="font-bold">
-                      {agent.display_name}
-                    </p>
-
-                    <p className="mt-1 text-xs text-zinc-400">
-                      Registrado: {
-                        new Date(agent.created_at)
-                          .toLocaleDateString('es-PE', {
-                            timeZone: 'America/Lima',
-                          })
-                      }
-                    </p>
-
-                  </div>
-
-                  <span className={`rounded-lg px-3 py-1 text-sm font-bold ${
-                    agent.status === 'active'
-                      ? 'bg-green-900/40 text-green-400'
-                      : agent.status === 'suspended'
-                        ? 'bg-amber-900/40 text-amber-400'
-                        : 'bg-red-900/40 text-red-400'
-                  }`}>
-
-                    {agent.status === 'active'
-                      ? 'ACTIVO'
-                      : agent.status === 'suspended'
-                        ? 'SUSPENDIDO'
-                        : 'BLOQUEADO'}
-
-                  </span>
-
-                </div>
-
-                <form
-                  action={changeStatus.bind(null, agent.id)}
-                  className="flex flex-wrap gap-3"
-                >
-
-                  <select
-                    name="status"
-                    defaultValue={agent.status}
-                    aria-label={`Estado de ${agent.display_name}`}
-                    className="min-w-36 flex-1 rounded-xl border border-zinc-700 bg-[#101010] px-3 py-2"
-                  >
-
-                    <option value="active">
-                      Activo
-                    </option>
-
-                    <option value="suspended">
-                      Suspendido
-                    </option>
-
-                    <option value="blocked">
-                      Bloqueado
-                    </option>
-
-                  </select>
-
-                  <SubmitButton
-                    label="Guardar estado"
-                    pendingLabel="Guardando..."
-                    className={buttonClass}
-                  />
-
-                </form>
-
-              </div>
-
-            ))}
-
+        {!filtered.length && (
+          <div className="py-12 text-center">
+            <Users className="mx-auto mb-3 h-10 w-10 text-zinc-600" />
+            <p className="font-semibold">
+              {query
+                ? 'No se encontraron agentes'
+                : 'Todavia no hay agentes registrados'}
+            </p>
+            <p className="mt-2 text-sm text-zinc-400">
+              {query
+                ? 'Prueba con otro nombre.'
+                : 'Autoriza tu primer agente para comenzar.'}
+            </p>
           </div>
-
         )}
 
+        <p className="text-xs text-zinc-500">
+          Mostrando {filtered.length} de {agents.length} agentes.
+        </p>
+
       </section>
-
-      <footer className="text-center text-xs text-[#D4AF37]">
-        FIVIP PRO V6 - CONTROL DE AGENTES
-      </footer>
-
     </div>
-
   )
 }
