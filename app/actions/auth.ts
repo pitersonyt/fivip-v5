@@ -56,7 +56,20 @@ export async function signIn(
    if (isAdmin === true) {
     redirect('/dashboard')
   }
+  const { data: agents, error: agentError } =
+    await supabase.rpc('fivip_my_agent_access')
 
+  if (agentError || !Array.isArray(agents)) {
+    await supabase.auth.signOut({ scope: 'local' })
+
+    return {
+      error: 'No se pudieron verificar los permisos de agente.'
+    }
+  }
+
+  if (agents.length > 0) {
+    redirect('/agente')
+  }
   const { data: companies, error: companyError } =
     await supabase.rpc('fivip_my_company_access')
 
@@ -239,7 +252,21 @@ export async function verifyCustomerCode(
   if (isAdmin === true) {
     redirect('/dashboard')
   }
+  const { data: agents, error: agentError } =
+    await supabase.rpc('fivip_my_agent_access')
 
+  if (agentError || !Array.isArray(agents)) {
+    await supabase.auth.signOut({ scope: 'local' })
+
+    return {
+      error: 'No se pudieron verificar los permisos de agente.',
+      email
+    }
+  }
+
+  if (agents.length > 0) {
+    redirect('/agente')
+  }
   redirect('/cliente')
 }
 
