@@ -92,6 +92,37 @@ if (isAuthConfirm || isRegister || isRecovery) {
     return response
   }
 
+  // Verificar acceso privado de agentes
+
+  const { data: agents, error: agentError } =
+    await supabase.rpc('fivip_my_agent_access')
+
+  if (agentError || !Array.isArray(agents)) {
+    return new NextResponse(
+      'No se pudieron verificar los permisos de agente.',
+      { status: 503 }
+    )
+  }
+
+  const agent = agents[0]
+
+  if (agent) {
+
+    if (pathname === '/agente') {
+      return response
+    }
+
+    if (
+      agent.agent_status === 'active' &&
+      pathname.startsWith('/agente/')
+    ) {
+      return response
+    }
+
+    return redirectTo('/agente')
+  }
+
+
   // Verificar acceso empresarial
 
   const { data: companies, error: companyError } =
