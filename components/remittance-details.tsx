@@ -21,8 +21,19 @@ export type RemittanceAgent = {
   display_name: string
 }
 
-const field =
-  'w-full rounded-xl border border-zinc-700 bg-[#101010] p-3 text-white'
+export type PremiumCustomer = {
+  id: string
+  name: string
+}
+
+export type RegistrationDetails = {
+  agentId: string
+  customerId: string
+  receiveAccountId: string
+  sendAccountId: string
+  destinationMethod: string
+  beneficiaryDetails: string
+}
 
 export default function RemittanceDetails({
   accounts,
@@ -32,6 +43,11 @@ export default function RemittanceDetails({
   destinationCurrency,
   destinationChannel,
   customer,
+  premiumCustomers = [],
+  canRegister = false,
+  saving = false,
+  registered = false,
+  onRegister,
 }: {
   accounts: RemittanceAccount[]
   agents: RemittanceAgent[]
@@ -40,7 +56,13 @@ export default function RemittanceDetails({
   destinationCurrency: string
   destinationChannel: string
   customer: string
+  premiumCustomers?: PremiumCustomer[]
+  canRegister?: boolean
+  saving?: boolean
+  registered?: boolean
+  onRegister?: (details: RegistrationDetails) => void
 }) {
+
 
   const receiving = accounts.filter(a =>
     a.channel_id === origin && a.receive_enabled
@@ -56,7 +78,7 @@ export default function RemittanceDetails({
   const [method, setMethod] = useState('')
   const [beneficiary, setBeneficiary] = useState('')
   const [copied, setCopied] = useState('')
-
+  const [customerId, setCustomerId] = useState('')
   const account = receiving.find(
     a => a.id === accountId
   )
@@ -117,7 +139,33 @@ export default function RemittanceDetails({
 
       )}
 
+    
+      {customer === 'premium' && (
+        <label className="block space-y-2">
+          <span className="text-sm font-bold text-[#D4AF37]">
+            Cliente Premium
+          </span>
+
+          <select
+            value={customerId}
+            onChange={e => setCustomerId(e.target.value)}
+            className={field}
+          >
+            <option value="">
+              Seleccionar cliente Premium
+            </option>
+
+            {premiumCustomers.map(c => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
       <h3 className="font-bold text-[#D4AF37]">
+
         1. Recibimos el dinero
       </h3>
 
@@ -314,10 +362,42 @@ export default function RemittanceDetails({
 
       )}
 
+    
+      <button
+        type="button"
+        disabled={
+          !canRegister ||
+          saving ||
+          registered ||
+          !account ||
+          !sending.some(a => a.id === sendAccountId) ||
+          !method ||
+          beneficiary.trim().length < 5 ||
+          (customer === 'agent' && !agentId) ||
+          (customer === 'premium' && !customerId)
+        }
+        onClick={() => onRegister?.({
+          agentId: customer === 'agent' ? agentId : '',
+          customerId: customer === 'premium' ? customerId : '',
+          receiveAccountId: accountId,
+          sendAccountId,
+          destinationMethod: method,
+          beneficiaryDetails: beneficiary.trim(),
+        })}
+        className="w-full rounded-xl bg-[#D4AF37] p-4 font-bold text-black disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        {saving
+          ? 'REGISTRANDO...'
+          : registered
+            ? 'REMESA REGISTRADA'
+            : 'CONFIRMAR Y REGISTRAR REMESA'}
+      </button>
+
       <p className="text-xs text-zinc-400">
-        Formulario en pruebas.
-        Los datos todavia no se guardan.
+        La remesa quedara pendiente de verificar pago.
+        No se realizara ninguna transferencia automatica.
       </p>
+
 
     </div>
 
