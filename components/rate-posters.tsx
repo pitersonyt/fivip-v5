@@ -101,66 +101,152 @@ async function renderPoster(kind: 'fivip' | 'agentes', values: string[][], date:
   return canvas.toDataURL('image/png')
 }
 
-export default function RatePosters({ publishedAt, rates }: Props) {
-  const [posters, setPosters] = useState<Posters | null>(null)
+
+export default function RatePosters({
+  publishedAt,
+  rates,
+  agentOnly = false,
+}: Props & { agentOnly?: boolean }) {
+
+  const [posters, setPosters] =
+    useState<Posters | null>(null)
+
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
 
+  const kinds: ('fivip' | 'agentes')[] =
+    agentOnly ? ['agentes'] : ['fivip', 'agentes']
+
   useEffect(() => {
+
     let active = true
+
     setPosters(null)
     setError('')
 
     async function generate() {
+
       try {
+
         const values = getValues(rates)
+
         const date = new Intl.DateTimeFormat('en-GB', {
-          day: '2-digit', month: '2-digit', year: 'numeric',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
           timeZone: 'America/Lima',
         }).format(new Date(publishedAt))
+
         const [fivip, agentes] = await Promise.all([
-          renderPoster('fivip', values, date),
+
+          agentOnly
+            ? Promise.resolve('')
+            : renderPoster('fivip', values, date),
+
           renderPoster('agentes', values, date),
+
         ])
-        if (active) setPosters({ fivip, agentes, date })
+
+        if (active) {
+          setPosters({ fivip, agentes, date })
+        }
+
       } catch (e) {
-        if (active) setError(e instanceof Error ? e.message : 'Error generando imagenes.')
+
+        if (active) {
+          setError(
+            e instanceof Error
+              ? e.message
+              : 'Error generando imagenes.'
+          )
+        }
+
       }
     }
+
     void generate()
-    return () => { active = false }
-  }, [publishedAt, rates, retry])
+
+    return () => {
+      active = false
+    }
+
+  }, [publishedAt, rates, retry, agentOnly])
 
   return (
+
     <section className="space-y-4 border-t border-zinc-700 pt-5">
-      <h3 className="text-lg font-bold text-[#D4AF37]">Imagenes de tasas publicadas</h3>
+
+      <h3 className="text-lg font-bold text-[#D4AF37]">
+        {agentOnly
+          ? 'Imagen de tasas para tus clientes'
+          : 'Imagenes de tasas publicadas'}
+      </h3>
+
       <p className="text-xs text-zinc-400">
-        Ambas imagenes usan STANDARD y la fecha de la ultima publicacion.
+        Tasas STANDARD de la ultima publicacion.
       </p>
+
       {error ? (
-        <div role="alert" className="rounded-xl border border-red-700 p-3 text-sm text-red-400">
+
+        <div role="alert"
+          className="rounded-xl border border-red-700 p-3 text-sm text-red-400">
+
           {error}
-          <button type="button" onClick={() => setRetry(n => n + 1)}
-            className="ml-3 underline">Reintentar</button>
+
+          <button
+            type="button"
+            onClick={() => setRetry(n => n + 1)}
+            className="ml-3 underline">
+
+            Reintentar
+
+          </button>
+
         </div>
+
       ) : !posters ? (
-        <p role="status" className="text-sm text-zinc-400">Generando imagenes...</p>
+
+        <p role="status" className="text-sm text-zinc-400">
+          Generando imagenes...
+        </p>
+
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {(['fivip', 'agentes'] as const).map(kind => (
-            <div key={kind} className="space-y-3 rounded-xl border border-zinc-700 p-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={posters[kind]} alt={`Tasas ${kind.toUpperCase()} del ${posters.date}`}
-                className="mx-auto h-auto w-full max-w-xs rounded-lg" />
-              <a href={posters[kind]}
+
+        <div className={
+          agentOnly
+            ? 'mx-auto max-w-md'
+            : 'grid gap-4 sm:grid-cols-2'
+        }>
+
+          {kinds.map(kind => (
+
+            <div key={kind}
+              className="space-y-3 rounded-xl border border-zinc-700 p-3">
+
+              <img
+                src={posters[kind]}
+                alt={`Tasas ${kind.toUpperCase()} del ${posters.date}`}
+                className="mx-auto h-auto w-full max-w-xs rounded-lg"
+              />
+
+              <a
+                href={posters[kind]}
                 download={`${kind.toUpperCase()}-Tasas-${posters.date.replaceAll('/', '-')}.png`}
                 className="block rounded-xl bg-[#D4AF37] p-3 text-center text-sm font-bold text-black">
+
                 DESCARGAR IMAGEN {kind.toUpperCase()}
+
               </a>
+
             </div>
+
           ))}
+
         </div>
+
       )}
+
     </section>
+
   )
 }
