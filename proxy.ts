@@ -82,13 +82,47 @@ if (isAuthConfirm || isRegister || isRecovery) {
     )
   }
 
-  if (isLogin || pathname === '/') {
-    return redirectTo(
-      isAdmin ? '/dashboard' : '/cliente'
+  // Acceso del SUPER ADMIN GENERAL
+
+  if (isAdmin === true) {
+    if (isLogin || pathname === '/') {
+      return redirectTo('/dashboard')
+    }
+
+    return response
+  }
+
+  // Verificar acceso empresarial
+
+  const { data: companies, error: companyError } =
+    await supabase.rpc('fivip_my_company_access')
+
+  if (companyError || !Array.isArray(companies)) {
+    return new NextResponse(
+      'No se pudieron verificar los permisos empresariales.',
+      { status: 503 }
     )
   }
 
-  if (!isAdmin && !isClientRoute) {
+  const isCompanyUser = companies.length > 0
+
+  // Acceso de socios empresariales
+
+  if (isCompanyUser) {
+    if (pathname === '/empresa') {
+      return response
+    }
+
+    return redirectTo('/empresa')
+  }
+
+  // Acceso de clientes particulares
+
+  if (isLogin || pathname === '/') {
+    return redirectTo('/cliente')
+  }
+
+  if (!isClientRoute) {
     return redirectTo('/cliente')
   }
 
