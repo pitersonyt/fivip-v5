@@ -106,8 +106,57 @@ async function saveReferences(
   redirect(`${PATH}?resultado=guardado`)
 }
 
+
+async function saveChannelStatus(
+  channelId: string,
+  form: FormData
+) {
+  'use server'
+
+  const supabase = await requireAdmin()
+
+  const { data, error } = await supabase.rpc(
+    'fivip_set_channel_status',
+    {
+      p_channel_id: channelId,
+
+      p_receive_enabled:
+        form.get('receive_enabled') === 'on',
+
+      p_send_enabled:
+        form.get('send_enabled') === 'on',
+    }
+  )
+
+  if (error || !data) {
+
+    const message = error?.message ?? ''
+
+    if (message.includes('referencia de recepcion')) {
+      redirect(`${PATH}?resultado=falta_referencia`)
+    }
+
+    if (message.includes('costo de envio')) {
+      redirect(`${PATH}?resultado=falta_costo`)
+    }
+
+    if (message.includes('cuenta activa para recibir')) {
+      redirect(`${PATH}?resultado=falta_cuenta_recibir`)
+    }
+
+    if (message.includes('cuenta activa para enviar')) {
+      redirect(`${PATH}?resultado=falta_cuenta_enviar`)
+    }
+
+    redirect(`${PATH}?resultado=error`)
+  }
+
+  redirect(`${PATH}?resultado=guardado`)
+}
+
 const field =
   'w-full rounded-xl border border-zinc-700 bg-[#101010] px-3 py-3 text-white'
+
 
 export default async function ReferencesPage({
   searchParams,
@@ -153,7 +202,32 @@ export default async function ReferencesPage({
   const rates =
     (publication?.rates ?? []) as PublishedRate[]
 
-  const messages: Record<string, string> = {
+
+const messages: Record<string, string> = {
+
+  guardado:
+    'Configuracion guardada correctamente.',
+
+  invalido:
+    'Revisa los valores ingresados.',
+
+  falta_referencia:
+    'Primero configura la referencia de recepcion.',
+
+  falta_costo:
+    'Primero configura el costo de envio.',
+
+  falta_cuenta_recibir:
+    'Necesitas una cuenta bancaria activa para recibir dinero.',
+
+  falta_cuenta_enviar:
+    'Necesitas una cuenta bancaria activa para enviar dinero.',
+
+  error:
+    'No se pudo guardar. Revisa la configuracion.',
+
+}
+
     guardado: 'Referencias guardadas correctamente.',
     invalido: 'Revisa los valores ingresados.',
     error: 'No se pudo guardar. Revisa las referencias y el estado del canal.',
@@ -458,37 +532,81 @@ export default async function ReferencesPage({
 
               )}
 
-              <div className="flex flex-wrap gap-3 border-t border-zinc-800 pt-3 text-xs">
+   
+<form
+  action={saveChannelStatus.bind(
+    null,
+    channel.id
+  )}
+  className="space-y-3 border-t border-zinc-800 pt-4"
+>
 
-                <span className={
-                  channel.receive_enabled
-                    ? 'text-green-400'
-                    : 'text-zinc-500'
-                }>
+  <p className="text-sm font-bold text-[#D4AF37]">
+    Disponibilidad del canal
+  </p>
 
-                  Recepcion: {
-                    channel.receive_enabled
-                      ? 'Habilitada'
-                      : 'Deshabilitada'
-                  }
+  <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-[#242424] p-3">
 
-                </span>
+    <input
+      type="checkbox"
+      name="receive_enabled"
+      defaultChecked={channel.receive_enabled}
+      className="h-4 w-4 accent-[#D4AF37]"
+    />
 
-                <span className={
-                  channel.send_enabled
-                    ? 'text-green-400'
-                    : 'text-zinc-500'
-                }>
+    <span className="flex-1 text-sm">
+      Recibir dinero
+    </span>
 
-                  Envio: {
-                    channel.send_enabled
-                      ? 'Habilitado'
-                      : 'Deshabilitado'
-                  }
+    <span className={`text-xs ${
+      channel.receive_enabled
+        ? 'text-green-400'
+        : 'text-zinc-500'
+    }`}>
 
-                </span>
+      {channel.receive_enabled
+        ? 'Habilitado'
+        : 'Deshabilitado'}
 
-              </div>
+    </span>
+
+  </label>
+
+  <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-[#242424] p-3">
+
+    <input
+      type="checkbox"
+      name="send_enabled"
+      defaultChecked={channel.send_enabled}
+      className="h-4 w-4 accent-[#D4AF37]"
+    />
+
+    <span className="flex-1 text-sm">
+      Enviar dinero
+    </span>
+
+    <span className={`text-xs ${
+      channel.send_enabled
+        ? 'text-green-400'
+        : 'text-zinc-500'
+    }`}>
+
+      {channel.send_enabled
+        ? 'Habilitado'
+        : 'Deshabilitado'}
+
+    </span>
+
+  </label>
+
+  <SubmitButton
+    label="GUARDAR DISPONIBILIDAD"
+    pendingLabel="Actualizando canal..."
+    className="w-full rounded-xl border border-[#D4AF37]/50 p-3 text-sm font-bold text-[#D4AF37]"
+  />
+
+</form>
+
 
             </article>
 
