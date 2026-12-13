@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { Building2, Users, Clock, Crown } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
-
+import { SubmitButton } from '@/components/ui/submit-button'
 async function requireAdmin() {
   const supabase = await createClient()
 
@@ -319,12 +319,11 @@ export default async function EmpresasPage({
 
           </div>
 
-          <button
-            type="submit"
+                  <SubmitButton
+            label="Registrar empresa"
+            pendingLabel="Registrando empresa..."
             className="w-full rounded-xl bg-[#D4AF37] px-5 py-3 font-bold text-black sm:w-auto"
-          >
-            Registrar empresa
-          </button>
+          />
 
         </form>
 
