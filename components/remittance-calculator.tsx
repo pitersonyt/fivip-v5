@@ -4,6 +4,12 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeftRight, LoaderCircle } from 'lucide-react'
 
+import RemittanceDetails from '@/components/remittance-details'
+import type {
+  RemittanceAccount,
+  RemittanceAgent,
+} from '@/components/remittance-details'
+
 export type Channel = {
   id: string
   country_code: string
@@ -91,13 +97,19 @@ function money(value: number, currency: string) {
 const field =
   'w-full rounded-xl border border-zinc-700 bg-[#101010] p-3 text-white'
 
+
 export default function RemittanceCalculator({
   channels,
+  accounts,
+  agents,
   quoteAction,
 }: {
   channels: Channel[]
+  accounts: RemittanceAccount[]
+  agents: RemittanceAgent[]
   quoteAction: (input: QuoteInput) => Promise<QuoteResult>
 }) {
+
 
   const [origin, setOrigin] = useState(
     channels.find(c => c.country_code === 'PE')?.id
@@ -398,9 +410,21 @@ export default function RemittanceCalculator({
 
         </label>
 
+      
+        <RemittanceDetails
+          key={`${origin}:${destination}`}
+          accounts={accounts}
+          agents={agents}
+          origin={origin}
+          destination={destination}
+          destinationCurrency={d?.currency_code ?? ''}
+          destinationChannel={d?.channel_code ?? ''}
+          customer={customer}
+        />
+
         <p className="text-xs text-zinc-400">
           Cotizador administrativo.
-          No registra remesas ni realiza transferencias.
+          No realiza transferencias reales.
         </p>
 
       </section>
