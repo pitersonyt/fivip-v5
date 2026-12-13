@@ -2,7 +2,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { SubmitButton } from '@/components/ui/submit-button'
-
+import RatePosters from '@/components/rate-posters'
 type Access = {
   company_id: string
   commercial_name: string
@@ -790,7 +790,14 @@ publicacion_error: 'No se pudieron publicar las tasas. Revisa que todas sean val
       La publicacion utiliza las tasas guardadas
       y conserva una copia en el historial.
     </p>
-
+{id === '4b3e0add-49d9-4657-9952-2ba6c3ee3c7a' &&
+  publications.length > 0 && (
+    <RatePosters
+      key={publications[0].id}
+      publishedAt={publications[0].published_at}
+      rates={publications[0].rates as PublishedRate[]}
+    />
+)}
     <div className="border-t border-zinc-700 pt-4">
 
       <h3 className="mb-4 font-bold">
