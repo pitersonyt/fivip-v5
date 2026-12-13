@@ -1,0 +1,237 @@
+import { redirect } from 'next/navigation'
+import {
+  Building2,
+  ArrowLeftRight,
+  Package,
+  Tv,
+  Trophy,
+  Coins,
+  Landmark,
+  Wallet,
+  Receipt,
+  Users,
+  Contact,
+  TrendingUp,
+  CreditCard,
+  ShieldCheck,
+  Clock,
+} from 'lucide-react'
+
+import { BrandLogo } from '@/components/brand-logo'
+import { createClient } from '@/lib/supabase/server'
+import { signOut } from '@/app/actions/auth'
+
+type CompanyAccess = {
+  company_id: string
+  commercial_name: string
+  company_type: string
+  company_role: string
+  company_status: string
+  subscription_expires_at: string | null
+  can_operate: boolean
+}
+
+const modules = [
+  { name: 'Remesas', icon: ArrowLeftRight },
+  { name: 'Encomiendas', icon: Package },
+  { name: 'Entretenimiento', icon: Tv },
+  { name: 'GANA GLOBAL', icon: Trophy },
+  { name: 'Tasas de cambio', icon: Coins },
+  { name: 'Cuentas bancarias', icon: Landmark },
+  { name: 'Deudas', icon: Wallet },
+  { name: 'Gastos', icon: Receipt },
+  { name: 'Clientes', icon: Users },
+  { name: 'Agentes', icon: Contact },
+  { name: 'Rentabilidad', icon: TrendingUp },
+  { name: 'Mi suscripcion', icon: CreditCard },
+]
+
+export default async function EmpresaPage() {
+  const supabase = await createClient()
+
+  if (!supabase) {
+    throw new Error('Supabase no configurado.')
+  }
+
+  const { data: { user }, error: userError } =
+    await supabase.auth.getUser()
+
+  if (!user || userError) {
+    redirect('/login')
+  }
+
+  const { data, error } = await supabase.rpc(
+    'fivip_my_company_access'
+  )
+
+  if (error) {
+    throw new Error(
+      'No se pudieron verificar los permisos empresariales.'
+    )
+  }
+
+  const companies = (data ?? []) as CompanyAccess[]
+
+  if (companies.length === 0) {
+    redirect('/cliente')
+  }
+
+  return (
+    <main className="min-h-dvh bg-[#101010] text-white">
+
+      <header className="border-b border-[#D4AF37]/20 bg-[#181818]">
+
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5">
+
+          <BrandLogo />
+
+          <form action={signOut}>
+            <button
+              type="submit"
+              className="rounded-lg border border-zinc-700 px-4 py-2 text-sm"
+            >
+              Cerrar sesion
+            </button>
+          </form>
+
+        </div>
+
+      </header>
+
+      <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+
+        <section>
+          <p className="text-sm font-semibold tracking-wider text-[#D4AF37]">
+            PANEL EMPRESARIAL
+          </p>
+
+          <h1 className="mt-2 text-3xl font-bold">
+            Bienvenido a tu empresa
+          </h1>
+
+          <p className="mt-2 break-all text-sm text-zinc-400">
+            {user.email}
+          </p>
+        </section>
+
+        {companies.map((company) => (
+
+          <section
+            key={company.company_id}
+            className="space-y-6 rounded-2xl border border-[#D4AF37]/30 bg-[#181818] p-5 sm:p-7"
+          >
+
+            <div className="flex flex-wrap items-center gap-4">
+
+              <Building2 className="h-12 w-12 text-[#D4AF37]" />
+
+              <div>
+                <h2 className="text-2xl font-bold">
+                  {company.commercial_name}
+                </h2>
+
+                <p className="mt-1 text-sm text-zinc-400">
+                  {company.company_role === 'owner'
+                    ? 'Propietario'
+                    : company.company_role === 'admin'
+                      ? 'Administrador'
+                      : 'Operador'}
+                </p>
+              </div>
+
+            </div>
+
+            <div className="rounded-xl border border-zinc-700 bg-[#202020] p-4">
+
+              <p className={`flex items-center gap-2 font-semibold ${
+                company.can_operate
+                  ? 'text-green-400'
+                  : 'text-amber-400'
+              }`}>
+
+                <ShieldCheck className="h-5 w-5" />
+
+                {company.can_operate
+                  ? 'Acceso empresarial vigente'
+                  : 'Operaciones restringidas'}
+
+              </p>
+
+              <p className="mt-2 text-sm text-zinc-400">
+                {company.company_type === 'principal'
+                  ? 'Empresa principal - Sin mensualidad'
+                  : 'Plan empresarial - US$30 mensuales'}
+              </p>
+
+              {company.subscription_expires_at && (
+
+                <p className="mt-2 text-sm text-zinc-400">
+                  Vencimiento: {
+                    new Intl.DateTimeFormat('es-PE', {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                      timeZone: 'America/Lima',
+                    }).format(
+                      new Date(company.subscription_expires_at)
+                    )
+                  }
+                </p>
+
+              )}
+
+            </div>
+
+            {!company.can_operate && (
+
+              <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-300">
+                Tu empresa no tiene acceso operativo vigente.
+                Contacta con la administracion de FIVIP.
+              </p>
+
+            )}
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+
+              {modules.map((module) => {
+
+                const Icon = module.icon
+
+                return (
+
+                  <div
+                    key={module.name}
+                    className="rounded-xl border border-zinc-800 bg-[#202020] p-4 text-center"
+                  >
+
+                    <Icon className="mx-auto mb-3 h-8 w-8 text-[#D4AF37]" />
+
+                    <p className="text-sm font-semibold">
+                      {module.name}
+                    </p>
+
+                    <p className="mt-3 flex items-center justify-center gap-1 text-xs text-zinc-400">
+                      <Clock className="h-3 w-3" />
+                      En desarrollo
+                    </p>
+
+                  </div>
+
+                )
+
+              })}
+
+            </div>
+
+          </section>
+
+        ))}
+
+        <footer className="py-4 text-center text-xs text-[#D4AF37]">
+          FIVIP PRO V6 - SISTEMA EMPRESARIAL
+        </footer>
+
+      </div>
+
+    </main>
+  )
+}
