@@ -1,13 +1,15 @@
 
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, LoaderCircle } from 'lucide-react'
 
 import RemittanceDetails from '@/components/remittance-details'
 import type {
   RemittanceAccount,
   RemittanceAgent,
+  PremiumCustomer,
+  RegistrationDetails,
 } from '@/components/remittance-details'
 
 export type Channel = {
@@ -53,6 +55,7 @@ export type Quote = {
   references_confirmed: boolean
   uses_published_rate: boolean
   published_at: string
+  quote_token: string
 }
 
 export type QuoteResult = {
@@ -98,17 +101,34 @@ const field =
   'w-full rounded-xl border border-zinc-700 bg-[#101010] p-3 text-white'
 
 
+
+export type RegisterInput =
+  QuoteInput & RegistrationDetails & {
+    requestId: string
+    quoteToken: string
+  }
+
+export type RegisterResult = {
+  id?: string
+  error?: string
+}
+
 export default function RemittanceCalculator({
   channels,
   accounts,
   agents,
   quoteAction,
+  premiumCustomers = [],
+  registerAction,
 }: {
   channels: Channel[]
   accounts: RemittanceAccount[]
   agents: RemittanceAgent[]
   quoteAction: (input: QuoteInput) => Promise<QuoteResult>
+  premiumCustomers?: PremiumCustomer[]
+  registerAction?: (input: RegisterInput) => Promise<RegisterResult>
 }) {
+
 
 
   const [origin, setOrigin] = useState(
@@ -127,6 +147,17 @@ export default function RemittanceCalculator({
   const [paymentMode, setPaymentMode] = useState('full')
   const [bankFee, setBankFee] = useState(false)
   const [extraFee, setExtraFee] = useState('0')
+
+  const [saving, setSaving] = useState(false)
+
+  const [registration, setRegistration] =
+    useState<RegisterResult | null>(null)
+
+  const [revision, setRevision] = useState(0)
+
+  const busy = useRef(false)
+  const requestId = useRef<string | null>(null)
+
 
   const [result, setResult] = useState<
     { key: string; data: QuoteResult } | null
@@ -192,13 +223,71 @@ export default function RemittanceCalculator({
       clearTimeout(timer)
     }
 
-  }, [key, valid, quoteAction])
+  }, [key, valid, quoteAction, revision])
 
   const current = valid && result?.key === key
     ? result.data : null
 
   const q = current?.quote
   const loading = valid && !current
+
+  async function register(details: RegistrationDetails) {
+
+    if (
+      busy.current ||
+      registration?.id ||
+      !registerAction ||
+      !q?.can_operate ||
+      !q.quote_token
+    ) return
+
+    if (
+      d?.currency_code === 'VES' &&
+      details.destinationMethod === 'Pago movil' &&
+      !input.bankFee
+    ) {
+      setRegistration({
+        error: 'Activa el gasto bancario para Pago movil y revisa la cotizacion.',
+      })
+      return
+    }
+
+    busy.current = true
+    setSaving(true)
+    setRegistration(null)
+
+    requestId.current ??= crypto.randomUUID()
+
+    try {
+
+      const response = await registerAction({
+        ...input,
+        ...details,
+        requestId: requestId.current,
+        quoteToken: q.quote_token,
+      })
+
+      setRegistration(response)
+
+      if (!response.id) {
+        setResult(null)
+        setRevision(n => n + 1)
+      }
+
+    } catch {
+
+      setRegistration({
+        error: 'No se pudo confirmar el registro. Reintenta con los mismos datos para evitar duplicados.',
+      })
+
+    } finally {
+
+      busy.current = false
+      setSaving(false)
+
+    }
+  }
+
 
   return (
 
@@ -411,6 +500,7 @@ export default function RemittanceCalculator({
         </label>
 
       
+      
         <RemittanceDetails
           key={`${origin}:${destination}`}
           accounts={accounts}
@@ -420,12 +510,44 @@ export default function RemittanceCalculator({
           destinationCurrency={d?.currency_code ?? ''}
           destinationChannel={d?.channel_code ?? ''}
           customer={customer}
+          premiumCustomers={premiumCustomers}
+          canRegister={Boolean(q?.can_operate && q?.quote_token && registerAction)}
+          saving={saving}
+          registered={Boolean(registration?.id)}
+          onRegister={register}
         />
 
-        <p className="text-xs text-zinc-400">
-          Cotizador administrativo.
-          No realiza transferencias reales.
-        </p>
+        {registration?.error && (
+          <p role="alert"
+            className="rounded-xl border border-red-700 p-3 text-sm text-red-400">
+            {registration.error}
+          </p>
+        )}
+
+        {registration?.id && (
+          <div role="status"
+            className="space-y-3 rounded-xl border border-green-700 p-4 text-green-400">
+
+            <p className="font-bold">
+              Remesa registrada correctamente
+            </p>
+
+            <p className="text-sm">
+              Pendiente de verificar pago.
+            </p>
+
+            <p className="break-all text-xs">
+              ID: {registration.id}
+            </p>
+
+            <a href="/remittances"
+              className="block rounded-xl bg-[#D4AF37] p-3 text-center font-bold text-black">
+              NUEVA REMESA
+            </a>
+
+          </div>
+        )}
+
 
       </section>
 
