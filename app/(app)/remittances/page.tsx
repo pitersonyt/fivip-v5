@@ -1,9 +1,174 @@
+
 import type { Metadata } from 'next'
-import { ModulePage } from '@/components/module-page'
-import { modules } from '@/lib/modules'
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+import RemittanceCalculator from '@/components/remittance-calculator'
+import type {
+  Channel,
+  Quote,
+  QuoteInput,
+  QuoteResult,
+} from '@/components/remittance-calculator'
 
-export const metadata: Metadata = { title: 'Remesas' }
+export const metadata: Metadata = {
+  title: 'Remesas internacionales',
+}
 
-export default function Page() {
-  return <ModulePage config={modules.remittances} />
+const COMPANY_ID =
+  '4b3e0add-49d9-4657-9952-2ba6c3ee3c7a'
+
+async function requireAdmin() {
+
+  const supabase = await createClient()
+
+  if (!supabase) {
+    throw new Error('Servicio no disponible')
+  }
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser()
+
+  if (!user || userError) redirect('/login')
+
+  const { data, error } = await supabase.rpc(
+    'fivip_is_super_admin'
+  )
+
+  if (error || data !== true) {
+    redirect('/login')
+  }
+
+  return supabase
+}
+
+async function quoteRemittance(
+  input: QuoteInput
+): Promise<QuoteResult> {
+
+  'use server'
+
+  const supabase = await requireAdmin()
+
+  const amount = Number(input.amount)
+
+  const extraFee = Number(input.extraFee)
+
+  if (
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    amount > 10000000000 ||
+    !Number.isFinite(extraFee) ||
+    extraFee < 0 ||
+    extraFee > 10000000000
+  ) {
+    return { error: 'Revisa los montos ingresados.' }
+  }
+
+  const { data, error } = await supabase.rpc(
+    'fivip_quote_remittance_v2',
+    {
+      p_origin_id: input.origin,
+      p_destination_id: input.destination,
+      p_amount: amount,
+      p_amount_mode: input.amountMode,
+      p_customer_type: input.customer,
+      p_payment_mode: input.paymentMode,
+      p_apply_bank_fee: input.bankFee === true,
+      p_extra_fee_destination: extraFee,
+    }
+  )
+
+  if (error || !data) {
+
+    return {
+      error: error?.message
+        ?? 'Cotizacion no disponible.',
+    }
+
+  }
+
+  return { quote: data as Quote }
+}
+
+export default async function RemittancesPage() {
+
+  const supabase = await requireAdmin()
+
+  const { data, error } = await supabase
+    .from('fivip_remittance_channels')
+    .select('id,country_code,currency_code,channel_code,display_name,receive_enabled,send_enabled')
+    .eq('company_id', COMPANY_ID)
+    .order('country_code')
+
+  if (error) {
+    throw new Error('No se pudieron cargar las monedas')
+  }
+
+  const channels = (data ?? []) as Channel[]
+
+  return (
+
+    <div className="space-y-6">
+
+      <header>
+
+        <p className="text-xs font-bold tracking-widest text-[#D4AF37]">
+          FIVIP PRO V6 - OPERACIONES
+        </p>
+
+        <h1 className="mt-2 text-2xl font-bold">
+          Remesas internacionales
+        </h1>
+
+        <p className="mt-2 text-sm text-zinc-400">
+          Cotiza operaciones y consulta
+          la rentabilidad antes de registrar.
+        </p>
+
+      </header>
+
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+
+        {[
+          ['Canales', channels.length],
+          ['Standard', '10%'],
+          ['Premium', '5%'],
+          ['FIVIP + Agente', '7% + 3%'],
+        ].map(([label, value]) => (
+
+          <div
+            key={label}
+            className="rounded-xl border border-zinc-800 bg-[#181818] p-4"
+          >
+
+            <p className="text-xs text-zinc-400">
+              {label}
+            </p>
+
+            <p className="mt-2 text-2xl font-bold text-[#D4AF37]">
+              {value}
+            </p>
+
+          </div>
+
+        ))}
+
+      </section>
+
+      <RemittanceCalculator
+        channels={channels}
+        quoteAction={quoteRemittance}
+      />
+
+      <p className="text-xs text-zinc-500">
+        Los porcentajes son objetivos comerciales.
+        Las tasas publicadas hacia Venezuela
+        pueden tener una rentabilidad diferente.
+      </p>
+
+    </div>
+
+  )
 }
