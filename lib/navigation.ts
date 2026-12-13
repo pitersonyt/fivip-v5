@@ -118,6 +118,11 @@ export const navGroups: NavGroup[] = [
     label: 'Gestión empresarial',
     items: [
       {
+        title: 'Panel empresarial',
+        href: '/empresa',
+        icon: LayoutDashboard,
+      },
+      {
         title: 'Empresas y socios',
         href: '/empresas',
         icon: Building2,
