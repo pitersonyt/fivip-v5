@@ -37,7 +37,7 @@ export default async function AppLayout({
     redirect('/cliente')
   }
 
-  const email = user.email ?? null
+ <div className="dark fivip-admin min-h-dvh bg-background text-foreground">
 
   return (
     <div className="min-h-dvh bg-background">
