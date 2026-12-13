@@ -21,7 +21,11 @@ export type RemittanceAgent = {
   display_name: string
 }
 
+const field =
+  'w-full rounded-xl border border-zinc-700 bg-[#101010] p-3 text-white'
+
 export type PremiumCustomer = {
+
   id: string
   name: string
 }
