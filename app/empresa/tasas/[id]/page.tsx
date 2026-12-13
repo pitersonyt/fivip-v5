@@ -9,7 +9,14 @@ type Access = {
   company_role: string
   can_operate: boolean
 }
-
+type PublishedRate = {
+  route_id: string
+  country_code: string
+  currency_code: string
+  payment_channel: string
+  standard_rate: number | string
+  premium_rate: number | string
+}
 async function requireCompany(id: string) {
   const supabase = await createClient()
 
@@ -322,7 +329,32 @@ async function updateBinance(
 
 
 
+async function publishRates(id: string) {
+  'use server'
 
+  const { supabase, canManage } =
+    await requireCompany(id)
+
+  const path = `/empresa/tasas/${id}`
+
+  if (!canManage) {
+    redirect(`${path}?resultado=permiso`)
+  }
+
+  const { data, error } = await supabase.rpc(
+    'fivip_publish_fx_rates',
+    {
+      p_company_id: id,
+    }
+  )
+
+  if (error || !data) {
+    console.error('Error publicando tasas', error?.message)
+    redirect(`${path}?resultado=publicacion_error`)
+  }
+
+  redirect(`${path}?resultado=publicado`)
+}
 export default async function RatesPage({
   params,
   searchParams,
@@ -353,7 +385,22 @@ export default async function RatesPage({
   if (settingsError || routesError) {
     throw new Error('No se pudieron cargar las tasas')
   }
+const { data: publicationData, error: publicationError } =
+  canManage
+    ? await supabase
+        .from('fivip_fx_publications')
+        .select('id, published_at, rates')
+        .eq('company_id', id)
+        .order('published_at', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(10)
+    : { data: [], error: null }
 
+if (publicationError) {
+  throw new Error('No se pudo cargar el historial')
+}
+
+const publications = publicationData ?? []
   const inputClass =
     'mt-2 w-full rounded-xl border border-zinc-700 bg-[#101010] px-4 py-3 text-white'
 
@@ -367,6 +414,8 @@ export default async function RatesPage({
     permiso: 'No tienes permisos operativos vigentes.',
     binance_error: 'Binance no disponible. Se conserva la referencia anterior.',
     binance_parcial: 'Actualizacion parcial. Algunas referencias no pudieron actualizarse. Revisa las fechas de cada moneda.',
+    publicado: 'Tasas del dia publicadas correctamente.',
+publicacion_error: 'No se pudieron publicar las tasas. Revisa que todas sean validas.',
   }
 
   return (
@@ -392,7 +441,7 @@ export default async function RatesPage({
 
         {resultado && messages[resultado] && (
           <div className={`rounded-xl border p-4 ${
-            resultado === 'guardado'
+        (resultado === 'guardado' || resultado === 'publicado')
               ? 'border-green-600 text-green-400'
               : 'border-red-600 text-red-400'
           }`}>
@@ -691,12 +740,150 @@ export default async function RatesPage({
 
     </form>
 
+
     <p className="mt-3 text-center text-xs text-amber-400">
-      Tasas calculadas. Aun no publicadas.
+      Los cambios guardados no modifican las tasas
+      publicadas hasta realizar una nueva publicacion.
     </p>
 
   </section>
 )}
+
+{canManage && !!routes?.length && (
+  <section className="space-y-5 rounded-2xl border border-[#D4AF37]/40 bg-[#181818] p-5">
+
+    <h2 className="text-xl font-bold text-[#D4AF37]">
+      Publicacion de tasas del dia
+    </h2>
+
+    <div className="rounded-xl bg-[#242424] p-4">
+
+      <p className="text-sm text-zinc-400">
+        Ultima publicacion
+      </p>
+
+      <p className={`mt-2 text-xl font-bold ${
+        publications.length
+          ? 'text-green-400'
+          : 'text-amber-400'
+      }`}>
+        {publications.length
+          ? new Date(publications[0].published_at)
+              .toLocaleString('es-PE', {
+                timeZone: 'America/Lima',
+              })
+          : 'Pendiente de publicar'}
+      </p>
+
+    </div>
+
+    <form action={publishRates.bind(null, id)}>
+      <SubmitButton
+        label="PUBLICAR TASAS DEL DIA"
+        pendingLabel="Publicando tasas..."
+        className={buttonClass}
+      />
+    </form>
+
+    <p className="text-center text-xs text-zinc-400">
+      Guarda primero todos los cambios.
+      La publicacion utiliza las tasas guardadas
+      y conserva una copia en el historial.
+    </p>
+
+    <div className="border-t border-zinc-700 pt-4">
+
+      <h3 className="mb-4 font-bold">
+        Historial de publicaciones
+      </h3>
+
+      {!publications.length && (
+        <p className="text-sm text-zinc-400">
+          Todavia no hay publicaciones.
+        </p>
+      )}
+
+      <div className="space-y-3">
+        {publications.map((publication, index) => (
+
+          <details
+            key={publication.id}
+            className="rounded-xl border border-zinc-700 bg-[#202020] p-4"
+          >
+
+            <summary className="cursor-pointer font-semibold">
+
+              {new Date(publication.published_at)
+                .toLocaleString('es-PE', {
+                  timeZone: 'America/Lima',
+                })}
+
+              {index === 0 && (
+                <span className="ml-3 text-xs text-green-400">
+                  Ultima publicacion
+                </span>
+              )}
+
+            </summary>
+
+            <div className="mt-4 overflow-x-auto">
+
+              <table className="w-full text-sm">
+
+                <thead className="text-zinc-400">
+                  <tr>
+                    <th className="p-2 text-left">
+                      Moneda
+                    </th>
+                    <th className="p-2">Standard</th>
+                    <th className="p-2">Premium</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {(publication.rates as PublishedRate[])
+                    .map((rate) => (
+
+                    <tr
+                      key={rate.route_id}
+                      className="border-b border-zinc-700"
+                    >
+
+                      <td className="p-2">
+                        {rate.payment_channel === 'paypal'
+                          ? 'PayPal'
+                          : `${rate.country_code} - ${rate.currency_code}`}
+                      </td>
+
+                      <td className="p-2 text-center font-bold">
+                        {format(rate.standard_rate)}
+                      </td>
+
+                      <td className="p-2 text-center font-bold text-[#D4AF37]">
+                        {format(rate.premium_rate)}
+                      </td>
+
+                    </tr>
+                  ))}
+                </tbody>
+
+              </table>
+
+            </div>
+
+          </details>
+        ))}
+      </div>
+
+      <p className="mt-3 text-xs text-zinc-500">
+        Se muestran las 10 publicaciones mas recientes.
+      </p>
+
+    </div>
+
+  </section>
+)}
+
 
 
 
