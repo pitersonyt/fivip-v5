@@ -76,6 +76,12 @@ export default async function EmpresaPage() {
     redirect('/cliente')
   }
 
+  const { data: isAdmin, error: adminError } =
+    await supabase.rpc('fivip_is_super_admin')
+
+  const canReturnToAdmin =
+    !adminError && isAdmin === true
+
   return (
     <main className="min-h-dvh bg-[#101010] text-white">
 
@@ -84,7 +90,14 @@ export default async function EmpresaPage() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5">
 
           <BrandLogo />
-
+          {canReturnToAdmin && (
+            <a
+              href="/dashboard"
+              className="rounded-lg bg-[#D4AF37] px-4 py-2 text-sm font-bold text-black hover:bg-[#E5C458]"
+            >
+              Volver a SUPER ADMIN
+            </a>
+          )}
           <form action={signOut}>
             <button
               type="submit"
