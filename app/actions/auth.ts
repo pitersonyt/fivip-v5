@@ -53,8 +53,23 @@ export async function signIn(
     }
   }
 
-  if (isAdmin === true) {
+   if (isAdmin === true) {
     redirect('/dashboard')
+  }
+
+  const { data: companies, error: companyError } =
+    await supabase.rpc('fivip_my_company_access')
+
+  if (companyError || !Array.isArray(companies)) {
+    await supabase.auth.signOut({ scope: 'local' })
+
+    return {
+      error: 'No se pudieron verificar los permisos empresariales.'
+    }
+  }
+
+  if (companies.length > 0) {
+    redirect('/empresa')
   }
 
   redirect('/cliente')
