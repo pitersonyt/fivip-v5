@@ -556,7 +556,16 @@ export default async function RemittanceHistory({
 
               </details>
 
+          
+              <a
+                href={`/remittances/historial/gestion/${r.id}`}
+                className="block w-full rounded-xl bg-[#D4AF37] p-3 text-center text-sm font-bold text-black"
+              >
+                GESTIONAR OPERACION
+              </a>
+
             </article>
+
 
           )
 
