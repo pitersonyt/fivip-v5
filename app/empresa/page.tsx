@@ -208,7 +208,27 @@ export default async function EmpresaPage() {
               {modules.map((module) => {
 
                 const Icon = module.icon
+if (module.name === 'Tasas de cambio') {
+  return (
+    <a
+      key={module.name}
+      href={`/empresa/tasas/${company.company_id}`}
+      className="rounded-xl border border-[#D4AF37]/50 bg-[#202020] p-4 text-center transition-all hover:border-[#D4AF37] hover:bg-[#292929] active:scale-95"
+    >
+      <Icon className="mx-auto mb-3 h-8 w-8 text-[#D4AF37]" />
 
+      <p className="text-sm font-semibold">
+        {module.name}
+      </p>
+
+      <p className="mt-3 text-xs font-semibold text-green-400">
+        {company.can_operate
+          ? 'Disponible'
+          : 'Solo lectura'}
+      </p>
+    </a>
+  )
+}
                 return (
 
                   <div
