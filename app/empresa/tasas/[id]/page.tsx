@@ -141,6 +141,86 @@ async function updateRoute(
   )
 }
 
+async function updateBinance(
+  id: string,
+  routeId: string
+) {
+  'use server'
+
+  const { supabase, canManage } =
+    await requireCompany(id)
+
+  const path = `/empresa/tasas/${id}`
+
+  if (!canManage) {
+    redirect(`${path}?resultado=permiso`)
+  }
+
+  let price = 0
+
+  try {
+    const url = new URL(
+      'https://www.binance.com/bapi/c2c/v1/public/c2c/agent/quote-price'
+    )
+
+    url.searchParams.set('fiat', 'PEN')
+    url.searchParams.set('asset', 'USDT')
+    url.searchParams.set('tradeType', 'BUY')
+
+    const response = await fetch(url.toString(), {
+      method: 'GET',
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/json',
+      },
+      signal: AbortSignal.timeout(10000),
+    })
+
+    if (!response.ok) {
+      throw new Error('Binance no disponible')
+    }
+
+    const result = await response.json()
+
+    if (
+      result.success !== true ||
+      result.code !== '000000' ||
+      result.data?.fiat !== 'PEN' ||
+      result.data?.asset !== 'USDT'
+    ) {
+      throw new Error('Respuesta invalida')
+    }
+
+    price = Number(result.data.price)
+
+    if (!Number.isFinite(price) || price <= 0) {
+      throw new Error('Precio invalido')
+    }
+  } catch {
+    redirect(`${path}?resultado=binance_error`)
+  }
+
+  const { data, error } = await supabase
+    .from('fivip_fx_routes')
+    .update({
+      reference_per_usdt: price,
+      reference_source: 'binance_p2p',
+      reference_at: new Date().toISOString(),
+    })
+    .eq('company_id', id)
+    .eq('id', routeId)
+    .eq('currency_code', 'PEN')
+    .eq('payment_channel', 'general')
+    .eq('active', true)
+    .select('id')
+    .maybeSingle()
+
+  redirect(
+    `${path}?resultado=${error || !data ? 'error' : 'guardado'}`
+  )
+}
+
+
 export default async function RatesPage({
   params,
   searchParams,
@@ -183,6 +263,7 @@ export default async function RatesPage({
     error: 'No se pudo guardar la configuracion.',
     invalido: 'Revisa los valores ingresados.',
     permiso: 'No tienes permisos operativos vigentes.',
+    binance_error: 'Binance no disponible. Se conserva la referencia anterior.',
   }
 
   return (
@@ -280,7 +361,29 @@ export default async function RatesPage({
             <p className="text-sm text-zinc-400">
               Canal: {route.payment_channel}
             </p>
+{route.reference_at && (
+  <p className="text-xs text-zinc-400">
+    Fuente: {route.reference_source === 'binance_p2p'
+      ? 'Binance P2P'
+      : 'Manual'}
+    {' · '}
+    {new Date(route.reference_at).toLocaleString('es-PE', {
+      timeZone: 'America/Lima',
+    })}
+  </p>
+)}
 
+{canManage &&
+  route.currency_code === 'PEN' &&
+  route.payment_channel === 'general' && (
+    <form action={updateBinance.bind(null, id, route.id)}>
+      <SubmitButton
+        label="Actualizar desde Binance P2P"
+        pendingLabel="Consultando Binance..."
+        className="w-full rounded-xl border border-[#D4AF37] bg-[#D4AF37]/10 px-4 py-3 font-bold text-[#D4AF37]"
+      />
+    </form>
+)}
             {canManage && (
               <form
                 action={updateRoute.bind(null, id, route.id)}
