@@ -174,28 +174,56 @@ export default async function AgentPage() {
 
             <section className="grid gap-3 sm:grid-cols-2">
 
-              {modules.map((module) => (
+           
+{modules.map((module) => {
 
-                <div
-                  key={module.name}
-                  className="flex items-center gap-4 rounded-xl border border-zinc-800 bg-[#181818] p-4"
-                >
+  const href =
+    module.name === 'Tasas Standard'
+      ? '/agente/tasas'
+      : module.name === 'Imagen de tasas'
+        ? '/agente/tasas#imagen'
+        : null
 
-                  <module.icon className="h-6 w-6 text-[#D4AF37]" />
+  const content = (
+    <>
+      <module.icon className="h-6 w-6 text-[#D4AF37]" />
 
-                  <div>
-                    <p className="font-semibold">
-                      {module.name}
-                    </p>
+      <div>
+        <p className="font-semibold">
+          {module.name}
+        </p>
 
-                    <p className="text-xs text-zinc-500">
-                      Proximamente
-                    </p>
-                  </div>
+        <p className={`text-xs ${
+          href ? 'text-green-400' : 'text-zinc-500'
+        }`}>
+          {href ? 'Disponible' : 'Proximamente'}
+        </p>
+      </div>
+    </>
+  )
 
-                </div>
+  const cardClass =
+    'flex items-center gap-4 rounded-xl border border-zinc-800 bg-[#181818] p-4'
 
-              ))}
+  return href ? (
+
+    <a
+      key={module.name}
+      href={href}
+      className={`${cardClass} hover:border-[#D4AF37]`}
+    >
+      {content}
+    </a>
+
+  ) : (
+
+    <div key={module.name} className={cardClass}>
+      {content}
+    </div>
+
+  )
+})}
+
 
             </section>
 
