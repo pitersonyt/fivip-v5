@@ -428,7 +428,17 @@ export default async function BankAccountsPage({
           Administra las cuentas de recepcion y envio de remesas.
         </p>
 
+   
+        <a
+          href="/bank-accounts/referencias"
+          className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#D4AF37]/50 px-4 py-3 text-sm font-bold text-[#D4AF37] hover:bg-[#D4AF37]/10"
+        >
+          <Settings2 className="h-5 w-5" />
+          Configurar referencias internacionales
+        </a>
+
       </header>
+
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
 
