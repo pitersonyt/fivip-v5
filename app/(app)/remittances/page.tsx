@@ -8,8 +8,9 @@ import type {
   Quote,
   QuoteInput,
   QuoteResult,
+  RegisterInput,
+  RegisterResult,
 } from '@/components/remittance-calculator'
-
 export const metadata: Metadata = {
   title: 'Remesas internacionales',
 }
@@ -67,7 +68,7 @@ async function quoteRemittance(
   }
 
   const { data, error } = await supabase.rpc(
-    'fivip_quote_remittance_v2',
+     'fivip_quote_remittance_v3',
     {
       p_origin_id: input.origin,
       p_destination_id: input.destination,
@@ -91,6 +92,70 @@ async function quoteRemittance(
 
   return { quote: data as Quote }
 }
+
+async function registerRemittance(
+  input: RegisterInput
+): Promise<RegisterResult> {
+
+  'use server'
+
+  const supabase = await requireAdmin()
+
+  const amount = Number(input.amount)
+  const extraFee = Number(input.extraFee)
+
+  if (
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    amount > 10000000000 ||
+    !Number.isFinite(extraFee) ||
+    extraFee < 0 ||
+    extraFee > 10000000000
+  ) {
+    return { error: 'Revisa los montos ingresados.' }
+  }
+
+  if (
+    input.destinationMethod === 'Pago movil' &&
+    !input.bankFee
+  ) {
+    return {
+      error: 'Revisa el gasto bancario de Pago movil.',
+    }
+  }
+
+  const { data, error } = await supabase.rpc(
+    'fivip_create_remittance_v2',
+    {
+      p_request_id: input.requestId,
+      p_quote_token: input.quoteToken,
+      p_origin_id: input.origin,
+      p_destination_id: input.destination,
+      p_amount: amount,
+      p_amount_mode: input.amountMode,
+      p_customer_type: input.customer,
+      p_payment_mode: input.paymentMode,
+      p_agent_id: input.agentId || null,
+      p_customer_user_id: input.customerId || null,
+      p_receive_account_id: input.receiveAccountId || null,
+      p_send_account_id: input.sendAccountId || null,
+      p_destination_method: input.destinationMethod,
+      p_beneficiary_details: input.beneficiaryDetails,
+      p_apply_bank_fee: input.bankFee === true,
+      p_extra_fee_destination: extraFee,
+    }
+  )
+
+  if (error || !data) {
+    return {
+      error: error?.message
+        ?? 'No se pudo registrar la remesa.',
+    }
+  }
+
+  return { id: String(data) }
+}
+
 
 export default async function RemittancesPage() {
 
@@ -136,6 +201,41 @@ export default async function RemittancesPage() {
 
   const accounts = accountsResult.data ?? []
   const agents = agentsResult.data ?? []
+
+  const memberships = await supabase
+    .from('customer_memberships')
+    .select('user_id')
+    .eq('plan_code', 'PREMIUM')
+    .eq('status', 'ACTIVE')
+    .gt('expires_at', new Date().toISOString())
+
+  if (memberships.error) {
+    throw new Error('No se pudieron consultar las membresias')
+  }
+
+  const premiumIds = [
+    ...new Set(
+      (memberships.data ?? []).map(m => m.user_id)
+    ),
+  ]
+
+  const profiles = premiumIds.length
+    ? await supabase
+        .from('customer_profiles')
+        .select('id,full_name')
+        .in('id', premiumIds)
+        .order('full_name')
+    : { data: [], error: null }
+
+  if (profiles.error) {
+    throw new Error('No se pudieron cargar los clientes Premium')
+  }
+
+  const premiumCustomers = (profiles.data ?? []).map(p => ({
+    id: p.id,
+    name: p.full_name || p.id,
+  }))
+
 
   return (
 
@@ -187,12 +287,16 @@ export default async function RemittancesPage() {
       </section>
 
     
+     
       <RemittanceCalculator
         channels={channels}
         accounts={accounts}
         agents={agents}
         quoteAction={quoteRemittance}
+        premiumCustomers={premiumCustomers}
+        registerAction={registerRemittance}
       />
+
 
 
       <p className="text-xs text-zinc-500">
