@@ -178,11 +178,15 @@ export default async function AgentPage() {
 {modules.map((module) => {
 
   const href =
-    module.name === 'Tasas Standard'
-      ? '/agente/tasas'
-      : module.name === 'Imagen de tasas'
-        ? '/agente/tasas#imagen'
-        : null
+    module.name === 'Nueva remesa'
+      ? '/agente/remesas'
+      : module.name === 'Historial de remesas'
+        ? '/agente/remesas#historial'
+        : module.name === 'Tasas Standard'
+          ? '/agente/tasas'
+          : module.name === 'Imagen de tasas'
+            ? '/agente/tasas#imagen'
+            : null
 
   const content = (
     <>
