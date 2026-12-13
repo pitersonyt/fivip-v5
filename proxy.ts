@@ -109,12 +109,17 @@ if (isAuthConfirm || isRegister || isRecovery) {
   // Acceso de socios empresariales
 
   if (isCompanyUser) {
-    if (pathname === '/empresa') {
-      return response
-    }
+  const isOwnRatesRoute = companies.some(
+    (company) =>
+      pathname === `/empresa/tasas/${company.company_id}`
+  )
 
-    return redirectTo('/empresa')
+  if (pathname === '/empresa' || isOwnRatesRoute) {
+    return response
   }
+
+  return redirectTo('/empresa')
+}
 
   // Acceso de clientes particulares
 
