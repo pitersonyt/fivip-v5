@@ -1,0 +1,606 @@
+
+'use client'
+
+import { useEffect, useState } from 'react'
+import { ArrowLeftRight, LoaderCircle } from 'lucide-react'
+
+export type Channel = {
+  id: string
+  country_code: string
+  currency_code: string
+  channel_code: string
+  display_name: string
+  receive_enabled: boolean
+  send_enabled: boolean
+}
+
+export type QuoteInput = {
+  origin: string
+  destination: string
+  amount: string
+  amountMode: string
+  customer: string
+  paymentMode: string
+  bankFee: boolean
+  extraFee: string
+}
+
+export type Quote = {
+  origin_currency: string
+  destination_currency: string
+  gross_amount: number
+  destination_amount: number
+  commercial_rate: number
+  base_rate: number
+  expected_deposit: number
+  estimated_cost: number
+  agent_commission: number
+  commission_to_wallet: number
+  bank_fee_origin: number
+  net_profit: number
+  net_profit_usdt: number
+  net_profit_pct: number
+  target_profit_pct: number
+  target_met: boolean
+  profitable: boolean
+  can_operate: boolean
+  references_confirmed: boolean
+  uses_published_rate: boolean
+  published_at: string
+}
+
+export type QuoteResult = {
+  quote?: Quote
+  error?: string
+}
+
+const names: Record<string, string> = {
+  PE: 'Peru',
+  CL: 'Chile',
+  VE: 'Venezuela',
+  CO: 'Colombia',
+  US: 'Estados Unidos',
+  EU: 'Europa',
+  AR: 'Argentina',
+  MX: 'Mexico',
+  CR: 'Costa Rica',
+  EC: 'Ecuador',
+  PA: 'Panama',
+  ZZ: 'Internacional',
+}
+
+function channelName(c: Channel) {
+
+  if (c.channel_code === 'zelle') return 'USD - Zelle'
+  if (c.channel_code === 'paypal') return 'USD - PayPal'
+
+  return `${names[c.country_code] ?? c.country_code} - ${c.currency_code}`
+}
+
+function money(value: number, currency: string) {
+
+  const decimals = ['CLP', 'COP'].includes(currency)
+    ? 0 : 2
+
+  return `${Number(value).toLocaleString('es-PE', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  })} ${currency}`
+}
+
+const field =
+  'w-full rounded-xl border border-zinc-700 bg-[#101010] p-3 text-white'
+
+export default function RemittanceCalculator({
+  channels,
+  quoteAction,
+}: {
+  channels: Channel[]
+  quoteAction: (input: QuoteInput) => Promise<QuoteResult>
+}) {
+
+  const [origin, setOrigin] = useState(
+    channels.find(c => c.country_code === 'PE')?.id
+      ?? channels[0]?.id ?? ''
+  )
+
+  const [destination, setDestination] = useState(
+    channels.find(c => c.country_code === 'VE')?.id
+      ?? channels[1]?.id ?? ''
+  )
+
+  const [amount, setAmount] = useState('')
+  const [amountMode, setAmountMode] = useState('send')
+  const [customer, setCustomer] = useState('standard')
+  const [paymentMode, setPaymentMode] = useState('full')
+  const [bankFee, setBankFee] = useState(false)
+  const [extraFee, setExtraFee] = useState('0')
+
+  const [result, setResult] = useState<
+    { key: string; data: QuoteResult } | null
+  >(null)
+
+  const o = channels.find(c => c.id === origin)
+  const d = channels.find(c => c.id === destination)
+
+  const input: QuoteInput = {
+    origin,
+    destination,
+    amount,
+    amountMode,
+    customer,
+    paymentMode: customer === 'agent'
+      ? paymentMode : 'full',
+    bankFee: d?.currency_code === 'VES' && bankFee,
+    extraFee,
+  }
+
+  const key = JSON.stringify(input)
+
+  const valid =
+    Boolean(origin && destination) &&
+    origin !== destination &&
+    Number.isFinite(Number(amount)) &&
+    Number(amount) > 0 &&
+    Number(amount) <= 10000000000 &&
+    Number.isFinite(Number(extraFee)) &&
+    Number(extraFee) >= 0
+
+  useEffect(() => {
+
+    if (!valid) return
+
+    let cancelled = false
+
+    const timer = setTimeout(async () => {
+
+      try {
+
+        const data = await quoteAction(JSON.parse(key))
+
+        if (!cancelled) {
+          setResult({ key, data })
+        }
+
+      } catch {
+
+        if (!cancelled) {
+          setResult({
+            key,
+            data: { error: 'No se pudo calcular la cotizacion.' },
+          })
+        }
+
+      }
+
+    }, 400)
+
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+
+  }, [key, valid, quoteAction])
+
+  const current = valid && result?.key === key
+    ? result.data : null
+
+  const q = current?.quote
+  const loading = valid && !current
+
+  return (
+
+    <div className="grid items-start gap-5 lg:grid-cols-2">
+
+      <section className="space-y-5 rounded-2xl border border-zinc-800 bg-[#181818] p-5">
+
+        <h2 className="text-xl font-bold text-[#D4AF37]">
+          Cotizar nueva remesa
+        </h2>
+
+        <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+
+          <label className="min-w-0 space-y-2">
+            <span className="text-sm">Recibimos</span>
+
+            <select
+              className={field}
+              value={origin}
+              onChange={e => {
+
+                const next = e.target.value
+
+                if (next === destination) {
+                  setDestination(origin)
+                }
+
+                setOrigin(next)
+              }}
+            >
+
+              {channels.map(c => (
+                <option key={c.id} value={c.id}>
+                  {channelName(c)}
+                </option>
+              ))}
+
+            </select>
+          </label>
+
+          <button
+            type="button"
+            aria-label="Invertir monedas"
+            onClick={() => {
+              setOrigin(destination)
+              setDestination(origin)
+            }}
+            className="rounded-xl border border-[#D4AF37]/40 p-3 text-[#D4AF37]"
+          >
+            <ArrowLeftRight className="h-5 w-5"/>
+          </button>
+
+          <label className="min-w-0 space-y-2">
+            <span className="text-sm">Enviamos</span>
+
+            <select
+              className={field}
+              value={destination}
+              onChange={e => setDestination(e.target.value)}
+            >
+
+              {channels
+                .filter(c => c.id !== origin)
+                .map(c => (
+                  <option key={c.id} value={c.id}>
+                    {channelName(c)}
+                  </option>
+                ))}
+
+            </select>
+          </label>
+
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+
+          {[
+            ['send', 'Cliente envia'],
+            ['receive', 'Beneficiario recibe'],
+          ].map(([value, label]) => (
+
+            <button
+              key={value}
+              type="button"
+              onClick={() => setAmountMode(value)}
+              className={`rounded-xl border p-3 text-sm font-bold ${
+                amountMode === value
+                  ? 'border-[#D4AF37] bg-[#D4AF37] text-black'
+                  : 'border-zinc-700'
+              }`}
+            >
+              {label}
+            </button>
+
+          ))}
+
+        </div>
+
+        <label className="block space-y-2">
+
+          <span className="text-sm">
+
+            Monto en {
+              amountMode === 'send'
+                ? o?.currency_code
+                : d?.currency_code
+            }
+
+          </span>
+
+          <input
+            type="number"
+            min="0.01"
+            step="any"
+            value={amount}
+            onChange={e => setAmount(e.target.value)}
+            className={`${field} text-2xl font-bold`}
+            placeholder="0.00"
+          />
+
+        </label>
+
+        <div className="grid grid-cols-3 gap-2">
+
+          {[
+            ['standard', 'Standard'],
+            ['premium', 'Premium'],
+            ['agent', 'Agente'],
+          ].map(([value, label]) => (
+
+            <button
+              key={value}
+              type="button"
+              onClick={() => setCustomer(value)}
+              className={`rounded-xl border p-3 text-sm font-bold ${
+                customer === value
+                  ? 'border-[#D4AF37] bg-[#D4AF37] text-black'
+                  : 'border-zinc-700'
+              }`}
+            >
+              {label}
+            </button>
+
+          ))}
+
+        </div>
+
+        {customer === 'agent' && (
+
+          <label className="block space-y-2">
+
+            <span className="text-sm">
+              Modalidad de comision
+            </span>
+
+            <select
+              value={paymentMode}
+              onChange={e => setPaymentMode(e.target.value)}
+              className={field}
+            >
+
+              <option value="full">
+                Pagar completo y acumular
+              </option>
+
+              <option value="net">
+                Descontar comision del deposito
+              </option>
+
+            </select>
+
+          </label>
+
+        )}
+
+        {d?.currency_code === 'VES' && (
+
+          <label className="flex items-center gap-3 rounded-xl bg-[#242424] p-4">
+
+            <input
+              type="checkbox"
+              checked={bankFee}
+              onChange={e => setBankFee(e.target.checked)}
+              className="accent-[#D4AF37]"
+            />
+
+            <span className="text-sm">
+              Aplicar gasto bancario porcentual
+            </span>
+
+          </label>
+
+        )}
+
+        <label className="block space-y-2">
+
+          <span className="text-sm">
+            Gastos adicionales ({d?.currency_code})
+          </span>
+
+          <input
+            type="number"
+            min="0"
+            step="any"
+            value={extraFee}
+            onChange={e => setExtraFee(e.target.value)}
+            className={field}
+          />
+
+        </label>
+
+        <p className="text-xs text-zinc-400">
+          Cotizador administrativo.
+          No registra remesas ni realiza transferencias.
+        </p>
+
+      </section>
+
+      <section
+        aria-live="polite"
+        className="space-y-4 rounded-2xl border border-[#D4AF37]/40 bg-[#181818] p-5"
+      >
+
+        <h2 className="text-xl font-bold text-[#D4AF37]">
+          Rentabilidad en vivo
+        </h2>
+
+        {loading ? (
+
+          <p className="flex items-center gap-2 text-sm text-zinc-400">
+
+            <LoaderCircle className="h-5 w-5 animate-spin"/>
+
+            Calculando cotizacion...
+
+          </p>
+
+        ) : current?.error ? (
+
+          <p className="rounded-xl border border-red-700 p-4 text-sm text-red-400">
+            {current.error}
+          </p>
+
+        ) : q ? (
+
+          <>
+
+            <div className="rounded-xl bg-[#242424] p-4">
+
+              <p className="text-xs text-zinc-400">
+                Cliente paga
+              </p>
+
+              <p className="mt-1 break-words text-2xl font-bold">
+                {money(q.gross_amount, q.origin_currency)}
+              </p>
+
+              <p className="mt-4 text-xs text-zinc-400">
+                Deposito requerido
+              </p>
+
+              <p className="mt-1 break-words text-2xl font-bold text-[#D4AF37]">
+                {money(q.expected_deposit, q.origin_currency)}
+              </p>
+
+            </div>
+
+            <div className="rounded-xl bg-[#242424] p-4">
+
+              <p className="text-xs text-zinc-400">
+                Beneficiario recibe
+              </p>
+
+              <p className="mt-1 break-words text-3xl font-bold text-green-400">
+                {money(q.destination_amount, q.destination_currency)}
+              </p>
+
+              <p className="mt-2 text-xs text-zinc-400">
+                Tasa comercial: {
+                  q.commercial_rate
+                }
+              </p>
+
+            </div>
+
+            <div className="space-y-3 text-sm">
+
+              {[
+                ['Costo estimado', q.estimated_cost],
+                ['Gastos bancarios', q.bank_fee_origin],
+                ['Comision agente', q.agent_commission],
+                ['Comision por acumular', q.commission_to_wallet],
+              ].map(([label, value]) => (
+
+                <div
+                  key={label}
+                  className="flex justify-between gap-3"
+                >
+                  <span className="text-zinc-400">{label}</span>
+
+                  <span className="font-semibold">
+                    {money(Number(value), q.origin_currency)}
+                  </span>
+                </div>
+
+              ))}
+
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+
+              <div className="rounded-xl border border-zinc-700 p-4">
+
+                <p className="text-xs text-zinc-400">
+                  GANANCIA FIVIP
+                </p>
+
+                <p className={`mt-2 break-words text-xl font-bold ${
+                  q.profitable
+                    ? 'text-green-400'
+                    : 'text-red-400'
+                }`}>
+                  {money(q.net_profit, q.origin_currency)}
+                </p>
+
+                <p className="mt-1 font-bold">
+                  {Number(q.net_profit_pct).toFixed(2)}%
+                </p>
+
+                <p className="text-xs text-zinc-400">
+                  {Number(q.net_profit_usdt).toFixed(4)} USDT
+                </p>
+
+              </div>
+
+              <div className="rounded-xl border border-zinc-700 p-4">
+
+                <p className="text-xs text-zinc-400">
+                  GANANCIA AGENTE
+                </p>
+
+                <p className="mt-2 break-words text-xl font-bold text-[#D4AF37]">
+                  {money(q.agent_commission, q.origin_currency)}
+                </p>
+
+                <p className="mt-1 text-xs text-zinc-400">
+                  {customer === 'agent' ? '3%' : 'Sin agente'}
+                </p>
+
+              </div>
+
+            </div>
+
+            <div className={`rounded-xl border p-3 text-sm ${
+              !q.profitable
+                ? 'border-red-700 text-red-400'
+                : q.target_met
+                  ? 'border-green-700 text-green-400'
+                  : 'border-amber-700 text-amber-400'
+            }`}>
+
+              {!q.profitable
+                ? 'Operacion no rentable.'
+                : q.target_met
+                  ? 'Objetivo de rentabilidad alcanzado.'
+                  : `Rentabilidad inferior al objetivo de ${q.target_profit_pct}%.`}
+
+            </div>
+
+            {!q.references_confirmed && (
+
+              <p className="rounded-xl border border-amber-700 p-3 text-xs text-amber-400">
+                Referencias de costo pendientes de confirmar.
+              </p>
+
+            )}
+
+            {!q.can_operate && (
+
+              <p className="rounded-xl bg-[#242424] p-3 text-xs text-zinc-300">
+                Solo simulacion. La ruta no esta habilitada
+                o no cumple las validaciones.
+              </p>
+
+            )}
+
+            <p className="text-xs text-zinc-500">
+
+              Publicacion: {
+                new Date(q.published_at).toLocaleString(
+                  'es-PE',
+                  { timeZone: 'America/Lima' }
+                )
+              }
+
+              {q.uses_published_rate
+                ? ' - Tasa publicada hacia Venezuela'
+                : ' - Tasa cruzada'}
+
+            </p>
+
+          </>
+
+        ) : (
+
+          <p className="py-8 text-center text-sm text-zinc-400">
+            Selecciona las monedas e introduce un monto.
+          </p>
+
+        )}
+
+      </section>
+
+    </div>
+
+  )
+}
