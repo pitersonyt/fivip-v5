@@ -437,7 +437,16 @@ export default async function BankAccountsPage({
           Configurar referencias internacionales
         </a>
 
+   
+        <a
+          href="/bank-accounts/saldos"
+          className="ml-2 mt-4 inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-3 text-sm font-bold text-black"
+        >
+          VER SALDOS BANCARIOS
+        </a>
+
       </header>
+
 
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
