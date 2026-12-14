@@ -788,18 +788,26 @@ export default async function ManagePage({
 
       {resultado && messages[resultado] && (
 
+      
         <div role="status"
           className={`rounded-xl border p-4 ${
-                    resultado === 'guardado' ||
-                     resultado === 'corregida' ||
+
+            resultado === 'guardado' ||
+            resultado === 'corregida' ||
             resultado === 'ingreso_corregido' ||
             resultado === 'completada'
-                      : resultado === 'conciliar' ||
+
+              ? 'border-green-700 text-green-400'
+
+              : resultado === 'conciliar' ||
                 resultado === 'correccion_conciliar'
-              : resultado === 'conciliar'
+
                 ? 'border-amber-700 text-amber-400'
+
                 : 'border-red-700 text-red-400'
+
           }`}>
+
 
           {messages[resultado]}
 
