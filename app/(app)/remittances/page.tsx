@@ -122,15 +122,6 @@ async function registerRemittance(
     return { error: 'Revisa los montos ingresados.' }
   }
 
-  if (
-    input.destinationMethod === 'Pago movil' &&
-    !input.bankFee
-  ) {
-    return {
-      error: 'Revisa el gasto bancario de Pago movil.',
-    }
-  }
-
   const { data, error } = await supabase.rpc(
      'fivip_register_paid_remittance',
     {
