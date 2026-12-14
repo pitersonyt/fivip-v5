@@ -496,13 +496,34 @@ export default async function RemittanceHistory({
                     ID: {r.id}
                   </p>
 
-                  <p>
-                    Tasa: {
-                      r.quoted_rate
+          
+                  {q.published_rate != null && (
+                    <p>
+                      Tasa publicada: {q.published_rate}
+                    </p>
+                  )}
+
+                  <p className="font-bold text-[#D4AF37]">
+                    Tasa comercial: {
+                      q.manual_rate
+                      ?? r.quoted_rate
                       ?? r.applied_rate
                       ?? 'No disponible'
                     }
                   </p>
+
+                  {q.manual_rate_applied && (
+                    <p className="text-xs text-amber-400">
+                      Tasa personalizada por SUPER ADMIN
+                    </p>
+                  )}
+
+                  {q.manual_below_target_approved && (
+                    <p className="text-xs text-amber-400">
+                      Margen inferior autorizado
+                    </p>
+                  )}
+
 
                   <p>
                     Metodo: {
