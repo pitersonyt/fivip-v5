@@ -31,6 +31,8 @@ export type QuoteInput = {
   paymentMode: string
   bankFee: boolean
   extraFee: string
+  manualRate: string
+  allowBelowTarget: boolean
 }
 
 export type Quote = {
@@ -56,6 +58,11 @@ export type Quote = {
   uses_published_rate: boolean
   published_at: string
   quote_token: string
+  published_rate?: number | null
+  manual_rate?: number | null
+  manual_rate_applied?: boolean
+  requires_manual_approval?: boolean
+  manual_below_target_approved?: boolean
 }
 
 export type QuoteResult = {
@@ -141,12 +148,21 @@ export default function RemittanceCalculator({
       ?? channels[1]?.id ?? ''
   )
 
+
   const [amount, setAmount] = useState('')
   const [amountMode, setAmountMode] = useState('send')
   const [customer, setCustomer] = useState('standard')
   const [paymentMode, setPaymentMode] = useState('full')
   const [bankFee, setBankFee] = useState(false)
   const [extraFee, setExtraFee] = useState('0')
+
+  const [manualRate, setManualRate] = useState('')
+  const [approvalKey, setApprovalKey] = useState('')
+
+  function resetManualRate() {
+    setManualRate('')
+    setApprovalKey('')
+  }
 
   const [saving, setSaving] = useState(false)
 
@@ -158,7 +174,6 @@ export default function RemittanceCalculator({
   const busy = useRef(false)
   const requestId = useRef<string | null>(null)
 
-
   const [result, setResult] = useState<
     { key: string; data: QuoteResult } | null
   >(null)
@@ -166,7 +181,7 @@ export default function RemittanceCalculator({
   const o = channels.find(c => c.id === origin)
   const d = channels.find(c => c.id === destination)
 
-  const input: QuoteInput = {
+  const baseInput: Omit<QuoteInput, 'allowBelowTarget'> = {
     origin,
     destination,
     amount,
@@ -176,6 +191,16 @@ export default function RemittanceCalculator({
       ? paymentMode : 'full',
     bankFee: d?.currency_code === 'VES' && bankFee,
     extraFee,
+    manualRate,
+  }
+
+  const approvalScope = JSON.stringify(baseInput)
+
+  const input: QuoteInput = {
+    ...baseInput,
+    allowBelowTarget:
+      manualRate !== '' &&
+      approvalKey === approvalScope,
   }
 
   const key = JSON.stringify(input)
@@ -187,7 +212,16 @@ export default function RemittanceCalculator({
     Number(amount) > 0 &&
     Number(amount) <= 10000000000 &&
     Number.isFinite(Number(extraFee)) &&
-    Number(extraFee) >= 0
+    Number(extraFee) >= 0 &&
+    (
+      manualRate === '' ||
+      (
+        Number.isFinite(Number(manualRate)) &&
+        Number(manualRate) >= 0.00000001 &&
+        Number(manualRate) <= 100000000000
+      )
+    )
+
 
   useEffect(() => {
 
@@ -315,7 +349,8 @@ export default function RemittanceCalculator({
                   setDestination(origin)
                 }
 
-                setOrigin(next)
+                         setOrigin(next)
+                resetManualRate()
               }}
             >
 
@@ -331,9 +366,10 @@ export default function RemittanceCalculator({
           <button
             type="button"
             aria-label="Invertir monedas"
-            onClick={() => {
+                    onClick={() => {
               setOrigin(destination)
               setDestination(origin)
+              resetManualRate()
             }}
             className="rounded-xl border border-[#D4AF37]/40 p-3 text-[#D4AF37]"
           >
@@ -346,7 +382,10 @@ export default function RemittanceCalculator({
             <select
               className={field}
               value={destination}
-              onChange={e => setDestination(e.target.value)}
+                   onChange={e => {
+                setDestination(e.target.value)
+                resetManualRate()
+              }}
             >
 
               {channels
@@ -410,7 +449,86 @@ export default function RemittanceCalculator({
 
         </label>
 
+        <div
+        <div className="space-y-3 rounded-xl border border-[#D4AF37]/40 bg-[#242424] p-4">
+
+          <label className="block space-y-2">
+
+            <span className="text-sm font-bold text-[#D4AF37]">
+              TASA COMERCIAL EDITABLE
+            </span>
+
+            <div className="flex gap-2">
+
+              <input
+                type="number"
+                min="0.00000001"
+                max="100000000000"
+                step="any"
+                value={manualRate}
+                onChange={e => {
+                  setManualRate(e.target.value)
+                  setApprovalKey('')
+                }}
+                placeholder={String(
+                  q?.published_rate ??
+                  (q?.manual_rate_applied
+                    ? 'Tasa negociada'
+                    : q?.commercial_rate ?? 'Automatica')
+                )}
+                className={`${field} min-w-0 text-xl font-bold`}
+              />
+
+              <button
+                type="button"
+                onClick={resetManualRate}
+                className="rounded-xl border border-zinc-600 px-3 text-xs font-bold"
+              >
+                RESTAURAR
+              </button>
+
+            </div>
+
+          </label>
+
+          <p className="text-xs text-zinc-400">
+            Deja el campo vacio para utilizar la tasa
+            automatica. Escribe otra tasa para negociar
+            esta operacion individualmente.
+          </p>
+
+          {q?.published_rate != null && (
+            <p className="text-sm">
+              Tasa publicada: {q.published_rate}
+            </p>
+          )}
+
+          {manualRate && q?.profitable && !q.target_met && (
+
+            <label className="flex items-start gap-3 rounded-xl border border-amber-700 p-3 text-sm text-amber-400">
+
+              <input
+                type="checkbox"
+                checked={input.allowBelowTarget}
+                onChange={e => setApprovalKey(
+                  e.target.checked
+                    ? approvalScope
+                    : ''
+                )}
+                className="mt-1 accent-[#D4AF37]"
+              />
+
+              Autorizo esta tasa negociada aunque
+              la rentabilidad sea inferior al objetivo.
+
+            </label>
+
+          )}
+
+        </div>
+
         <div className="grid grid-cols-3 gap-2">
+
 
           {[
             ['standard', 'Standard'],
@@ -421,7 +539,10 @@ export default function RemittanceCalculator({
             <button
               key={value}
               type="button"
-              onClick={() => setCustomer(value)}
+                    onClick={() => {
+                setCustomer(value)
+                resetManualRate()
+              }}
               className={`rounded-xl border p-3 text-sm font-bold ${
                 customer === value
                   ? 'border-[#D4AF37] bg-[#D4AF37] text-black'
@@ -610,11 +731,25 @@ export default function RemittanceCalculator({
                 {money(q.destination_amount, q.destination_currency)}
               </p>
 
-              <p className="mt-2 text-xs text-zinc-400">
+              
+              {q.published_rate != null && (
+                <p className="mt-2 text-xs text-zinc-400">
+                  Tasa publicada: {q.published_rate}
+                </p>
+              )}
+
+              <p className="mt-2 text-lg font-bold text-[#D4AF37]">
                 Tasa comercial: {
-                  q.commercial_rate
+                  q.manual_rate ?? q.commercial_rate
                 }
               </p>
+
+              {q.manual_rate_applied && (
+                <p className="text-xs text-amber-400">
+                  Tasa personalizada por SUPER ADMIN
+                </p>
+              )}
+
 
             </div>
 
@@ -728,9 +863,11 @@ export default function RemittanceCalculator({
                 )
               }
 
-              {q.uses_published_rate
-                ? ' - Tasa publicada hacia Venezuela'
-                : ' - Tasa cruzada'}
+              {q.manual_rate_applied
+                ? ' - Tasa personalizada'
+                : q.uses_published_rate
+                  ? ' - Tasa publicada hacia Venezuela'
+                  : ' - Tasa cruzada'}
 
             </p>
 
