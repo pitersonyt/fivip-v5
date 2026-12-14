@@ -81,7 +81,7 @@ export default async function BankBalancesPage({
   const supabase = await requireAdmin()
 
   const { data, error } = await supabase
-    .from('fivip_bank_account_balances')
+     .from('fivip_bank_account_valuation')
     .select('*')
     .eq('company_id', COMPANY_ID)
     .order('currency_code')
@@ -158,6 +158,49 @@ export default async function BankBalancesPage({
 
       </div>
 
+      <section className="space-y-3 rounded-2xl border border-[#D4AF37]/50 bg-[#181818] p-6">
+
+        <p className="text-xs font-bold tracking-widest text-[#D4AF37]">
+          CAPITAL BANCARIO GLOBAL
+        </p>
+
+        <p className="break-words text-4xl font-bold text-[#D4AF37] sm:text-5xl">
+
+          {Number(
+            accounts[0]?.total_usdt ?? 0
+          ).toLocaleString('es-PE', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })} USDT
+
+        </p>
+
+        <p className="text-sm text-zinc-400">
+          Valor estimado de todos los saldos contables.
+        </p>
+
+        {Number(accounts[0]?.unvalued_accounts ?? 0) > 0 && (
+          <p className="text-sm text-amber-400">
+            Total parcial: {
+              accounts[0]?.unvalued_accounts
+            } cuentas sin valoracion disponible.
+          </p>
+        )}
+
+        {accounts[0]?.reference_at && (
+          <p className="text-xs text-zinc-500">
+            Ultima publicacion: {
+              new Date(
+                accounts[0].reference_at
+              ).toLocaleString('es-PE', {
+                timeZone: 'America/Lima',
+              })
+            }
+          </p>
+        )}
+
+      </section>
+
       <div className="grid items-start gap-4 lg:grid-cols-2">
 
         {accounts.map(a => (
@@ -209,7 +252,35 @@ export default async function BankBalancesPage({
                 </p>
               )}
 
+         
+              <div className="mt-4 border-t border-zinc-700 pt-3">
+
+                <p className="text-xs text-zinc-400">
+                  EQUIVALENTE ESTIMADO
+                </p>
+
+                <p className="mt-1 text-xl font-bold text-[#D4AF37]">
+                  {a.equivalent_usdt == null
+                    ? 'Sin valorar'
+                    : `${Number(a.equivalent_usdt).toLocaleString(
+                        'es-PE',
+                        {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        }
+                      )} USDT`}
+                </p>
+
+                <p className="mt-1 text-xs text-zinc-500">
+                  {a.reference_usdt != null
+                    ? `Referencia: ${a.reference_usdt} ${a.currency_code} por USDT`
+                    : 'Sin referencia disponible'}
+                </p>
+
+              </div>
+
             </div>
+
 
             {Number(a.pending_remittances) > 0 && (
 
