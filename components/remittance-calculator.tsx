@@ -449,7 +449,6 @@ export default function RemittanceCalculator({
 
         </label>
 
-        <div
         <div className="space-y-3 rounded-xl border border-[#D4AF37]/40 bg-[#242424] p-4">
 
           <label className="block space-y-2">
