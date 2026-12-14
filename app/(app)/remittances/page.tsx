@@ -68,7 +68,7 @@ async function quoteRemittance(
   }
 
   const { data, error } = await supabase.rpc(
-     'fivip_quote_remittance_v3',
+    'fivip_quote_remittance_v4',
     {
       p_origin_id: input.origin,
       p_destination_id: input.destination,
@@ -77,7 +77,11 @@ async function quoteRemittance(
       p_customer_type: input.customer,
       p_payment_mode: input.paymentMode,
       p_apply_bank_fee: input.bankFee === true,
-      p_extra_fee_destination: extraFee,
+         p_extra_fee_destination: extraFee,
+      p_manual_rate: input.manualRate?.trim()
+        ? Number(input.manualRate)
+        : null,
+      p_allow_below_target: input.allowBelowTarget === true,
     }
   )
 
@@ -125,7 +129,7 @@ async function registerRemittance(
   }
 
   const { data, error } = await supabase.rpc(
-    'fivip_create_remittance_v2',
+      'fivip_create_remittance_v3',
     {
       p_request_id: input.requestId,
       p_quote_token: input.quoteToken,
@@ -142,7 +146,11 @@ async function registerRemittance(
       p_destination_method: input.destinationMethod,
       p_beneficiary_details: input.beneficiaryDetails,
       p_apply_bank_fee: input.bankFee === true,
-      p_extra_fee_destination: extraFee,
+          p_extra_fee_destination: extraFee,
+      p_manual_rate: input.manualRate?.trim()
+        ? Number(input.manualRate)
+        : null,
+      p_allow_below_target: input.allowBelowTarget === true,
     }
   )
 
