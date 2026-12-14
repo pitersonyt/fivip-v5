@@ -1,6 +1,7 @@
 
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { Building2, Plus, Settings2 } from 'lucide-react'
@@ -353,7 +354,38 @@ function AccountForm({
   )
 }
 
+
+async function saveFavorite(
+  channelId: string,
+  accountId: string | null,
+  direction: 'receive' | 'send'
+) {
+
+  'use server'
+
+  const supabase = await requireAdmin()
+
+  const { error } = await supabase.rpc(
+    'fivip_set_bank_favorite',
+    {
+      p_channel_id: channelId,
+      p_account_id: accountId,
+      p_direction: direction,
+    }
+  )
+
+  if (error) {
+    redirect(`${PATH}?resultado=error`)
+  }
+
+  revalidatePath(PATH)
+  revalidatePath('/remittances')
+
+  redirect(`${PATH}?resultado=favorito`)
+}
+
 export default async function BankAccountsPage({
+
   searchParams,
 }: {
   searchParams: Promise<{ resultado?: string }>
@@ -395,7 +427,19 @@ export default async function BankAccountsPage({
 
   }
 
+  const favoritesResult = await supabase
+    .from('fivip_bank_favorites')
+    .select('channel_id,account_id,direction')
+    .eq('company_id', COMPANY_ID)
+
+  if (favoritesResult.error) {
+    throw new Error('No se pudieron cargar los favoritos')
+  }
+
+  const favorites = favoritesResult.data ?? []
+
   const messages: Record<string, string> = {
+    favorito: 'Cuenta favorita actualizada.',
     guardado: 'Cuenta guardada correctamente.',
     duplicado: 'Ya existe una cuenta con ese nombre.',
     incompleto: 'Completa los datos antes de activar la cuenta.',
@@ -568,7 +612,19 @@ export default async function BankAccountsPage({
 
                       <p className="break-words font-bold">
                         {account.account_label}
-                      </p>
+                                      </p>
+
+                      {account.active && favorites.some(f =>
+                        f.account_id === account.id &&
+                        f.channel_id === channel.id &&
+                        (f.direction === 'receive'
+                          ? account.receive_enabled
+                          : account.send_enabled)
+                      ) && (
+                        <p className="text-xs font-bold text-[#D4AF37]">
+                          ★ Cuenta favorita
+                        </p>
+                      )}
 
                       <p className="text-xs text-zinc-400">
                         {account.method_name}
@@ -596,7 +652,59 @@ export default async function BankAccountsPage({
 
                 </summary>
 
+             
+                <div className="mt-4 grid grid-cols-2 gap-2">
+
+                  {(['receive', 'send'] as const)
+                    .filter(direction =>
+                      account.active &&
+                      (direction === 'receive'
+                        ? account.receive_enabled
+                        : account.send_enabled)
+                    )
+                    .map(direction => {
+
+                      const selected = favorites.some(f =>
+                        f.channel_id === channel.id &&
+                        f.account_id === account.id &&
+                        f.direction === direction
+                      )
+
+                      return (
+
+                        <form
+                          key={direction}
+                          action={saveFavorite.bind(
+                            null,
+                            channel.id,
+                            selected ? null : account.id,
+                            direction
+                          )}
+                        >
+
+                          <SubmitButton
+                            label={`${selected ? '★' : '☆'} ${
+                              direction === 'receive'
+                                ? 'Recibir'
+                                : 'Enviar'
+                            }`}
+                            pendingLabel="Guardando..."
+                            className={`w-full rounded-xl border p-3 text-sm font-bold ${
+                              selected
+                                ? 'border-[#D4AF37] bg-[#D4AF37]/10 text-[#D4AF37]'
+                                : 'border-zinc-700 text-zinc-400'
+                            }`}
+                          />
+
+                        </form>
+
+                      )
+                    })}
+
+                </div>
+
                 <div className="mt-5 border-t border-zinc-800 pt-5">
+
 
                   <AccountForm
                     channels={channels}
