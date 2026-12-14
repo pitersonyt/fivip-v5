@@ -203,7 +203,34 @@ export default async function RemittancesPage() {
     )
   }
 
-  const accounts = accountsResult.data ?? []
+ 
+  const favoritesResult = await supabase
+    .from('fivip_bank_favorites')
+    .select('channel_id,account_id,direction')
+    .eq('company_id', COMPANY_ID)
+
+  if (favoritesResult.error) {
+    throw new Error('No se pudieron cargar los favoritos')
+  }
+
+  const favorites = favoritesResult.data ?? []
+
+  const accounts = (accountsResult.data ?? []).map(a => ({
+    ...a,
+
+    favorite_receive: favorites.some(f =>
+      f.channel_id === a.channel_id &&
+      f.account_id === a.id &&
+      f.direction === 'receive'
+    ),
+
+    favorite_send: favorites.some(f =>
+      f.channel_id === a.channel_id &&
+      f.account_id === a.id &&
+      f.direction === 'send'
+    ),
+  }))
+
   const agents = agentsResult.data ?? []
 
   const memberships = await supabase
