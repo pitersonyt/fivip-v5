@@ -938,6 +938,21 @@ export default async function RemittanceHistory({
 
                         )}
 
+                        {r.status === 'completed' &&
+                          r.registration_version === 2 &&
+                          r.completed_at && (
+
+                          <a
+                            href={`${PATH}/comprobante/${r.id}`}
+                            className="block rounded-lg border border-green-700 p-2 text-center font-bold text-green-400"
+                          >
+
+                            Comprobante de envio
+
+                          </a>
+
+                        )}
+
                         <a
                           href={`${PATH}/gestion/${r.id}`}
                           className="block rounded-lg border border-zinc-700 p-2 text-center text-zinc-300"
