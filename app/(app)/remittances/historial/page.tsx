@@ -21,7 +21,7 @@ const statuses = [
   },
   {
     value: 'payment_verified',
-    label: 'Pago verificado',
+     label: 'Pendiente de envio',
     color: 'text-blue-400',
   },
   {
@@ -582,7 +582,9 @@ export default async function RemittanceHistory({
                 href={`/remittances/historial/gestion/${r.id}`}
                 className="block w-full rounded-xl bg-[#D4AF37] p-3 text-center text-sm font-bold text-black"
               >
-                GESTIONAR OPERACION
+                           {['payment_verified', 'processing'].includes(r.status)
+                  ? 'GESTIONAR ENVIO'
+                  : 'GESTIONAR OPERACION'}
               </a>
 
             </article>
