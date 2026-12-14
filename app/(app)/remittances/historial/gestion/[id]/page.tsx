@@ -32,6 +32,7 @@ const labels: Record<string, string> = {
    correct_terms: 'Correccion comercial',
   correct_deposit: 'Correccion de monto o banco receptor',
   correct_agent: 'Correccion de agente y modalidad',
+  void_registration: 'Anulacion de registro incorrecto',
 }
 
 async function requireAdmin() {
@@ -743,7 +744,134 @@ async function correctAgent(
 }
 
 
+
+async function voidRemittance(
+
+  id: string,
+
+  expectedUpdatedAt: string,
+
+  form: FormData
+
+) {
+
+  'use server'
+
+  const supabase = await requireAdmin()
+
+  const target = `${PATH}/gestion/${id}`
+
+  const reason = String(
+    form.get('reason') ?? ''
+  ).trim()
+
+  const confirmed =
+    form.get('confirm_invalid_deposit') === 'yes'
+
+
+  if (!confirmed) {
+
+    redirect(
+      `${target}?resultado=anulacion_confirmar#anular`
+    )
+
+  }
+
+
+  if (reason.length < 5 || reason.length > 1000) {
+
+    redirect(
+      `${target}?resultado=anulacion_invalida#anular`
+    )
+
+  }
+
+
+  const { data, error } = await supabase.rpc(
+
+    'fivip_void_remittance',
+
+    {
+
+      p_remittance_id: id,
+
+      p_expected_updated_at: expectedUpdatedAt,
+
+      p_reason: reason,
+
+      p_confirm_invalid_deposit: confirmed,
+
+    }
+
+  )
+
+
+  if (error || data?.success !== true) {
+
+    if (error?.message.includes(
+      'Actualiza la pantalla'
+    )) {
+
+      redirect(
+        `${target}?resultado=desactualizada`
+      )
+
+    }
+
+
+    if (error?.message.includes(
+      'ya fue anulada'
+    )) {
+
+      redirect(
+        `${target}?resultado=ya_anulada`
+      )
+
+    }
+
+
+    redirect(
+      `${target}?resultado=anulacion_invalida#anular`
+    )
+
+  }
+
+
+  revalidatePath(PATH)
+
+  revalidatePath(target)
+
+  revalidatePath('/remittances')
+
+  revalidatePath('/bank-accounts/saldos')
+
+
+  if (data.account_id) {
+
+    revalidatePath(
+      `/bank-accounts/saldos/${data.account_id}`
+    )
+
+  }
+
+
+  redirect(
+
+    `${target}?resultado=${
+      data.requires_reconciliation
+
+        ? 'anulacion_conciliar'
+
+        : 'anulada'
+    }`
+
+  )
+
+}
+
+
 export default async function ManagePage({
+
 
 
 
@@ -1021,7 +1149,19 @@ export default async function ManagePage({
 
 
  
+ 
   const messages: Record<string, string> = {
+
+    anulada: 'Remesa anulada correctamente. El ingreso incorrecto fue revertido.',
+
+    anulacion_conciliar: 'Remesa anulada. La cuenta receptora quedo en negativo y requiere conciliacion.',
+
+    anulacion_invalida: 'No se pudo anular la remesa. Revisa el motivo y el estado de la operacion.',
+
+    anulacion_confirmar: 'Debes confirmar que el ingreso es duplicado o inexistente.',
+
+    ya_anulada: 'Esta remesa ya fue anulada.',
+
 
     agente_corregido: 'Agente y comision actualizados. El ingreso bancario permanece intacto.',
 
@@ -1094,25 +1234,33 @@ export default async function ManagePage({
       {resultado && messages[resultado] && (
 
       
+      
         <div role="status"
           className={`rounded-xl border p-4 ${
 
-            resultado === 'guardado' ||
-            resultado === 'corregida' ||
-                       resultado === 'ingreso_corregido' ||
-            resultado === 'agente_corregido' ||
-            resultado === 'completada'
+            [
+              'guardado',
+              'corregida',
+              'ingreso_corregido',
+              'agente_corregido',
+              'completada',
+              'anulada',
+            ].includes(resultado)
 
               ? 'border-green-700 text-green-400'
 
-              : resultado === 'conciliar' ||
-                resultado === 'correccion_conciliar'
+              : [
+                  'conciliar',
+                  'correccion_conciliar',
+                  'anulacion_conciliar',
+                ].includes(resultado)
 
                 ? 'border-amber-700 text-amber-400'
 
                 : 'border-red-700 text-red-400'
 
           }`}>
+
 
 
           {messages[resultado]}
@@ -1139,8 +1287,9 @@ export default async function ManagePage({
 
             <h2 className="text-xl font-bold">
 
-              {labels[r.status] ?? r.status}
-
+                         {r.voided_at
+                ? 'Anulada'
+                : labels[r.status] ?? r.status}
             </h2>
 
             <div className="grid grid-cols-2 gap-3">
@@ -1148,7 +1297,9 @@ export default async function ManagePage({
               <div className="rounded-xl bg-[#242424] p-4">
 
                 <p className="text-xs text-zinc-400">
-                  Deposito requerido
+                              {r.voided_at
+                    ? 'Ingreso original revertido'
+                    : 'Deposito requerido'}
                 </p>
 
                 <p className="mt-2 break-words text-xl font-bold text-[#D4AF37]">
@@ -1160,7 +1311,9 @@ export default async function ManagePage({
               <div className="rounded-xl bg-[#242424] p-4">
 
                 <p className="text-xs text-zinc-400">
-                  Beneficiario recibe
+                                {r.voided_at
+                    ? 'Envio original anulado'
+                    : 'Beneficiario recibe'}
                 </p>
 
                 <p className="mt-2 break-words text-xl font-bold text-green-400">
@@ -1652,7 +1805,8 @@ export default async function ManagePage({
 
           )}
 
-          {Number(r.correction_revision ?? 0) > 0 && (
+                 {Number(r.correction_revision ?? 0) > 0 &&
+            r.status !== 'cancelled' && (
 
             <section className={panel}>
 
@@ -1877,6 +2031,205 @@ export default async function ManagePage({
                 />
 
               </form>
+
+            </section>
+
+          )}
+
+          {canCorrectDeposit && !r.voided_at && (
+
+            <section
+              id="anular"
+              className="space-y-4 rounded-2xl border border-red-900 bg-[#181818] p-5"
+            >
+
+              <h2 className="text-xl font-bold text-red-400">
+
+                ANULAR REGISTRO INCORRECTO
+
+              </h2>
+
+              <p className="text-sm text-zinc-400">
+
+                Utiliza esta opcion solamente si el ingreso
+                registrado es duplicado o nunca fue recibido.
+
+              </p>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                <div className="rounded-xl bg-[#242424] p-4">
+
+                  <p className="text-xs text-zinc-400">
+
+                    Ingreso contabilizado
+
+                  </p>
+
+                  <p className="mt-2 text-xl font-bold">
+
+                    {money(r.verified_deposit_amount)}
+                    {' '}{r.currency_code}
+
+                  </p>
+
+                  <p className="mt-2 text-xs text-zinc-400">
+
+                    {r.receive_account_snapshot?.account_label}
+
+                  </p>
+
+                </div>
+
+                <div className="rounded-xl bg-[#242424] p-4">
+
+                  <p className="text-xs text-zinc-400">
+
+                    Reversion bancaria
+
+                  </p>
+
+                  <p className="mt-2 text-xl font-bold text-red-400">
+
+                    -{money(r.verified_deposit_amount)}
+                    {' '}{r.currency_code}
+
+                  </p>
+
+                </div>
+
+              </div>
+
+              <form
+                action={voidRemittance.bind(
+                  null,
+                  id,
+                  r.updated_at
+                )}
+                className="space-y-4"
+              >
+
+                <label className="block space-y-2">
+
+                  <span className="text-sm font-bold">
+
+                    Motivo de la anulacion
+
+                  </span>
+
+                  <textarea
+                    name="reason"
+                    placeholder="Ejemplo: registre dos veces el mismo ingreso"
+                    minLength={5}
+                    maxLength={1000}
+                    required
+                    rows={3}
+                    className={field}
+                  />
+
+                </label>
+
+                <label className="flex items-start gap-3 rounded-xl border border-red-900 p-4 text-sm">
+
+                  <input
+                    type="checkbox"
+                    name="confirm_invalid_deposit"
+                    value="yes"
+                    required
+                    className="mt-1 h-5 w-5 accent-red-600"
+                  />
+
+                  <span>
+
+                    Confirmo que el ingreso registrado
+                    es duplicado o inexistente y que
+                    no se realizo el envio al beneficiario.
+
+                  </span>
+
+                </label>
+
+                <p className="text-xs text-amber-400">
+
+                  Si recibiste el dinero realmente,
+                  utiliza el editor para corregir la operacion.
+                  Si corresponde devolverlo al cliente,
+                  no utilices esta anulacion.
+
+                </p>
+
+                <SubmitButton
+
+                  label="ANULAR REMESA"
+
+                  pendingLabel="Revirtiendo registro..."
+
+                  className="w-full rounded-xl bg-red-800 p-4 font-bold text-white"
+
+                />
+
+              </form>
+
+            </section>
+
+          )}
+
+          {r.voided_at && (
+
+            <section className="space-y-3 rounded-2xl border border-red-900 bg-[#181818] p-5">
+
+              <h2 className="text-xl font-bold text-red-400">
+
+                REMESA ANULADA
+
+              </h2>
+
+              <p className="text-sm">
+
+                Ingreso revertido: {
+                  money(r.verified_deposit_amount)
+                } {r.currency_code}
+
+              </p>
+
+              <p className="text-sm text-green-400">
+
+                Ingreso valido de esta remesa: 0 {r.currency_code}
+
+              </p>
+
+              <p className="text-sm">
+
+                Motivo: {r.void_reason}
+
+              </p>
+
+              <p className="text-xs text-zinc-400">
+
+                Fecha: {
+                  new Date(r.voided_at).toLocaleString(
+                    'es-PE',
+                    { timeZone: 'America/Lima' }
+                  )
+                }
+
+              </p>
+
+              <p className="text-xs text-zinc-400">
+
+                Se conserva el historial contable.
+                No se realizo ninguna devolucion bancaria.
+
+              </p>
+
+              <a
+                href={PATH}
+                className="block rounded-xl border border-[#D4AF37]/50 p-3 text-center font-bold text-[#D4AF37]"
+              >
+
+                VOLVER AL HISTORIAL
+
+              </a>
 
             </section>
 
