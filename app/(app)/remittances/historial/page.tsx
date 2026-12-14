@@ -29,7 +29,7 @@ const tabs = [
   },
   {
     value: 'cancelled',
-    label: 'Canceladas',
+      label: 'Canceladas / Anuladas',
     color: 'text-red-400',
   },
   {
@@ -778,35 +778,61 @@ export default async function RemittanceHistory({
 
                   </td>
 
+                
                   <td className="whitespace-nowrap p-3 font-bold">
 
                     {money(
 
-                      r.verified_deposit_amount
-                        ?? r.expected_deposit,
+                      r.voided_at
+
+                        ? 0
+
+                        : r.verified_deposit_amount
+                          ?? r.expected_deposit,
 
                       r.currency_code
 
                     )}
 
-                    {r.status === 'pending_payment' && (
+                    {r.voided_at ? (
+
+                      <p className="mt-1 text-xs font-normal text-red-400">
+
+                        Revertido
+
+                      </p>
+
+                    ) : r.status === 'pending_payment' && (
 
                       <p className="mt-1 text-xs font-normal text-amber-400">
+
                         Por recibir
+
                       </p>
 
                     )}
 
                   </td>
 
-                  <td className="whitespace-nowrap p-3 font-bold text-green-400">
+                  <td className={`whitespace-nowrap p-3 font-bold ${
+                    r.status === 'cancelled'
+                      ? 'text-zinc-500'
+                      : 'text-green-400'
+                  }`}>
 
-                    {money(
-                      destinationAmount,
-                      destinationCurrency
-                    )}
+                    {r.status === 'cancelled'
+
+                      ? 'No enviado'
+
+                      : money(
+                          destinationAmount,
+                          destinationCurrency
+                        )
+
+                    }
 
                   </td>
+
 
                   <td className="p-3">
 
@@ -814,7 +840,9 @@ export default async function RemittanceHistory({
                       statusColor(r.status)
                     }`}>
 
-                      {statusLabels[r.status] ?? r.status}
+                                       {r.voided_at
+                        ? 'Anulada'
+                        : statusLabels[r.status] ?? r.status}
 
                     </span>
 
@@ -862,6 +890,25 @@ export default async function RemittanceHistory({
                           >
 
                             ✎ Editar remesa
+
+                          </a>
+
+                        )}
+
+                        {r.registration_version === 2 &&
+                          r.status === 'payment_verified' &&
+                          !r.voided_at &&
+                          Number(r.requested_balance_amount) === 0 && (
+
+                          <a
+
+                            href={`${PATH}/gestion/${r.id}#anular`}
+
+                            className="block rounded-lg border border-red-900 p-2 text-center font-bold text-red-400"
+
+                          >
+
+                            Anular registro incorrecto
 
                           </a>
 
@@ -937,33 +984,61 @@ export default async function RemittanceHistory({
                           }
                         </p>
 
-                        <p className="font-bold text-green-400">
+                      
+                        {r.status !== 'cancelled' ? (
 
-                          Ganancia estimada: {
-                            money(
-                              q.net_profit,
-                              r.currency_code
-                            )
-                          }
+                          <>
 
-                          {q.net_profit_pct != null &&
-                            ` (${Number(q.net_profit_pct)
-                              .toFixed(2)}%)`}
+                            <p className="font-bold text-green-400">
 
-                        </p>
+                              Ganancia estimada: {
+                                money(
+                                  q.net_profit,
+                                  r.currency_code
+                                )
+                              }
 
-                        <p className="font-bold text-[#D4AF37]">
+                              {q.net_profit_pct != null &&
+                                ` (${Number(q.net_profit_pct).toFixed(2)}%)`}
 
-                          Comision agente: {
+                            </p>
 
-                            money(
-                              r.agent_commission_amount,
-                              r.currency_code
-                            )
+                            <p className="font-bold text-[#D4AF37]">
 
-                          }
+                              Comision agente: {
+                                money(
+                                  r.agent_commission_amount,
+                                  r.currency_code
+                                )
+                              }
 
-                        </p>
+                            </p>
+
+                          </>
+
+                        ) : (
+
+                          <div className="space-y-2 text-red-400">
+
+                            <p className="font-bold">
+
+                              OPERACION SIN GANANCIA NI COMISION POR LIQUIDAR
+
+                            </p>
+
+                            {r.voided_at && (
+
+                              <p className="break-words">
+
+                                Motivo de anulacion: {r.void_reason}
+
+                              </p>
+
+                            )}
+
+                          </div>
+
+                        )}
 
                         <p>
                           Modalidad: {
