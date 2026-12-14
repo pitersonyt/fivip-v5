@@ -685,6 +685,8 @@ export default function RemittanceCalculator({
           canRegister={Boolean(q?.can_operate && q?.quote_token && registerAction)}
           saving={saving}
           registered={Boolean(registration?.id)}
+             expectedDeposit={q?.expected_deposit}
+          originCurrency={o?.currency_code ?? ''}
           onRegister={register}
         />
 
@@ -704,7 +706,7 @@ export default function RemittanceCalculator({
             </p>
 
             <p className="text-sm">
-              Pendiente de verificar pago.
+                      Pago recibido. Pendiente de envio.
             </p>
 
             <p className="break-all text-xs">
