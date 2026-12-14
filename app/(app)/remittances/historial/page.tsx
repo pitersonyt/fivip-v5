@@ -29,7 +29,7 @@ const tabs = [
   },
   {
     value: 'cancelled',
-      label: 'Canceladas / Anuladas',
+     label: 'Canceladas / Anuladas',
     color: 'text-red-400',
   },
   {
@@ -783,7 +783,7 @@ export default async function RemittanceHistory({
 
                     {money(
 
-                      r.voided_at
+                                        r.voided_at || r.refunded_at
 
                         ? 0
 
@@ -794,11 +794,13 @@ export default async function RemittanceHistory({
 
                     )}
 
-                    {r.voided_at ? (
+                                 {r.voided_at || r.refunded_at ? (
 
                       <p className="mt-1 text-xs font-normal text-red-400">
 
-                        Revertido
+                                           {r.refunded_at
+                          ? 'Devuelto al cliente'
+                          : 'Revertido'}
 
                       </p>
 
@@ -840,9 +842,11 @@ export default async function RemittanceHistory({
                       statusColor(r.status)
                     }`}>
 
-                                       {r.voided_at
-                        ? 'Anulada'
-                        : statusLabels[r.status] ?? r.status}
+                                         {r.refunded_at
+                        ? 'Devuelta'
+                        : r.voided_at
+                          ? 'Anulada'
+                          : statusLabels[r.status] ?? r.status}
 
                     </span>
 
@@ -909,6 +913,26 @@ export default async function RemittanceHistory({
                           >
 
                             Anular registro incorrecto
+
+                          </a>
+
+                        )}
+
+                        {r.registration_version === 2 &&
+                          r.status === 'payment_verified' &&
+                          !r.voided_at &&
+                          !r.refunded_at &&
+                          Number(r.requested_balance_amount) === 0 && (
+
+                          <a
+
+                            href={`${PATH}/gestion/${r.id}#devolver`}
+
+                            className="block rounded-lg border border-amber-800 p-2 text-center font-bold text-amber-400"
+
+                          >
+
+                            Cancelar y devolver
 
                           </a>
 
@@ -1025,7 +1049,24 @@ export default async function RemittanceHistory({
                               OPERACION SIN GANANCIA NI COMISION POR LIQUIDAR
 
                             </p>
+                            {r.refunded_at && (
 
+                              <p className="break-words">
+
+                                Importe devuelto: {
+                                  money(
+                                    r.refunded_amount,
+                                    r.currency_code
+                                  )
+                                }
+
+                                {' - Referencia: '}
+
+                                {r.refund_reference ?? 'Sin referencia'}
+
+                              </p>
+
+                            )}
                             {r.voided_at && (
 
                               <p className="break-words">
