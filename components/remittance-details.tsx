@@ -41,7 +41,7 @@ export type RegistrationDetails = {
 
 export default function RemittanceDetails({
   accounts,
-  agents,
+  agentId,
   origin,
   destination,
   destinationCurrency,
@@ -54,7 +54,7 @@ export default function RemittanceDetails({
   onRegister,
 }: {
   accounts: RemittanceAccount[]
-  agents: RemittanceAgent[]
+   agentId: string
   origin: string
   destination: string
   destinationCurrency: string
@@ -111,39 +111,6 @@ export default function RemittanceDetails({
 
     <div className="space-y-5 border-t border-zinc-700 pt-5">
 
-      {customer === 'agent' && (
-
-        <label className="block space-y-2">
-
-          <span className="text-sm font-bold text-[#D4AF37]">
-            Agente asignado
-          </span>
-
-          <select
-            value={agentId}
-            onChange={e => setAgentId(e.target.value)}
-            className={field}
-          >
-
-            <option value="">
-              Seleccionar agente
-            </option>
-
-            {agents.map(agent => (
-
-              <option key={agent.id} value={agent.id}>
-                {agent.display_name}
-              </option>
-
-            ))}
-
-          </select>
-
-        </label>
-
-      )}
-
-    
       {customer === 'premium' && (
         <label className="block space-y-2">
           <span className="text-sm font-bold text-[#D4AF37]">
