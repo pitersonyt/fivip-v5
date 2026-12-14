@@ -68,7 +68,7 @@ async function quoteRemittance(
   }
 
   const { data, error } = await supabase.rpc(
-    'fivip_quote_remittance_v4',
+     'fivip_quote_remittance_v5',
     {
       p_origin_id: input.origin,
       p_destination_id: input.destination,
@@ -81,7 +81,10 @@ async function quoteRemittance(
       p_manual_rate: input.manualRate?.trim()
         ? Number(input.manualRate)
         : null,
-      p_allow_below_target: input.allowBelowTarget === true,
+        p_allow_below_target: input.allowBelowTarget === true,
+      p_agent_id: input.customer === 'agent'
+        ? input.agentId || null
+        : null,
     }
   )
 
@@ -129,7 +132,7 @@ async function registerRemittance(
   }
 
   const { data, error } = await supabase.rpc(
-      'fivip_create_remittance_v3',
+    'fivip_create_remittance_v4',
     {
       p_request_id: input.requestId,
       p_quote_token: input.quoteToken,
