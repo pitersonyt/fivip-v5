@@ -76,7 +76,6 @@ export default function RemittanceDetails({
     a.channel_id === destination && a.send_enabled
   )
 
-  const [agentId, setAgentId] = useState('')
   const [accountId, setAccountId] = useState('')
   const [sendAccountId, setSendAccountId] = useState('')
   const [method, setMethod] = useState('')
