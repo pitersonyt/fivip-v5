@@ -841,13 +841,43 @@ export default async function RemittanceHistory({
                     </a>
 
 
+                  
                     <details className="text-xs">
 
-                      <summary className="cursor-pointer text-center text-zinc-400">
+                      <summary className="cursor-pointer text-center font-bold text-zinc-400">
 
-                        Ver detalles
+                        ⋮ Acciones
 
                       </summary>
+
+                      <div className="mt-2 space-y-2">
+
+                        {r.registration_version === 2 &&
+                          r.status === 'payment_verified' &&
+                          Number(r.requested_balance_amount) === 0 && (
+
+                          <a
+                            href={`${PATH}/gestion/${r.id}?editar=1#editar`}
+                            className="block rounded-lg border border-[#D4AF37]/50 p-2 text-center font-bold text-[#D4AF37]"
+                          >
+
+                            ✎ Editar remesa
+
+                          </a>
+
+                        )}
+
+                        <a
+                          href={`${PATH}/gestion/${r.id}`}
+                          className="block rounded-lg border border-zinc-700 p-2 text-center text-zinc-300"
+                        >
+
+                          Ver gestion completa
+
+                        </a>
+
+                      </div>
+
 
                       <div className="mt-3 w-64 space-y-3 rounded-xl border border-zinc-700 bg-[#101010] p-3">
 
