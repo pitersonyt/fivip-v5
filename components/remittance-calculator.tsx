@@ -33,6 +33,7 @@ export type QuoteInput = {
   extraFee: string
   manualRate: string
   allowBelowTarget: boolean
+  agentId: string
 }
 
 export type Quote = {
@@ -45,6 +46,7 @@ export type Quote = {
   expected_deposit: number
   estimated_cost: number
   agent_commission: number
+  agent_commission_pct: number
   commission_to_wallet: number
   bank_fee_origin: number
   net_profit: number
@@ -152,6 +154,7 @@ export default function RemittanceCalculator({
   const [amount, setAmount] = useState('')
   const [amountMode, setAmountMode] = useState('send')
   const [customer, setCustomer] = useState('standard')
+  const [agentId, setAgentId] = useState('')
   const [paymentMode, setPaymentMode] = useState('full')
   const [bankFee, setBankFee] = useState(false)
   const [extraFee, setExtraFee] = useState('0')
@@ -192,6 +195,7 @@ export default function RemittanceCalculator({
     bankFee: d?.currency_code === 'VES' && bankFee,
     extraFee,
     manualRate,
+    agentId: customer === 'agent' ? agentId : '',
   }
 
   const approvalScope = JSON.stringify(baseInput)
@@ -207,7 +211,8 @@ export default function RemittanceCalculator({
 
   const valid =
     Boolean(origin && destination) &&
-    origin !== destination &&
+      origin !== destination &&
+    (customer !== 'agent' || Boolean(agentId)) &&
     Number.isFinite(Number(amount)) &&
     Number(amount) > 0 &&
     Number(amount) <= 10000000000 &&
@@ -555,7 +560,53 @@ export default function RemittanceCalculator({
 
         </div>
 
+     
         {customer === 'agent' && (
+
+          <label className="block space-y-2">
+
+            <span className="text-sm font-bold text-[#D4AF37]">
+              AGENTE ASIGNADO
+            </span>
+
+            <select
+              value={agentId}
+              onChange={e => {
+                setAgentId(e.target.value)
+                setApprovalKey('')
+              }}
+              disabled={saving || Boolean(registration?.id)}
+              className={field}
+            >
+
+              <option value="">
+                Seleccionar agente
+              </option>
+
+              {agents.map(agent => (
+                <option key={agent.id} value={agent.id}>
+                  {agent.display_name}
+                </option>
+              ))}
+
+            </select>
+
+            {q && (
+              <p className="rounded-xl bg-[#242424] p-3 font-bold text-[#D4AF37]">
+
+                Comision aplicada: {
+                  Number(q.agent_commission_pct)
+                }%
+
+              </p>
+            )}
+
+          </label>
+
+        )}
+
+        {customer === 'agent' && (
+
 
           <label className="block space-y-2">
 
@@ -624,7 +675,7 @@ export default function RemittanceCalculator({
         <RemittanceDetails
           key={`${origin}:${destination}`}
           accounts={accounts}
-          agents={agents}
+               agentId={customer === 'agent' ? agentId : ''}
           origin={origin}
           destination={destination}
           destinationCurrency={d?.currency_code ?? ''}
@@ -813,7 +864,9 @@ export default function RemittanceCalculator({
                 </p>
 
                 <p className="mt-1 text-xs text-zinc-400">
-                  {customer === 'agent' ? '3%' : 'Sin agente'}
+                    {customer === 'agent'
+                    ? `${Number(q.agent_commission_pct)}%`
+                    : 'Sin agente'}
                 </p>
 
               </div>
