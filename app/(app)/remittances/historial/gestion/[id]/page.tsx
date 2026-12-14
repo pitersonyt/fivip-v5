@@ -17,7 +17,7 @@ const panel =
 
 const labels: Record<string, string> = {
   pending_payment: 'Pendiente de pago',
-  payment_verified: 'Pago verificado',
+  payment_verified: 'Pendiente de envio',
   processing: 'Procesando',
   completed: 'Completada',
   cancelled: 'Cancelada',
@@ -27,6 +27,7 @@ const labels: Record<string, string> = {
   verify_payment: 'Deposito verificado',
   cancel: 'Remesa cancelada',
   delete: 'Remesa eliminada',
+  complete: 'Remesa completada',
 }
 
 async function requireAdmin() {
@@ -125,7 +126,130 @@ async function manageRemittance(
   redirect(`${target}?resultado=guardado`)
 }
 
+
+function money(value: number | string | null) {
+
+  return Number(value ?? 0).toLocaleString('es-PE', {
+
+    minimumFractionDigits: 2,
+
+    maximumFractionDigits: 8,
+
+  })
+
+}
+
+
+async function completeRemittance(
+
+  id: string,
+
+  sendAccountId: string,
+
+  form: FormData
+
+) {
+
+  'use server'
+
+  const supabase = await requireAdmin()
+
+  const target = `${PATH}/gestion/${id}`
+
+  const fee = String(
+    form.get('bank_fee') ?? ''
+  ).trim()
+
+  const reference = String(
+    form.get('payout_reference') ?? ''
+  ).trim()
+
+  if (
+
+    !sendAccountId ||
+
+    !/^\d{1,15}(\.\d{1,8})?$/.test(fee) ||
+
+    Number(fee) > 100000000000000 ||
+
+    (reference.length > 0 &&
+      reference.length < 3) ||
+
+    reference.length > 150
+
+  ) {
+
+    redirect(`${target}?resultado=gasto_invalido`)
+
+  }
+
+
+  const { data, error } = await supabase.rpc(
+
+    'fivip_complete_remittance_v2',
+
+    {
+
+      p_remittance_id: id,
+
+      p_expected_send_account_id: sendAccountId,
+
+      p_bank_fee: fee,
+
+      p_payout_reference: reference || null,
+
+    }
+
+  )
+
+
+  if (error || data?.success !== true) {
+
+    if (error?.message.includes(
+      'cuenta de salida ha cambiado'
+    )) {
+
+      redirect(`${target}?resultado=cuenta_cambiada`)
+
+    }
+
+    if (error?.message.includes(
+      'no esta contabilizado'
+    )) {
+
+      redirect(`${target}?resultado=ingreso_pendiente`)
+
+    }
+
+    redirect(`${target}?resultado=error`)
+
+  }
+
+
+  revalidatePath(PATH)
+
+  revalidatePath(target)
+
+  revalidatePath('/bank-accounts/saldos')
+
+  revalidatePath(`/bank-accounts/saldos/${sendAccountId}`)
+
+
+  redirect(
+
+    `${target}?resultado=${
+      data.requires_reconciliation
+        ? 'conciliar'
+        : 'completada'
+    }`
+
+  )
+
+}
+
+
 export default async function ManagePage({
+
   params,
   searchParams,
 }: {
@@ -201,7 +325,44 @@ export default async function ManagePage({
 
   const accounts = accountsResult.data ?? []
 
+
+  const canComplete =
+    r?.registration_version === 2 &&
+    ['payment_verified', 'processing']
+      .includes(r.status) &&
+    Number(r.requested_balance_amount) === 0
+
+  const estimatedFee =
+    Number(r?.quote_snapshot?.bank_fee_destination ?? 0)
+
+  const sendBalanceResult =
+    canComplete && r?.send_account_id
+      ? await supabase
+          .from('fivip_bank_account_balances')
+          .select('id,balance,currency_code')
+          .eq('company_id', COMPANY_ID)
+          .eq('id', r.send_account_id)
+          .maybeSingle()
+      : { data: null, error: null }
+
+  if (sendBalanceResult.error) {
+    throw new Error('No se pudo consultar el saldo bancario')
+  }
+
+  const sendBalance = sendBalanceResult.data
+
   const messages: Record<string, string> = {
+
+    completada: 'Remesa completada y salida bancaria contabilizada.',
+
+    conciliar: 'Remesa completada correctamente. El banco quedo en negativo y requiere conciliacion.',
+
+    cuenta_cambiada: 'La cuenta de salida cambio. Revisa los datos antes de completar.',
+
+    gasto_invalido: 'Revisa el gasto bancario y la referencia de envio.',
+
+    ingreso_pendiente: 'El ingreso de esta remesa todavia no esta contabilizado.',
+
     guardado: 'Operacion actualizada correctamente.',
     duplicado: 'Esta referencia bancaria ya fue utilizada.',
     monto: 'El importe recibido no coincide con el deposito requerido.',
@@ -234,9 +395,12 @@ export default async function ManagePage({
 
         <div role="status"
           className={`rounded-xl border p-4 ${
-            resultado === 'guardado'
+                 resultado === 'guardado' ||
+            resultado === 'completada'
               ? 'border-green-700 text-green-400'
-              : 'border-red-700 text-red-400'
+              : resultado === 'conciliar'
+                ? 'border-amber-700 text-amber-400'
+                : 'border-red-700 text-red-400'
           }`}>
 
           {messages[resultado]}
@@ -301,13 +465,234 @@ export default async function ManagePage({
 
             <p className="text-sm text-zinc-400">
 
-              Referencia bancaria: {
-                r.payment_reference ?? 'Pendiente'
+                          Referencia de recepcion: {
+                r.payment_reference ?? 'Sin referencia'
               }
-
             </p>
 
           </section>
+
+        
+          {canComplete && (
+
+            <section className="space-y-4 rounded-2xl border border-[#D4AF37]/50 bg-[#181818] p-5">
+
+              <h2 className="text-xl font-bold text-[#D4AF37]">
+                COMPLETAR REMESA
+              </h2>
+
+              <div className="rounded-xl bg-[#242424] p-4">
+
+                <p className="text-xs text-zinc-400">
+                  CUENTA DE SALIDA
+                </p>
+
+                <p className="mt-2 font-bold">
+                  {r.send_account_snapshot?.account_label
+                    ?? 'Sin cuenta asignada'}
+                </p>
+
+                <p className="mt-1 text-xs text-zinc-400">
+                  {r.send_account_snapshot?.method_name}
+                </p>
+
+                {sendBalance && (
+
+                  <p className={`mt-3 text-lg font-bold ${
+                    Number(sendBalance.balance) < 0
+                      ? 'text-red-400'
+                      : 'text-green-400'
+                  }`}>
+
+                    Saldo: {
+                      money(sendBalance.balance)
+                    } {r.destination_currency_code}
+
+                  </p>
+
+                )}
+
+              </div>
+
+              <div className="rounded-xl bg-[#101010] p-4">
+
+                <p className="mb-2 text-sm font-bold text-[#D4AF37]">
+                  DATOS DEL BENEFICIARIO
+                </p>
+
+                <p className="whitespace-pre-wrap break-words text-sm">
+                  {r.beneficiary_details}
+                </p>
+
+                <p className="mt-3 text-xs text-zinc-400">
+                  Metodo: {r.destination_method}
+                </p>
+
+              </div>
+
+              <div className="rounded-xl bg-[#242424] p-4">
+
+                <p className="text-xs text-zinc-400">
+                  IMPORTE A TRANSFERIR
+                </p>
+
+                <p className="mt-2 break-words text-3xl font-bold text-[#D4AF37]">
+
+                  {money(r.destination_amount)}
+                  {' '}
+                  {r.destination_currency_code}
+
+                </p>
+
+              </div>
+
+              {sendBalance &&
+                Number(sendBalance.balance) <
+                  Number(r.destination_amount) +
+                  estimatedFee && (
+
+                <div className="rounded-xl border border-amber-700 p-4 text-sm text-amber-400">
+
+                  <p className="font-bold">
+                    ⚠ SALDO CONTABLE INSUFICIENTE
+                  </p>
+
+                  <p className="mt-2">
+                    Con el gasto estimado,
+                    la cuenta quedara en negativo.
+                    Puedes registrar la transferencia
+                    realizada y conciliar posteriormente.
+                  </p>
+
+                </div>
+
+              )}
+
+              <form
+                action={completeRemittance.bind(
+                  null, id, r.send_account_id
+                )}
+                className="space-y-4"
+              >
+
+                <label className="block space-y-2">
+
+                  <span className="text-sm font-bold">
+                    Gasto bancario real
+                    ({r.destination_currency_code})
+                  </span>
+
+                  <input
+                    name="bank_fee"
+                    type="number"
+                    min="0"
+                    max="100000000000000"
+                    step="0.00000001"
+                    defaultValue={estimatedFee}
+                    required
+                    className={field}
+                  />
+
+                </label>
+
+                <p className="text-xs text-zinc-400">
+
+                  Gasto estimado: {
+                    money(estimatedFee)
+                  } {r.destination_currency_code}.
+
+                  Puedes modificarlo o colocar 0
+                  si no hubo comision bancaria.
+
+                </p>
+
+                <label className="block space-y-2">
+
+                  <span className="text-sm font-bold">
+                    Referencia de envio (opcional)
+                  </span>
+
+                  <input
+                    name="payout_reference"
+                    minLength={3}
+                    maxLength={150}
+                    placeholder="Numero de transferencia"
+                    className={field}
+                  />
+
+                </label>
+
+                <p className="text-xs text-zinc-400">
+                  Completa la remesa solamente despues
+                  de realizar la transferencia al beneficiario.
+                  El sistema registrara la salida contable.
+                  No realiza transferencias bancarias.
+                </p>
+
+                <SubmitButton
+                  label="COMPLETAR REMESA"
+                  pendingLabel="Contabilizando..."
+                  disabled={!r.send_account_id}
+                  className="w-full rounded-xl bg-[#D4AF37] p-4 font-bold text-black"
+                />
+
+              </form>
+
+            </section>
+
+          )}
+
+          {r.status === 'completed' && (
+
+            <section className="space-y-3 rounded-2xl border border-green-700 bg-[#181818] p-5">
+
+              <h2 className="text-xl font-bold text-green-400">
+                ✓ REMESA COMPLETADA
+              </h2>
+
+              <p>
+                Transferencia: {
+                  money(r.destination_amount)
+                } {r.destination_currency_code}
+              </p>
+
+              <p>
+                Gasto bancario real: {
+                  r.actual_bank_fee_destination == null
+                    ? 'No disponible'
+                    : money(r.actual_bank_fee_destination)
+                } {r.destination_currency_code}
+              </p>
+
+              <p className="text-sm text-zinc-400">
+                Referencia de envio: {
+                  r.payout_reference ?? 'Sin referencia'
+                }
+              </p>
+
+              {r.completed_at && (
+                <p className="text-xs text-zinc-400">
+
+                  Completada: {
+                    new Date(r.completed_at)
+                      .toLocaleString('es-PE', {
+                        timeZone: 'America/Lima',
+                      })
+                  }
+
+                </p>
+              )}
+
+              <a
+                href="/bank-accounts/saldos"
+                className="block rounded-xl border border-[#D4AF37]/50 p-3 text-center font-bold text-[#D4AF37]"
+              >
+                VER SALDOS BANCARIOS
+              </a>
+
+            </section>
+
+          )}
 
           <div className="grid items-start gap-4 lg:grid-cols-2">
 
