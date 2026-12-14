@@ -107,52 +107,6 @@ async function saveReferences(
 }
 
 
-async function saveChannelStatus(
-  channelId: string,
-  form: FormData
-) {
-  'use server'
-
-  const supabase = await requireAdmin()
-
-  const { data, error } = await supabase.rpc(
-    'fivip_set_channel_status',
-    {
-      p_channel_id: channelId,
-
-      p_receive_enabled:
-        form.get('receive_enabled') === 'on',
-
-      p_send_enabled:
-        form.get('send_enabled') === 'on',
-    }
-  )
-
-  if (error || !data) {
-
-    const message = error?.message ?? ''
-
-    if (message.includes('referencia de recepcion')) {
-      redirect(`${PATH}?resultado=falta_referencia`)
-    }
-
-    if (message.includes('costo de envio')) {
-      redirect(`${PATH}?resultado=falta_costo`)
-    }
-
-    if (message.includes('cuenta activa para recibir')) {
-      redirect(`${PATH}?resultado=falta_cuenta_recibir`)
-    }
-
-    if (message.includes('cuenta activa para enviar')) {
-      redirect(`${PATH}?resultado=falta_cuenta_enviar`)
-    }
-
-    redirect(`${PATH}?resultado=error`)
-  }
-
-  redirect(`${PATH}?resultado=guardado`)
-}
 
 const field =
   'w-full rounded-xl border border-zinc-700 bg-[#101010] px-3 py-3 text-white'
@@ -451,6 +405,12 @@ const messages: Record<string, string> = {
 
               ) : (
 
+                          <details className="space-y-4">
+
+                  <summary className="cursor-pointer rounded-xl border border-zinc-700 p-3 text-sm font-bold text-[#D4AF37]">
+                    CONFIGURACION AVANZADA
+                  </summary>
+
                 <form
                   action={saveReferences.bind(
                     null,
@@ -499,7 +459,11 @@ const messages: Record<string, string> = {
                       defaultValue={
                         channel.send_reference_per_usdt ?? ''
                       }
-                      placeholder="Configurar costo confirmado"
+                                      placeholder={
+                         isManual
+                           ? 'Configurar costo confirmado'
+                           : `Automatica: ${reference ?? 'Pendiente'}`
+                       }
                       className={field}
                     />
 
@@ -511,7 +475,7 @@ const messages: Record<string, string> = {
 
                       ? 'Este canal necesita referencias propias.'
 
-                      : 'Si dejas la recepcion vacia, se usa la referencia publicada. Confirma el costo de envio antes de habilitar el canal.'}
+                                : 'Deja ambos campos vacios para utilizar automaticamente la referencia publicada.'}
 
                   </p>
 
@@ -525,84 +489,53 @@ const messages: Record<string, string> = {
 
                   />
 
-                </form>
+                        </form>
+                </details>
 
               )}
 
    
-<form
-  action={saveChannelStatus.bind(
-    null,
-    channel.id
-  )}
-  className="space-y-3 border-t border-zinc-800 pt-4"
->
 
-  <p className="text-sm font-bold text-[#D4AF37]">
-    Disponibilidad del canal
-  </p>
+              <div className="space-y-3 border-t border-zinc-800 pt-4">
 
-  <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-[#242424] p-3">
+                <p className="font-bold text-[#D4AF37]">
+                  Disponibilidad automatica
+                </p>
 
-    <input
-      type="checkbox"
-      name="receive_enabled"
-      defaultChecked={channel.receive_enabled}
-      className="h-4 w-4 accent-[#D4AF37]"
-    />
+                {[
+                  ['Recibir dinero', channel.receive_enabled],
+                  ['Enviar dinero', channel.send_enabled],
+                ].map(([label, enabled]) => (
 
-    <span className="flex-1 text-sm">
-      Recibir dinero
-    </span>
+                  <div
+                    key={String(label)}
+                    className="flex items-center justify-between rounded-xl bg-[#242424] p-3"
+                  >
 
-    <span className={`text-xs ${
-      channel.receive_enabled
-        ? 'text-green-400'
-        : 'text-zinc-500'
-    }`}>
+                    <span className="text-sm">
+                      {label}
+                    </span>
 
-      {channel.receive_enabled
-        ? 'Habilitado'
-        : 'Deshabilitado'}
+                    <span className={`text-sm font-bold ${
+                      enabled
+                        ? 'text-green-400'
+                        : 'text-zinc-500'
+                    }`}>
+                      {enabled
+                        ? 'Habilitado'
+                        : 'No disponible'}
+                    </span>
 
-    </span>
+                  </div>
 
-  </label>
+                ))}
 
-  <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-[#242424] p-3">
+                <p className="text-xs text-zinc-400">
+                  Se activa automaticamente segun las
+                  cuentas bancarias y referencias disponibles.
+                </p>
 
-    <input
-      type="checkbox"
-      name="send_enabled"
-      defaultChecked={channel.send_enabled}
-      className="h-4 w-4 accent-[#D4AF37]"
-    />
-
-    <span className="flex-1 text-sm">
-      Enviar dinero
-    </span>
-
-    <span className={`text-xs ${
-      channel.send_enabled
-        ? 'text-green-400'
-        : 'text-zinc-500'
-    }`}>
-
-      {channel.send_enabled
-        ? 'Habilitado'
-        : 'Deshabilitado'}
-
-    </span>
-
-  </label>
-
-  <SubmitButton
-    label="GUARDAR DISPONIBILIDAD"
-    pendingLabel="Actualizando canal..."
-    className="w-full rounded-xl border border-[#D4AF37]/50 p-3 text-sm font-bold text-[#D4AF37]"
-  />
-
-</form>
+              </div>
 
 
             </article>
