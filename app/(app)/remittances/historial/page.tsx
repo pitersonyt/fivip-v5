@@ -1,60 +1,133 @@
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { ArrowLeft, Plus, History } from 'lucide-react'
+import { History, Plus, Search } from 'lucide-react'
 
 const COMPANY_ID =
   '4b3e0add-49d9-4657-9952-2ba6c3ee3c7a'
 
 const PATH = '/remittances/historial'
 
-const statuses = [
+const PAGE_SIZE = 30
+
+const pendingStatuses = [
+  'pending_payment',
+  'payment_verified',
+  'processing',
+]
+
+const tabs = [
   {
-    value: 'all',
-    label: 'Todas',
-    color: 'text-white',
-  },
-  {
-    value: 'pending_payment',
-    label: 'Pendiente de pago',
-    color: 'text-amber-400',
-  },
-  {
-    value: 'payment_verified',
-     label: 'Pendiente de envio',
+    value: 'pending',
+    label: 'Pendientes',
     color: 'text-blue-400',
   },
   {
-    value: 'processing',
-    label: 'Procesando',
-    color: 'text-purple-400',
-  },
-  {
     value: 'completed',
-    label: 'Completada',
+    label: 'Completadas',
     color: 'text-green-400',
   },
   {
     value: 'cancelled',
-    label: 'Cancelada',
+    label: 'Canceladas',
     color: 'text-red-400',
   },
+  {
+    value: 'all',
+    label: 'Todas',
+    color: 'text-[#D4AF37]',
+  },
 ]
+
+const statusLabels: Record<string, string> = {
+  pending_payment: 'Pendiente de pago',
+  payment_verified: 'Por enviar',
+  processing: 'Procesando',
+  completed: 'Completada',
+  cancelled: 'Cancelada',
+}
+
+const countries: Record<string, string> = {
+  PE: 'Peru',
+  VE: 'Venezuela',
+  CO: 'Colombia',
+  CL: 'Chile',
+  AR: 'Argentina',
+  US: 'Estados Unidos',
+  EU: 'Europa',
+  MX: 'Mexico',
+  CR: 'Costa Rica',
+  EC: 'Ecuador',
+  PA: 'Panama',
+  ZZ: 'Internacional',
+}
+
+const currencies = [
+  'PEN', 'USD', 'VES', 'CLP', 'COP',
+  'EUR', 'MXN', 'CRC', 'ARS', 'USDT',
+]
+
+const field =
+  'min-w-0 rounded-xl border border-zinc-700 bg-[#101010] p-3 text-sm text-white'
 
 function money(
   value: number | string | null | undefined,
   currency: string
 ) {
 
-  if (value == null) return 'No disponible'
+  if (value == null) return '—'
 
-  const digits = ['CLP', 'COP'].includes(currency)
-    ? 0 : 2
+  const digits =
+    ['CLP', 'COP'].includes(currency) ? 0 : 2
 
-  return `${Number(value).toLocaleString('es-PE', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  })} ${currency}`
+  return `${Number(value).toLocaleString(
+    'es-PE',
+    {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: currency === 'USDT'
+        ? 8 : digits,
+    }
+  )} ${currency}`
+
+}
+
+function routeName(
+  country: string,
+  currency: string,
+  method?: string
+) {
+
+  if (method?.toLowerCase() === 'paypal') {
+    return 'PayPal'
+  }
+
+  if (method?.toLowerCase() === 'zelle') {
+    return 'Zelle'
+  }
+
+  if (currency === 'USDT') {
+    return 'USDT'
+  }
+
+  return countries[country] ?? country
+}
+
+function statusColor(status: string) {
+
+  if (status === 'completed') {
+    return 'text-green-400'
+  }
+
+  if (status === 'cancelled') {
+    return 'text-red-400'
+  }
+
+  if (status === 'pending_payment') {
+    return 'text-amber-400'
+  }
+
+  return 'text-blue-400'
+
 }
 
 async function requireAdmin() {
@@ -65,10 +138,8 @@ async function requireAdmin() {
     throw new Error('Servicio no disponible')
   }
 
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser()
+  const { data: { user }, error: userError } =
+    await supabase.auth.getUser()
 
   if (!user || userError) redirect('/login')
 
@@ -76,164 +147,340 @@ async function requireAdmin() {
     'fivip_is_super_admin'
   )
 
-  if (error || data !== true) {
-    redirect('/login')
-  }
+  if (error || data !== true) redirect('/login')
 
   return supabase
 }
 
+
 export default async function RemittanceHistory({
   searchParams,
 }: {
-  searchParams: Promise<{ estado?: string }>
+  searchParams: Promise<{
+    estado?: string
+    buscar?: string
+    fecha?: string
+    agente?: string
+    moneda?: string
+    pagina?: string
+  }>
 }) {
 
   const params = await searchParams
 
-  const selected = statuses.some(
-    s => s.value === params.estado
+  const supabase = await requireAdmin()
+
+  const selected = tabs.some(
+    t => t.value === params.estado
   )
     ? params.estado!
-    : 'all'
+    : 'pending'
 
-  const supabase = await requireAdmin()
+  const search =
+    typeof params.buscar === 'string'
+      ? params.buscar.trim()
+          .slice(0, 100)
+          .replace(/[^\p{L}\p{N}\s@.+-]/gu, ' ')
+          .trim()
+      : ''
+
+  const dateInput =
+    typeof params.fecha === 'string'
+      ? params.fecha
+      : ''
+
+  const validDate =
+    /^\d{4}-\d{2}-\d{2}$/.test(dateInput) &&
+    Number.isFinite(Date.parse(
+      `${dateInput}T00:00:00-05:00`
+    ))
+
+  const date = validDate ? dateInput : ''
+
+  const currency =
+    currencies.includes(params.moneda ?? '')
+      ? params.moneda!
+      : ''
+
+  const agentResult = await supabase
+    .from('fivip_agents')
+    .select('id,display_name')
+    .eq('company_id', COMPANY_ID)
+    .order('display_name')
+
+  if (agentResult.error) {
+    throw new Error('No se pudieron cargar los agentes')
+  }
+
+  const agents = agentResult.data ?? []
+
+  const agent =
+    params.agente === 'direct'
+      ? 'direct'
+      : agents.some(a => a.id === params.agente)
+        ? params.agente!
+        : ''
+
+  const agentNames = new Map(
+    agents.map(a => [a.id, a.display_name])
+  )
+
+  const rawPage = Number(params.pagina ?? 1)
+
+  const page =
+    Number.isSafeInteger(rawPage) && rawPage > 0
+      ? Math.min(rawPage, 100000)
+      : 1
+
+  function url(
+    changes: Record<string, string> = {}
+  ) {
+
+    const p = new URLSearchParams({
+
+      estado: selected,
+
+      buscar: search,
+
+      fecha: date,
+
+      agente: agent,
+
+      moneda: currency,
+
+      pagina: String(page),
+
+      ...changes,
+
+    })
+
+    for (const [key, value] of [...p.entries()]) {
+      if (!value) p.delete(key)
+    }
+
+    return `${PATH}?${p.toString()}`
+
+  }
+
+
+  // CONSULTAR HISTORIAL
 
   let query = supabase
 
     .from('fivip_remittances')
 
-    .select(`
-      id,
-      agent_id,
-      registration_version,
-      country_code,
-      currency_code,
-      destination_country_code,
-      destination_currency_code,
-      gross_amount,
-      expected_deposit,
-      destination_amount,
-      amount_ves,
-      applied_rate,
-      quoted_rate,
-      rate_type,
-      payment_mode,
-      agent_commission_amount,
-      receive_account_snapshot,
-      send_account_snapshot,
-      beneficiary_name,
-      beneficiary_details,
-      destination_method,
-      quote_snapshot,
-      payment_reference,
-      status,
-      created_at
-    `)
+    .select('*', { count: 'exact' })
 
     .eq('company_id', COMPANY_ID)
 
-    .order('created_at', { ascending: false })
 
-    .limit(100)
+  if (selected === 'pending') {
 
-  if (selected !== 'all') {
+    query = query.in('status', pendingStatuses)
+
+  } else if (selected !== 'all') {
+
     query = query.eq('status', selected)
+
   }
 
-  const [history, agentsResult, counts] =
-    await Promise.all([
 
-      query,
+  if (date) {
 
-      supabase
-        .from('fivip_agents')
-        .select('id,display_name')
-        .eq('company_id', COMPANY_ID),
-
-      Promise.all(
-        statuses.map(async s => {
-
-          let countQuery = supabase
-            .from('fivip_remittances')
-            .select('id', {
-              count: 'exact',
-              head: true,
-            })
-            .eq('company_id', COMPANY_ID)
-
-          if (s.value !== 'all') {
-            countQuery = countQuery.eq(
-              'status', s.value
-            )
-          }
-
-          const result = await countQuery
-
-          if (result.error) {
-            throw new Error(
-              'No se pudieron cargar los totales'
-            )
-          }
-
-          return {
-            ...s,
-            count: result.count ?? 0,
-          }
-
-        })
-      ),
-
-    ])
-
-  if (history.error || agentsResult.error) {
-    throw new Error(
-      'No se pudo consultar el historial'
+    const start = new Date(
+      `${date}T00:00:00-05:00`
     )
+
+    const end = new Date(
+      start.getTime() + 86400000
+    )
+
+    query = query
+
+      .gte('created_at', start.toISOString())
+
+      .lt('created_at', end.toISOString())
+
+  }
+
+
+  if (currency) {
+
+    query = query.eq('currency_code', currency)
+
+  }
+
+
+  if (agent === 'direct') {
+
+    query = query.is('agent_id', null)
+
+  } else if (agent) {
+
+    query = query.eq('agent_id', agent)
+
+  }
+
+
+  if (search) {
+
+    const conditions = [
+
+      `beneficiary_details.ilike."*${search}*"`,
+
+      `beneficiary_name.ilike."*${search}*"`,
+
+      `payment_reference.ilike."*${search}*"`,
+
+      `payout_reference.ilike."*${search}*"`,
+
+    ]
+
+    if (
+
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+        .test(search)
+
+    ) {
+
+      conditions.push(`id.eq.${search}`)
+
+    }
+
+
+    const matchingAgents = agents.filter(a =>
+
+      a.display_name.toLowerCase()
+        .includes(search.toLowerCase())
+
+    )
+
+    if (matchingAgents.length) {
+
+      conditions.push(
+
+        `agent_id.in.(${
+          matchingAgents.map(a => a.id).join(',')
+        })`
+
+      )
+
+    }
+
+    query = query.or(conditions.join(','))
+
+  }
+
+
+  // PENDIENTES ANTIGUAS PRIMERO
+
+  query = query
+
+    .order('created_at', {
+      ascending: selected === 'pending',
+    })
+
+    .order('id', {
+      ascending: selected === 'pending',
+    })
+
+    .range(
+
+      (page - 1) * PAGE_SIZE,
+
+      page * PAGE_SIZE - 1
+
+    )
+
+
+  const [history, counts] = await Promise.all([
+
+    query,
+
+    Promise.all(
+
+      tabs.map(async tab => {
+
+        let q = supabase
+
+          .from('fivip_remittances')
+
+          .select('id', {
+            count: 'exact',
+            head: true,
+          })
+
+          .eq('company_id', COMPANY_ID)
+
+        if (tab.value === 'pending') {
+
+          q = q.in('status', pendingStatuses)
+
+        } else if (tab.value !== 'all') {
+
+          q = q.eq('status', tab.value)
+
+        }
+
+        const result = await q
+
+        if (result.error) {
+          throw new Error('Error consultando totales')
+        }
+
+        return {
+          ...tab,
+          count: result.count ?? 0,
+        }
+
+      })
+
+    ),
+
+  ])
+
+
+  if (history.error) {
+
+    throw new Error('No se pudo consultar el historial')
+
   }
 
   const remittances = history.data ?? []
 
-  const agents = new Map(
-    (agentsResult.data ?? []).map(a => [
-      a.id,
-      a.display_name,
-    ])
+  const total = history.count ?? 0
+
+  const pages = Math.max(
+    1, Math.ceil(total / PAGE_SIZE)
   )
+
+  if (page > pages) {
+
+    redirect(url({ pagina: String(pages) }))
+
+  }
+
 
   return (
 
-    <div className="space-y-6">
+    <div className="space-y-4">
 
-      <header className="flex flex-wrap items-center justify-between gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
 
-        <div>
+        <h1 className="flex items-center gap-2 text-xl font-bold">
 
-          <p className="text-xs font-bold tracking-widest text-[#D4AF37]">
-            FIVIP PRO V6 - OPERACIONES
-          </p>
+          <History className="h-6 w-6 text-[#D4AF37]" />
 
-          <h1 className="mt-2 flex items-center gap-3 text-2xl font-bold">
+          Historial de remesas
 
-            <History className="h-7 w-7 text-[#D4AF37]" />
-
-            Historial de remesas
-
-          </h1>
-
-          <p className="mt-2 text-sm text-zinc-400">
-            Control administrativo de operaciones
-            internacionales.
-          </p>
-
-        </div>
+        </h1>
 
         <a
           href="/remittances"
           className="flex items-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-3 text-sm font-bold text-black"
         >
 
-          <Plus className="h-5 w-5" />
+          <Plus className="h-4 w-4" />
 
           NUEVA REMESA
 
@@ -241,26 +488,32 @@ export default async function RemittanceHistory({
 
       </header>
 
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
 
-        {counts.map(item => (
+      {/* CONTADORES GENERALES */}
+
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+
+        {counts.map(tab => (
 
           <a
-            key={item.value}
-            href={`${PATH}?estado=${item.value}`}
-            className={`rounded-xl border bg-[#181818] p-4 ${
-              selected === item.value
+            key={tab.value}
+            href={url({
+              estado: tab.value,
+              pagina: '1',
+            })}
+            className={`rounded-xl border bg-[#181818] p-3 ${
+              selected === tab.value
                 ? 'border-[#D4AF37]'
                 : 'border-zinc-800'
             }`}
           >
 
-            <p className={`text-xs ${item.color}`}>
-              {item.label}
+            <p className={`text-xs ${tab.color}`}>
+              {tab.label}
             </p>
 
-            <p className={`mt-2 text-3xl font-bold ${item.color}`}>
-              {item.count}
+            <p className={`mt-1 text-2xl font-bold ${tab.color}`}>
+              {tab.count}
             </p>
 
           </a>
@@ -269,345 +522,549 @@ export default async function RemittanceHistory({
 
       </section>
 
-      <p className="text-xs text-zinc-400">
-        Mostrando hasta las 100 operaciones
-        mas recientes del estado seleccionado.
+      <p className="text-xs text-zinc-500">
+        Contadores generales de todas las fechas.
       </p>
 
-      {!remittances.length && (
 
-        <div className="rounded-2xl border border-zinc-800 bg-[#181818] p-10 text-center">
+      {/* BUSCADOR Y FILTROS */}
 
-          <History className="mx-auto h-12 w-12 text-zinc-600" />
+      <form
+        action={PATH}
+        method="GET"
+        className="space-y-3 rounded-xl border border-zinc-800 bg-[#181818] p-3"
+      >
 
-          <h2 className="mt-4 text-lg font-bold">
-            No hay remesas registradas
-          </h2>
+        <input
+          type="hidden"
+          name="estado"
+          value={selected}
+        />
 
-          <p className="mt-2 text-sm text-zinc-400">
-            Las operaciones apareceran aqui
-            cuando sean registradas.
-          </p>
+        <div className="flex gap-2">
+
+          <input
+            name="buscar"
+            defaultValue={search}
+            placeholder="Beneficiario, agente, referencia o ID..."
+            aria-label="Buscar remesa"
+            maxLength={100}
+            className={`${field} flex-1`}
+          />
+
+          <button
+            type="submit"
+            className="rounded-xl bg-[#D4AF37] px-4 font-bold text-black"
+            aria-label="Buscar"
+          >
+            <Search className="h-5 w-5" />
+          </button>
 
         </div>
 
-      )}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
 
-      <div className="grid gap-4 xl:grid-cols-2">
+          <input
+            type="date"
+            name="fecha"
+            aria-label="Fecha de operacion"
+            defaultValue={date}
+            className={field}
+          />
 
-        {remittances.map(r => {
+          <select
+            name="agente"
+            defaultValue={agent}
+            aria-label="Filtrar agente"
+            className={field}
+          >
 
-          const q = r.quote_snapshot ?? {}
+            <option value="">
+              Todos los agentes
+            </option>
 
-          const receive =
-            r.receive_account_snapshot ?? {}
+            <option value="direct">
+              Venta directa FIVIP
+            </option>
 
-          const send =
-            r.send_account_snapshot ?? {}
+            {agents.map(a => (
 
-          const destinationCurrency =
-            r.destination_currency_code ?? 'VES'
+              <option key={a.id} value={a.id}>
+                {a.display_name}
+              </option>
 
-          const destinationAmount =
-            r.destination_amount ?? r.amount_ves
+            ))}
 
-          const status = statuses.find(
-            s => s.value === r.status
-          )
+          </select>
 
-          const agentName = r.agent_id
+          <select
+            name="moneda"
+            defaultValue={currency}
+            aria-label="Moneda recibida"
+            className={field}
+          >
 
-            ? agents.get(r.agent_id)
-              ?? 'Agente asignado'
+            <option value="">
+              Todas las monedas
+            </option>
 
-            : 'Venta directa FIVIP'
+            {currencies.map(c => (
 
-          return (
+              <option key={c} value={c}>
+                {c}
+              </option>
 
-            <article
-              key={r.id}
-              className="space-y-4 rounded-2xl border border-zinc-800 bg-[#181818] p-5"
+            ))}
+
+          </select>
+
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+
+          <p className="text-xs text-zinc-400">
+            {date ? `Fecha: ${date}` : 'Todas las fechas'}
+          </p>
+
+          <div className="flex gap-2">
+
+            <a
+              href={`${PATH}?estado=${selected}`}
+              className="rounded-lg border border-zinc-700 px-3 py-2 text-xs text-zinc-400"
             >
+              LIMPIAR
+            </a>
 
-              <div className="flex flex-wrap items-start justify-between gap-3">
+            <button
+              type="submit"
+              className="rounded-lg border border-[#D4AF37]/50 px-3 py-2 text-xs font-bold text-[#D4AF37]"
+            >
+              FILTRAR
+            </button>
 
-                <div>
+          </div>
 
-                  <h2 className="font-bold text-[#D4AF37]">
-                    {r.country_code} - {r.currency_code}
-                    {' → '}
-                    {r.destination_country_code ?? 'VE'}
-                    {' - '}
-                    {destinationCurrency}
-                  </h2>
+        </div>
 
-                  <p className="mt-1 text-xs text-zinc-400">
+      </form>
+
+
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
+
+        <span>
+          {total} operaciones encontradas
+        </span>
+
+        <span>
+          Pagina {page} de {pages}
+        </span>
+
+      </div>
+
+
+      {/* LISTADO COMPACTO */}
+
+      <div className="overflow-x-auto rounded-xl border border-zinc-800">
+
+        <table className="w-full min-w-[850px] text-left text-sm">
+
+          <thead className="bg-[#242424] text-xs text-zinc-400">
+
+            <tr>
+
+              <th className="p-3">FECHA / ORIGEN</th>
+
+              <th className="p-3">AGENTE</th>
+
+              <th className="p-3">RECIBIDO</th>
+
+              <th className="p-3">ENVIAR</th>
+
+              <th className="p-3">ESTADO</th>
+
+              <th className="p-3">ACCIONES</th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            {remittances.map(r => {
+
+              const q = r.quote_snapshot ?? {}
+
+              const receive =
+                r.receive_account_snapshot ?? {}
+
+              const send =
+                r.send_account_snapshot ?? {}
+
+              const destinationCurrency =
+                r.destination_currency_code ?? 'VES'
+
+              const destinationAmount =
+                r.destination_amount ?? r.amount_ves
+
+              const agentName = r.agent_id
+
+                ? agentNames.get(r.agent_id)
+                  ?? 'Agente asignado'
+
+                : 'Directo FIVIP'
+
+              const readyToSend = [
+
+                'payment_verified',
+
+                'processing',
+
+              ].includes(r.status)
+
+
+              return (
+
+                <tr
+                  key={r.id}
+                  className="border-t border-zinc-800 bg-[#181818] align-top hover:bg-[#202020]"
+                >
+
+                  <td className="p-3">
+
+                    <p className="font-bold text-[#D4AF37]">
+
+                      {routeName(
+                        r.country_code,
+                        r.currency_code,
+                        receive.method_name
+                      )}
+
+                      {' → '}
+
+                      {routeName(
+                        r.destination_country_code ?? 'VE',
+                        destinationCurrency,
+                        send.method_name
+                      )}
+
+                    </p>
+
+                    <p className="mt-1 text-xs text-zinc-400">
+
+                      {new Date(r.created_at)
+                        .toLocaleString('es-PE', {
+
+                          timeZone: 'America/Lima',
+
+                          day: '2-digit',
+
+                          month: '2-digit',
+
+                          year: '2-digit',
+
+                          hour: '2-digit',
+
+                          minute: '2-digit',
+
+                        })}
+
+                    </p>
+
+                  </td>
+
+                  <td className="p-3 text-xs">
+
                     {agentName}
-                  </p>
 
-                  <p className="mt-1 text-xs text-zinc-500">
+                  </td>
 
-                    {new Date(r.created_at)
-                      .toLocaleString('es-PE', {
-                        timeZone: 'America/Lima',
-                      })}
+                  <td className="whitespace-nowrap p-3 font-bold">
 
-                  </p>
-
-                </div>
-
-                <span className={`rounded-lg bg-[#242424] px-3 py-2 text-xs font-bold ${
-                  status?.color ?? 'text-zinc-400'
-                }`}>
-
-                  {status?.label ?? r.status}
-
-                </span>
-
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-
-                <div className="rounded-xl bg-[#242424] p-4">
-
-                  <p className="text-xs text-zinc-400">
-                    Cliente envia
-                  </p>
-
-                  <p className="mt-2 break-words text-xl font-bold">
                     {money(
-                      r.gross_amount,
+
+                      r.verified_deposit_amount
+                        ?? r.expected_deposit,
+
                       r.currency_code
+
                     )}
-                  </p>
 
-                  <p className="mt-2 text-xs text-zinc-400">
-                    {receive.method_name ?? 'Sin cuenta'}
-                    {' '}
-                    {receive.account_label ?? ''}
-                  </p>
+                    {r.status === 'pending_payment' && (
 
-                </div>
+                      <p className="mt-1 text-xs font-normal text-amber-400">
+                        Por recibir
+                      </p>
 
-                <div className="rounded-xl bg-[#242424] p-4">
+                    )}
 
-                  <p className="text-xs text-zinc-400">
-                    Beneficiario recibe
-                  </p>
+                  </td>
 
-                  <p className="mt-2 break-words text-xl font-bold text-green-400">
+                  <td className="whitespace-nowrap p-3 font-bold text-green-400">
+
                     {money(
                       destinationAmount,
                       destinationCurrency
                     )}
-                  </p>
 
-                  <p className="mt-2 text-xs text-zinc-400">
-                    {send.method_name ?? 'Sin cuenta'}
-                    {' '}
-                    {send.account_label ?? ''}
-                  </p>
+                  </td>
 
-                </div>
+                  <td className="p-3">
 
-              </div>
+                    <span className={`text-xs font-bold ${
+                      statusColor(r.status)
+                    }`}>
 
-              <div className="rounded-xl border border-[#D4AF37]/30 p-4">
+                      {statusLabels[r.status] ?? r.status}
 
-                <p className="text-xs text-zinc-400">
-                  Deposito requerido
-                </p>
+                    </span>
 
-                <p className="mt-1 text-2xl font-bold text-[#D4AF37]">
-
-                  {money(
-                    r.expected_deposit,
-                    r.currency_code
-                  )}
-
-                </p>
-
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-
-                <div>
-
-                  <p className="text-xs text-zinc-400">
-                    Ganancia estimada FIVIP
-                  </p>
-
-                  <p className="mt-1 font-bold text-green-400">
-
-                    {money(
-                      q.net_profit,
-                      r.currency_code
-                    )}
-
-                  </p>
-
-                  {q.net_profit_pct != null && (
-
-                    <p className="text-xs text-zinc-400">
-
-                      {Number(q.net_profit_pct)
-                        .toFixed(2)}%
-
-                    </p>
-
-                  )}
-
-                </div>
-
-                <div>
-
-                  <p className="text-xs text-zinc-400">
-                    Comision agente
-                  </p>
-
-                  <p className="mt-1 font-bold text-[#D4AF37]">
-
-                    {money(
-                      r.agent_commission_amount,
-                      r.currency_code
-                    )}
-
-                  </p>
-
-                  <p className="text-xs text-zinc-400">
-                    {r.payment_mode === 'net'
-                      ? 'Descontada del deposito'
-                      : 'Pago completo'}
-                  </p>
-
-                </div>
-
-              </div>
-
-              <details className="rounded-xl border border-zinc-700 p-4">
-
-                <summary className="cursor-pointer text-sm font-bold text-[#D4AF37]">
-                  VER DATOS DE LA OPERACION
-                </summary>
-
-                <div className="mt-4 space-y-3 text-sm">
-
-                  <p className="break-all text-xs">
-                    ID: {r.id}
-                  </p>
-
-          
-                  {q.published_rate != null && (
-                    <p>
-                      Tasa publicada: {q.published_rate}
-                    </p>
-                  )}
-
-                  <p className="font-bold text-[#D4AF37]">
-                    Tasa comercial: {
-                      q.manual_rate
-                      ?? r.quoted_rate
-                      ?? r.applied_rate
-                      ?? 'No disponible'
-                    }
-                  </p>
-
-                  {q.manual_rate_applied && (
-                    <p className="text-xs text-amber-400">
-                      Tasa personalizada por SUPER ADMIN
-                    </p>
-                  )}
-
-                  {q.manual_below_target_approved && (
-                    <p className="text-xs text-amber-400">
-                      Margen inferior autorizado
-                    </p>
-                  )}
+                  </td>
 
 
-                  <p>
-                    Metodo: {
-                      r.destination_method
-                      ?? 'No disponible'
-                    }
-                  </p>
+                  <td className="space-y-2 p-3">
 
-                  <div className="rounded-xl bg-[#101010] p-3">
+                    <a
+                      href={`${PATH}/gestion/${r.id}`}
+                      className={`block rounded-lg px-3 py-2 text-center text-xs font-bold ${
+                        readyToSend
 
-                    <p className="mb-2 font-bold">
-                      Beneficiario
-                    </p>
+                          ? 'bg-[#D4AF37] text-black'
 
-                    <p className="whitespace-pre-wrap break-words">
+                          : 'border border-zinc-700 text-[#D4AF37]'
+                      }`}
+                    >
 
-                      {r.beneficiary_details
-                        ?? r.beneficiary_name
-                        ?? 'Sin datos'}
+                      {readyToSend
+                        ? 'ENVIAR'
+                        : 'GESTIONAR'}
 
-                    </p>
-
-                  </div>
-
-                  <p>
-                    Referencia de pago: {
-                      r.payment_reference
-                      ?? 'Pendiente'
-                    }
-                  </p>
-
-                  <p className="text-zinc-400">
-                    Costo estimado: {
-                      money(
-                        q.estimated_cost,
-                        r.currency_code
-                      )
-                    }
-                  </p>
-
-                  <p className="text-zinc-400">
-                    Gastos bancarios: {
-                      money(
-                        q.bank_fee_origin,
-                        r.currency_code
-                      )
-                    }
-                  </p>
-
-                </div>
-
-              </details>
-
-          
-              <a
-                href={`/remittances/historial/gestion/${r.id}`}
-                className="block w-full rounded-xl bg-[#D4AF37] p-3 text-center text-sm font-bold text-black"
-              >
-                           {['payment_verified', 'processing'].includes(r.status)
-                  ? 'GESTIONAR ENVIO'
-                  : 'GESTIONAR OPERACION'}
-              </a>
-
-            </article>
+                    </a>
 
 
-          )
+                    <details className="text-xs">
 
-        })}
+                      <summary className="cursor-pointer text-center text-zinc-400">
+
+                        Ver detalles
+
+                      </summary>
+
+                      <div className="mt-3 w-64 space-y-3 rounded-xl border border-zinc-700 bg-[#101010] p-3">
+
+                        <p className="break-all text-zinc-500">
+                          ID: {r.id}
+                        </p>
+
+                        <p className="font-bold text-[#D4AF37]">
+                          Beneficiario
+                        </p>
+
+                        <p className="whitespace-pre-wrap break-words">
+                          {r.beneficiary_details
+                            ?? r.beneficiary_name
+                            ?? 'Sin datos'}
+                        </p>
+
+                        <p>
+                          Recibimos en: {
+                            receive.account_label ?? '—'
+                          }
+                        </p>
+
+                        <p>
+                          Enviamos desde: {
+                            send.account_label ?? '—'
+                          }
+                        </p>
+
+                        <p>
+                          Metodo: {
+                            r.destination_method ?? '—'
+                          }
+                        </p>
+
+                        <p>
+                          Importe bruto: {
+                            money(
+                              r.gross_amount,
+                              r.currency_code
+                            )
+                          }
+                        </p>
+
+                        <p>
+                          Tasa comercial: {
+                            q.manual_rate
+                              ?? r.quoted_rate
+                              ?? r.applied_rate
+                              ?? '—'
+                          }
+                        </p>
+
+                        <p>
+                          Tasa publicada: {
+                            q.published_rate ?? '—'
+                          }
+                        </p>
+
+                        <p className="font-bold text-green-400">
+
+                          Ganancia estimada: {
+                            money(
+                              q.net_profit,
+                              r.currency_code
+                            )
+                          }
+
+                          {q.net_profit_pct != null &&
+                            ` (${Number(q.net_profit_pct)
+                              .toFixed(2)}%)`}
+
+                        </p>
+
+                        <p className="font-bold text-[#D4AF37]">
+
+                          Comision agente: {
+
+                            money(
+                              r.agent_commission_amount,
+                              r.currency_code
+                            )
+
+                          }
+
+                        </p>
+
+                        <p>
+                          Modalidad: {
+                            r.payment_mode === 'net'
+                              ? 'Pago neto'
+                              : 'Pago completo'
+                          }
+                        </p>
+
+                        <p>
+                          Costo estimado: {
+                            money(
+                              q.estimated_cost,
+                              r.currency_code
+                            )
+                          }
+                        </p>
+
+                        <p>
+                          Gasto bancario estimado: {
+                            money(
+                              q.bank_fee_destination,
+                              destinationCurrency
+                            )
+                          }
+                        </p>
+
+                        {r.status === 'completed' && (
+
+                          <p>
+                            Gasto bancario real: {
+                              money(
+                                r.actual_bank_fee_destination,
+                                destinationCurrency
+                              )
+                            }
+                          </p>
+
+                        )}
+
+                        <p className="break-words">
+                          Ref. recepcion: {
+                            r.payment_reference ?? 'Sin referencia'
+                          }
+                        </p>
+
+                        <p className="break-words">
+                          Ref. envio: {
+                            r.payout_reference ?? 'Sin referencia'
+                          }
+                        </p>
+
+                      </div>
+
+                    </details>
+
+                  </td>
+
+                </tr>
+
+              )
+
+            })}
+
+          </tbody>
+
+        </table>
+
+        {!remittances.length && (
+
+          <div className="p-8 text-center text-sm text-zinc-400">
+
+            No hay operaciones para estos filtros.
+
+          </div>
+
+        )}
 
       </div>
 
-      <a
-        href="/remittances"
-        className="inline-flex items-center gap-2 text-sm text-[#D4AF37]"
-      >
 
-        <ArrowLeft className="h-4 w-4" />
+      {/* PAGINACION */}
 
-        Volver a nueva remesa
+      <div className="flex items-center justify-between gap-3">
 
-      </a>
+        {page > 1 ? (
+
+          <a
+            href={url({
+              pagina: String(page - 1),
+            })}
+            className="rounded-xl border border-zinc-700 px-4 py-3 text-sm font-bold text-[#D4AF37]"
+          >
+
+            ← ANTERIOR
+
+          </a>
+
+        ) : <span />}
+
+        <p className="text-xs text-zinc-400">
+
+          {total > 0
+
+            ? `${(page - 1) * PAGE_SIZE + 1} - ${
+                Math.min(page * PAGE_SIZE, total)
+              } de ${total}`
+
+            : '0 operaciones'}
+
+        </p>
+
+        {page < pages ? (
+
+          <a
+            href={url({
+              pagina: String(page + 1),
+            })}
+            className="rounded-xl border border-zinc-700 px-4 py-3 text-sm font-bold text-[#D4AF37]"
+          >
+
+            SIGUIENTE →
+
+          </a>
+
+        ) : <span />}
+
+      </div>
 
     </div>
 
   )
+
 }
