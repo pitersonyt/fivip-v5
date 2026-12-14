@@ -14,6 +14,8 @@ export type RemittanceAccount = {
   instructions: string | null
   receive_enabled: boolean
   send_enabled: boolean
+  favorite_receive?: boolean
+  favorite_send?: boolean
 }
 
 export type RemittanceAgent = {
@@ -82,13 +84,21 @@ export default function RemittanceDetails({
     a.channel_id === destination && a.send_enabled
   )
 
-    const [accountId, setAccountId] = useState(
-    receiving.length === 1 ? receiving[0].id : ''
+
+  const [accountId, setAccountId] = useState(
+    receiving.find(a => a.favorite_receive)?.id
+      ?? (receiving.length === 1
+        ? receiving[0].id
+        : '')
   )
 
   const [sendAccountId, setSendAccountId] = useState(
-    sending.length === 1 ? sending[0].id : ''
+    sending.find(a => a.favorite_send)?.id
+      ?? (sending.length === 1
+        ? sending[0].id
+        : '')
   )
+
   const [method, setMethod] = useState('')
   const [beneficiary, setBeneficiary] = useState('')
   const [copied, setCopied] = useState('')
