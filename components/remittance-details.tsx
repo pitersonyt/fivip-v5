@@ -37,6 +37,8 @@ export type RegistrationDetails = {
   sendAccountId: string
   destinationMethod: string
   beneficiaryDetails: string
+  paymentReference: string
+  paidAmount: number
 }
 
 export default function RemittanceDetails({
@@ -51,6 +53,8 @@ export default function RemittanceDetails({
   canRegister = false,
   saving = false,
   registered = false,
+   expectedDeposit,
+  originCurrency,
   onRegister,
 }: {
   accounts: RemittanceAccount[]
@@ -64,6 +68,8 @@ export default function RemittanceDetails({
   canRegister?: boolean
   saving?: boolean
   registered?: boolean
+   expectedDeposit: number | undefined
+  originCurrency: string
   onRegister?: (details: RegistrationDetails) => void
 }) {
 
@@ -81,7 +87,21 @@ export default function RemittanceDetails({
   const [method, setMethod] = useState('')
   const [beneficiary, setBeneficiary] = useState('')
   const [copied, setCopied] = useState('')
+  
   const [customerId, setCustomerId] = useState('')
+  const [paymentReference, setPaymentReference] = useState('')
+  const [paymentConfirmation, setPaymentConfirmation] = useState('')
+
+  const paymentKey = JSON.stringify([
+    accountId,
+    expectedDeposit,
+    originCurrency,
+    paymentReference.trim(),
+    agentId,
+    customer,
+    customerId,
+  ])
+
   const account = receiving.find(
     a => a.id === accountId
   )
@@ -333,6 +353,48 @@ export default function RemittanceDetails({
       )}
 
     
+   
+      <div className="space-y-3 rounded-xl border border-green-700/50 bg-[#242424] p-4">
+
+        <p className="font-bold text-green-400">
+          PAGO RECIBIDO
+        </p>
+
+        <p className="text-2xl font-bold">
+          {expectedDeposit ?? '—'} {originCurrency}
+        </p>
+
+        <input
+          value={paymentReference}
+          onChange={e => {
+            setPaymentReference(e.target.value)
+            setPaymentConfirmation('')
+          }}
+          placeholder="Referencia bancaria del pago"
+          maxLength={150}
+          className={field}
+          disabled={saving || registered}
+        />
+
+        <label className="flex items-start gap-3 text-sm">
+
+          <input
+            type="checkbox"
+            checked={paymentConfirmation === paymentKey}
+            onChange={e => setPaymentConfirmation(
+              e.target.checked ? paymentKey : ''
+            )}
+            disabled={saving || registered}
+            className="mt-1 accent-green-500"
+          />
+
+          Confirmo que recibi este importe
+          en la cuenta seleccionada.
+
+        </label>
+
+      </div>
+
       <button
         type="button"
         disabled={
@@ -344,7 +406,11 @@ export default function RemittanceDetails({
           !method ||
           beneficiary.trim().length < 5 ||
           (customer === 'agent' && !agentId) ||
-          (customer === 'premium' && !customerId)
+          (customer === 'premium' && !customerId) ||
+          paymentReference.trim().length < 3 ||
+          paymentConfirmation !== paymentKey ||
+          expectedDeposit == null ||
+          expectedDeposit <= 0
         }
         onClick={() => onRegister?.({
           agentId: customer === 'agent' ? agentId : '',
@@ -353,20 +419,25 @@ export default function RemittanceDetails({
           sendAccountId,
           destinationMethod: method,
           beneficiaryDetails: beneficiary.trim(),
+          paymentReference: paymentReference.trim(),
+          paidAmount: Number(expectedDeposit),
         })}
         className="w-full rounded-xl bg-[#D4AF37] p-4 font-bold text-black disabled:cursor-not-allowed disabled:opacity-40"
       >
+
         {saving
           ? 'REGISTRANDO...'
           : registered
             ? 'REMESA REGISTRADA'
-            : 'CONFIRMAR Y REGISTRAR REMESA'}
+            : 'REGISTRAR REMESA PAGADA'}
+
       </button>
 
       <p className="text-xs text-zinc-400">
-        La remesa quedara pendiente de verificar pago.
-        No se realizara ninguna transferencia automatica.
+        El ingreso sera contabilizado automaticamente.
+        La remesa quedara pendiente de envio.
       </p>
+
 
 
     </div>
