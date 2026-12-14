@@ -28,7 +28,8 @@ const labels: Record<string, string> = {
   cancel: 'Remesa cancelada',
   delete: 'Remesa eliminada',
   complete: 'Remesa completada',
-  correct_terms: 'Correccion comercial',
+   correct_terms: 'Correccion comercial',
+  correct_deposit: 'Correccion de monto o banco receptor',
 }
 
 async function requireAdmin() {
@@ -371,7 +372,218 @@ async function correctRemittance(
 }
 
 
+
+async function correctDeposit(
+
+  id: string,
+
+  expectedUpdatedAt: string,
+
+  paymentMode: string,
+
+  form: FormData
+
+) {
+
+  'use server'
+
+  const supabase = await requireAdmin()
+
+  const target = `${PATH}/gestion/${id}`
+
+  const read = (name: string) =>
+    String(form.get(name) ?? '').trim()
+
+  const received = read('received_amount')
+
+  const gross =
+    paymentMode === 'net'
+      ? read('gross_amount')
+      : received
+
+  const fee = read('bank_fee')
+
+  const account = read('receive_account_id')
+
+  const reason = read('reason')
+
+  const amountPattern =
+    /^\d{1,11}(\.\d{1,2})?$/
+
+  const accountPattern =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+
+  function fail(result: string): never {
+
+    redirect(
+      `${target}?editar=1&resultado=${result}#editar`
+    )
+
+  }
+
+
+  if (
+
+    !['full', 'net'].includes(paymentMode) ||
+
+    !amountPattern.test(received) ||
+
+    !amountPattern.test(gross) ||
+
+    !amountPattern.test(fee) ||
+
+    Number(received) <= 0 ||
+
+    Number(received) > 10000000000 ||
+
+    Number(gross) <= 0 ||
+
+    Number(gross) > 10000000000 ||
+
+    Number(fee) > 10000000000 ||
+
+    !accountPattern.test(account) ||
+
+    reason.length < 3 ||
+
+    reason.length > 1000
+
+  ) {
+
+    fail('deposito_invalido')
+
+  }
+
+
+  const { data, error } = await supabase.rpc(
+
+    'fivip_correct_remittance_deposit',
+
+    {
+
+      p_remittance_id: id,
+
+      p_expected_updated_at: expectedUpdatedAt,
+
+      p_gross_amount: gross,
+
+      p_received_amount: received,
+
+      p_receive_account_id: account,
+
+      p_bank_fee: fee,
+
+      p_reason: reason,
+
+    }
+
+  )
+
+
+  if (error || data?.success !== true) {
+
+    if (error?.code === '23505') {
+
+      fail('referencia_duplicada')
+
+    }
+
+    if (error?.message.includes(
+      'Actualiza la pantalla'
+    )) {
+
+      fail('desactualizada')
+
+    }
+
+    if (error?.message.includes(
+      'genera una perdida'
+    )) {
+
+      fail('perdida')
+
+    }
+
+    if (error?.message.includes(
+      'no coincide con la modalidad'
+    )) {
+
+      fail('deposito_inconsistente')
+
+    }
+
+    if (error?.message.includes(
+      'cuenta'
+    )) {
+
+      fail('banco_invalido')
+
+    }
+
+    fail('deposito_invalido')
+
+  }
+
+
+  const movements = Array.isArray(
+    data.bank_movements
+  )
+
+    ? data.bank_movements
+
+    : []
+
+
+  const requiresReconciliation =
+    movements.some(
+      (movement: {
+        account_id: string
+        requires_reconciliation?: boolean
+      }) => movement.requires_reconciliation === true
+    )
+
+
+  revalidatePath(PATH)
+
+  revalidatePath(target)
+
+  revalidatePath('/bank-accounts/saldos')
+
+
+  for (const movement of movements) {
+
+    if (
+      typeof movement.account_id === 'string'
+      && accountPattern.test(movement.account_id)
+    ) {
+
+      revalidatePath(
+        `/bank-accounts/saldos/${movement.account_id}`
+      )
+
+    }
+
+  }
+
+
+  redirect(
+
+    `${target}?resultado=${
+      requiresReconciliation
+
+        ? 'correccion_conciliar'
+
+        : 'ingreso_corregido'
+    }`
+
+  )
+
+}
+
+
 export default async function ManagePage({
+
 
   params,
   searchParams,
@@ -452,6 +664,39 @@ export default async function ManagePage({
   const accounts = accountsResult.data ?? []
 
 
+  const canCorrectDeposit =
+    r?.registration_version === 2 &&
+    r.status === 'payment_verified' &&
+    Number(r.requested_balance_amount) === 0
+
+  const receiveAccountsResult =
+    canCorrectDeposit && r?.origin_channel_id
+
+      ? await supabase
+          .from('fivip_remittance_accounts')
+          .select('id,method_name,account_label,active,receive_enabled')
+          .eq('channel_id', r.origin_channel_id)
+          .order('account_label')
+
+      : { data: [], error: null }
+
+  if (receiveAccountsResult.error) {
+
+    throw new Error(
+      'No se pudieron consultar las cuentas receptoras'
+    )
+
+  }
+
+  const receiveAccounts =
+    (receiveAccountsResult.data ?? []).filter(a =>
+
+      a.id === r?.receive_account_id ||
+
+      (a.active && a.receive_enabled)
+
+    )
+
   const canComplete =
     r?.registration_version === 2 &&
     ['payment_verified', 'processing']
@@ -478,7 +723,21 @@ export default async function ManagePage({
   const sendBalance = sendBalanceResult.data
 
 
+
   const messages: Record<string, string> = {
+
+    ingreso_corregido: 'Ingreso corregido correctamente. Los saldos bancarios y el envio fueron actualizados.',
+
+    correccion_conciliar: 'Correccion guardada. Una cuenta bancaria quedo en negativo y requiere conciliacion.',
+
+    deposito_invalido: 'Revisa los importes, la cuenta receptora y el motivo de la correccion.',
+
+    deposito_inconsistente: 'El monto recibido no coincide con la modalidad de pago de la remesa.',
+
+    banco_invalido: 'La cuenta seleccionada no admite esta correccion.',
+
+    referencia_duplicada: 'La referencia bancaria ya existe en la cuenta receptora seleccionada.',
+
 
     corregida: 'Remesa corregida correctamente. El ingreso bancario no fue modificado.',
 
@@ -532,9 +791,11 @@ export default async function ManagePage({
         <div role="status"
           className={`rounded-xl border p-4 ${
                     resultado === 'guardado' ||
-            resultado === 'corregida' ||
+                     resultado === 'corregida' ||
+            resultado === 'ingreso_corregido' ||
             resultado === 'completada'
-              ? 'border-green-700 text-green-400'
+                      : resultado === 'conciliar' ||
+                resultado === 'correccion_conciliar'
               : resultado === 'conciliar'
                 ? 'border-amber-700 text-amber-400'
                 : 'border-red-700 text-red-400'
@@ -766,6 +1027,232 @@ export default async function ManagePage({
                 />
 
               </form>
+
+              <details className="space-y-4 rounded-xl border border-[#D4AF37]/30 bg-[#101010] p-4">
+
+                <summary className="cursor-pointer font-bold text-[#D4AF37]">
+
+                  CORREGIR MONTO O BANCO RECEPTOR
+
+                </summary>
+
+                <form
+                  action={correctDeposit.bind(
+                    null,
+                    id,
+                    r.updated_at,
+                    r.payment_mode
+                  )}
+                  className="space-y-4"
+                >
+
+                  <div className="rounded-xl bg-[#242424] p-3">
+
+                    <p className="text-xs text-zinc-400">
+                      Ingreso contabilizado actualmente
+                    </p>
+
+                    <p className="mt-1 text-xl font-bold text-green-400">
+
+                      {money(r.verified_deposit_amount)}
+                      {' '}
+                      {r.currency_code}
+
+                    </p>
+
+                    <p className="mt-2 text-xs text-zinc-400">
+
+                      {r.receive_account_snapshot?.account_label}
+
+                    </p>
+
+                  </div>
+
+                  {r.payment_mode === 'net' && (
+
+                    <label className="block space-y-2">
+
+                      <span className="text-sm font-bold">
+                        Monto bruto de la remesa
+                        ({r.currency_code})
+                      </span>
+
+                      <input
+                        name="gross_amount"
+                        type="number"
+                        min="0.01"
+                        max="10000000000"
+                        step={
+                          ['CLP', 'COP'].includes(r.currency_code)
+                            ? '1' : '0.01'
+                        }
+                        defaultValue={r.gross_amount}
+                        required
+                        className={field}
+                      />
+
+                    </label>
+
+                  )}
+
+                  <label className="block space-y-2">
+
+                    <span className="text-sm font-bold">
+                      Monto realmente recibido
+                      ({r.currency_code})
+                    </span>
+
+                    <input
+                      name="received_amount"
+                      type="number"
+                      min="0.01"
+                      max="10000000000"
+                      step={
+                        ['CLP', 'COP'].includes(r.currency_code)
+                          ? '1' : '0.01'
+                      }
+                      defaultValue={r.verified_deposit_amount}
+                      required
+                      className={field}
+                    />
+
+                  </label>
+
+                  {r.payment_mode === 'net' && (
+
+                    <p className="text-xs text-zinc-400">
+
+                      Modalidad de pago neto.
+                      El deposito debe coincidir con
+                      el monto bruto menos la comision
+                      del agente del {r.agent_commission_pct}%.
+
+                    </p>
+
+                  )}
+
+                  <label className="block space-y-2">
+
+                    <span className="text-sm font-bold">
+                      Cuenta donde recibiste el dinero
+                    </span>
+
+                    <select
+                      name="receive_account_id"
+                      defaultValue={r.receive_account_id ?? ''}
+                      required
+                      className={field}
+                    >
+
+                      <option value="">
+                        Seleccionar cuenta
+                      </option>
+
+                      {receiveAccounts.map(a => (
+
+                        <option
+                          key={a.id}
+                          value={a.id}
+                        >
+
+                          {a.method_name} - {a.account_label}
+
+                          {!a.active || !a.receive_enabled
+                            ? ' (Inactiva)'
+                            : ''}
+
+                        </option>
+
+                      ))}
+
+                    </select>
+
+                  </label>
+
+                  <label className="block space-y-2">
+
+                    <span className="text-sm font-bold">
+
+                      Gasto bancario estimado
+                      ({r.destination_currency_code})
+
+                    </span>
+
+                    <input
+                      name="bank_fee"
+                      type="number"
+                      min="0"
+                      max="10000000000"
+                      step={
+                        ['CLP', 'COP'].includes(
+                          r.destination_currency_code
+                        )
+                          ? '1' : '0.01'
+                      }
+                      defaultValue={estimatedFee}
+                      required
+                      className={field}
+                    />
+
+                  </label>
+
+                  <label className="block space-y-2">
+
+                    <span className="text-sm font-bold">
+                      Motivo de la correccion
+                    </span>
+
+                    <textarea
+                      name="reason"
+                      placeholder="Ejemplo: registre 150 soles pero recibi 200"
+                      minLength={3}
+                      maxLength={1000}
+                      rows={2}
+                      required
+                      className={field}
+                    />
+
+                  </label>
+
+                  <div className="rounded-xl border border-amber-700/50 p-3 text-xs text-amber-400">
+
+                    <p className="font-bold">
+                      IMPORTANTE
+                    </p>
+
+                    <p className="mt-2">
+
+                      Si corriges el importe, se ajustara
+                      solamente la diferencia bancaria.
+
+                    </p>
+
+                    <p className="mt-2">
+
+                      Si cambias de cuenta, el ingreso
+                      contabilizado se reasignara al banco correcto.
+
+                    </p>
+
+                    <p className="mt-2">
+
+                      Esta accion no transfiere dinero
+                      ni realiza devoluciones bancarias.
+
+                    </p>
+
+                  </div>
+
+                  <SubmitButton
+                    label="GUARDAR CORRECCION DE INGRESO"
+                    pendingLabel="Ajustando contabilidad..."
+                    disabled={!receiveAccounts.length}
+                    className="w-full rounded-xl bg-[#D4AF37] p-4 font-bold text-black"
+                  />
+
+                </form>
+
+              </details>
 
             </details>
 
