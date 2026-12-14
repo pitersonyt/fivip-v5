@@ -28,6 +28,7 @@ const labels: Record<string, string> = {
   cancel: 'Remesa cancelada',
   delete: 'Remesa eliminada',
   complete: 'Remesa completada',
+  correct_terms: 'Correccion comercial',
 }
 
 async function requireAdmin() {
@@ -146,6 +147,7 @@ async function completeRemittance(
 
   sendAccountId: string,
 
+  expectedUpdatedAt: string,
   form: FormData
 
 ) {
@@ -186,14 +188,15 @@ async function completeRemittance(
 
   const { data, error } = await supabase.rpc(
 
-    'fivip_complete_remittance_v2',
+      'fivip_complete_remittance_v3',
 
     {
 
       p_remittance_id: id,
 
-      p_expected_send_account_id: sendAccountId,
+            p_expected_send_account_id: sendAccountId,
 
+      p_expected_updated_at: expectedUpdatedAt,
       p_bank_fee: fee,
 
       p_payout_reference: reference || null,
@@ -202,7 +205,11 @@ async function completeRemittance(
 
   )
 
+  if (error?.message.includes('Actualiza la pantalla')) {
 
+    redirect(`${target}?resultado=desactualizada`)
+
+  }
   if (error || data?.success !== true) {
 
     if (error?.message.includes(
@@ -248,17 +255,136 @@ async function completeRemittance(
 }
 
 
+
+async function correctRemittance(
+
+  id: string,
+
+  expectedUpdatedAt: string,
+
+  form: FormData
+
+) {
+
+  'use server'
+
+  const supabase = await requireAdmin()
+
+  const target = `${PATH}/gestion/${id}`
+
+  const read = (name: string) =>
+    String(form.get(name) ?? '').trim()
+
+  const rate = read('rate')
+
+  const fee = read('bank_fee')
+
+  const beneficiary = read('beneficiary_details')
+
+  const reason = read('reason')
+
+
+  if (
+
+    !/^\d{1,12}(\.\d{1,12})?$/.test(rate) ||
+
+    Number(rate) < 0.00000001 ||
+
+    Number(rate) > 100000000000 ||
+
+    !/^\d{1,11}(\.\d{1,8})?$/.test(fee) ||
+
+    Number(fee) > 10000000000 ||
+
+    beneficiary.length < 5 ||
+
+    beneficiary.length > 3000 ||
+
+    reason.length < 3 ||
+
+    reason.length > 1000
+
+  ) {
+
+    redirect(
+      `${target}?editar=1&resultado=correccion_invalida#editar`
+    )
+
+  }
+
+
+  const { data, error } = await supabase.rpc(
+
+    'fivip_correct_remittance_terms',
+
+    {
+
+      p_remittance_id: id,
+
+      p_expected_updated_at: expectedUpdatedAt,
+
+      p_rate: rate,
+
+      p_bank_fee: fee,
+
+      p_beneficiary_details: beneficiary,
+
+      p_reason: reason,
+
+    }
+
+  )
+
+
+  if (error || data?.success !== true) {
+
+    if (error?.message.includes('genera una perdida')) {
+
+      redirect(
+        `${target}?editar=1&resultado=perdida#editar`
+      )
+
+    }
+
+    if (error?.message.includes('Actualiza la pantalla')) {
+
+      redirect(
+        `${target}?editar=1&resultado=desactualizada#editar`
+      )
+
+    }
+
+    redirect(
+      `${target}?editar=1&resultado=correccion_invalida#editar`
+    )
+
+  }
+
+
+  revalidatePath(PATH)
+
+  revalidatePath(target)
+
+
+  redirect(`${target}?resultado=corregida`)
+
+}
+
+
 export default async function ManagePage({
 
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ resultado?: string }>
+   searchParams: Promise<{
+    resultado?: string
+    editar?: string
+  }>
 }) {
 
   const { id } = await params
-  const { resultado } = await searchParams
+  const { resultado, editar } = await searchParams
 
   const supabase = await requireAdmin()
 
@@ -351,7 +477,17 @@ export default async function ManagePage({
 
   const sendBalance = sendBalanceResult.data
 
+
   const messages: Record<string, string> = {
+
+    corregida: 'Remesa corregida correctamente. El ingreso bancario no fue modificado.',
+
+    correccion_invalida: 'Revisa la tasa, el gasto bancario y los datos de la correccion.',
+
+    perdida: 'La tasa o el gasto indicado genera una perdida. Revisa los importes.',
+
+    desactualizada: 'La remesa cambio. Revisa los datos actualizados antes de continuar.',
+
 
     completada: 'Remesa completada y salida bancaria contabilizada.',
 
@@ -395,7 +531,8 @@ export default async function ManagePage({
 
         <div role="status"
           className={`rounded-xl border p-4 ${
-                 resultado === 'guardado' ||
+                    resultado === 'guardado' ||
+            resultado === 'corregida' ||
             resultado === 'completada'
               ? 'border-green-700 text-green-400'
               : resultado === 'conciliar'
@@ -473,6 +610,228 @@ export default async function ManagePage({
           </section>
 
         
+          {r.registration_version === 2 &&
+            r.status === 'payment_verified' &&
+            Number(r.requested_balance_amount) === 0 && (
+
+            <details
+              id="editar"
+              open={editar === '1' ? true : undefined}
+              className={panel}
+            >
+
+              <summary className="cursor-pointer font-bold text-[#D4AF37]">
+
+                ✎ EDITAR REMESA
+
+              </summary>
+
+              <div className="grid grid-cols-2 gap-3">
+
+                <div className="rounded-xl bg-[#242424] p-3">
+
+                  <p className="text-xs text-zinc-400">
+                    Dinero recibido
+                  </p>
+
+                  <p className="mt-1 font-bold text-green-400">
+                    {money(r.verified_deposit_amount)}
+                    {' '}{r.currency_code}
+                  </p>
+
+                </div>
+
+                <div className="rounded-xl bg-[#242424] p-3">
+
+                  <p className="text-xs text-zinc-400">
+                    Envio actual
+                  </p>
+
+                  <p className="mt-1 font-bold text-[#D4AF37]">
+                    {money(r.destination_amount)}
+                    {' '}{r.destination_currency_code}
+                  </p>
+
+                </div>
+
+              </div>
+
+              <form
+                action={correctRemittance.bind(
+                  null, id, r.updated_at
+                )}
+                className="space-y-4"
+              >
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                  <label className="block space-y-2">
+
+                    <span className="text-sm font-bold">
+                      Tasa comercial
+                    </span>
+
+                    <input
+                      name="rate"
+                      type="number"
+                      min="0.00000001"
+                      max="100000000000"
+                      step="any"
+                      defaultValue={
+                        r.quote_snapshot?.manual_rate
+                          ?? r.quoted_rate
+                      }
+                      required
+                      className={field}
+                    />
+
+                  </label>
+
+                  <label className="block space-y-2">
+
+                    <span className="text-sm font-bold">
+                      Gasto bancario estimado
+                      ({r.destination_currency_code})
+                    </span>
+
+                    <input
+                      name="bank_fee"
+                      type="number"
+                      min="0"
+                      max="10000000000"
+                      step="any"
+                      defaultValue={estimatedFee}
+                      required
+                      className={field}
+                    />
+
+                  </label>
+
+                </div>
+
+                <label className="block space-y-2">
+
+                  <span className="text-sm font-bold">
+                    Datos del beneficiario
+                  </span>
+
+                  <textarea
+                    name="beneficiary_details"
+                    defaultValue={r.beneficiary_details ?? ''}
+                    required
+                    minLength={5}
+                    maxLength={3000}
+                    rows={5}
+                    className={field}
+                  />
+
+                </label>
+
+                <label className="block space-y-2">
+
+                  <span className="text-sm font-bold">
+                    Motivo de la correccion
+                  </span>
+
+                  <input
+                    name="reason"
+                    placeholder="Ejemplo: tasa registrada incorrectamente"
+                    minLength={3}
+                    maxLength={1000}
+                    required
+                    className={field}
+                  />
+
+                </label>
+
+                <div className="rounded-xl border border-green-700/50 p-3 text-sm text-green-400">
+
+                  El dinero recibido permanecera intacto.
+                  Se recalculara el envio y la rentabilidad
+                  conservando las referencias originales.
+
+                </div>
+
+                <p className="text-xs text-zinc-400">
+                  Si modificas la tasa, revisa tambien
+                  el gasto bancario estimado.
+                  La correccion no recalcula ese gasto
+                  automaticamente.
+                </p>
+
+                <SubmitButton
+                  label="GUARDAR CORRECCION"
+                  pendingLabel="Recalculando..."
+                  className="w-full rounded-xl bg-[#D4AF37] p-4 font-bold text-black"
+                />
+
+              </form>
+
+            </details>
+
+          )}
+
+          {Number(r.correction_revision ?? 0) > 0 && (
+
+            <section className={panel}>
+
+              <p className="font-bold text-[#D4AF37]">
+                REMESA CORREGIDA
+              </p>
+
+              <p className="text-sm text-zinc-400">
+                Revisiones: {r.correction_revision}
+              </p>
+
+              <div className="grid grid-cols-2 gap-3">
+
+                <div className="rounded-xl bg-[#242424] p-3">
+
+                  <p className="text-xs text-zinc-400">
+                    Tasa actual
+                  </p>
+
+                  <p className="mt-1 font-bold">
+                    {r.quote_snapshot?.manual_rate
+                      ?? r.quoted_rate}
+                  </p>
+
+                </div>
+
+                <div className="rounded-xl bg-[#242424] p-3">
+
+                  <p className="text-xs text-zinc-400">
+                    Ganancia estimada
+                  </p>
+
+                  <p className="mt-1 font-bold text-green-400">
+                    {money(r.quote_snapshot?.net_profit)}
+                    {' '}{r.currency_code}
+                  </p>
+
+                  <p className="text-xs text-zinc-400">
+                    {Number(
+                      r.quote_snapshot?.net_profit_pct
+                        ?? 0
+                    ).toFixed(2)}%
+                  </p>
+
+                </div>
+
+              </div>
+
+              {r.quote_snapshot?.target_met === false && (
+
+                <p className="text-sm text-amber-400">
+                  Rentabilidad inferior al objetivo comercial.
+                </p>
+
+              )}
+
+            </section>
+
+          )}
+
           {canComplete && (
 
             <section className="space-y-4 rounded-2xl border border-[#D4AF37]/50 bg-[#181818] p-5">
@@ -570,7 +929,7 @@ export default async function ManagePage({
 
               <form
                 action={completeRemittance.bind(
-                  null, id, r.send_account_id
+                             null, id, r.send_account_id, r.updated_at
                 )}
                 className="space-y-4"
               >
