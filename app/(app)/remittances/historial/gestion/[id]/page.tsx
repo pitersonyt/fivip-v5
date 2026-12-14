@@ -2645,6 +2645,20 @@ export default async function ManagePage({
                 </p>
               )}
 
+              {r.registration_version === 2 &&
+                r.completed_at && (
+
+                <a
+                  href={`${PATH}/comprobante/${id}`}
+                  className="block rounded-xl bg-[#D4AF37] p-4 text-center font-bold text-black"
+                >
+
+                  GENERAR COMPROBANTE DE ENVIO
+
+                </a>
+
+              )}
+
               <a
                 href="/bank-accounts/saldos"
                 className="block rounded-xl border border-[#D4AF37]/50 p-3 text-center font-bold text-[#D4AF37]"
