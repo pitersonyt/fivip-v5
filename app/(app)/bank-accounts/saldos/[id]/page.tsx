@@ -27,6 +27,7 @@ const movementLabels: Record<string, string> = {
   remittance_deposit: 'Ingreso de remesa',
   remittance_payout: 'Envio de remesa',
   bank_fee: 'Gasto bancario',
+  remittance_correction: 'Correccion de remesa',
 }
 
 function money(value: number | string | null) {
