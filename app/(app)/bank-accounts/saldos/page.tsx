@@ -147,14 +147,27 @@ export default async function BankBalancesPage({
           </p>
         </div>
 
+     
         <div className="rounded-xl border border-zinc-800 bg-[#181818] p-4">
+
           <p className="text-xs text-zinc-400">
-            Saldos configurados
+            Bancos por conciliar
           </p>
-          <p className="mt-2 text-2xl font-bold text-green-400">
-            {accounts.filter(a => a.initialized).length}
+
+          <p className={`mt-2 text-2xl font-bold ${
+            accounts.some(a =>
+              a.initialized && Number(a.balance) < 0
+            )
+              ? 'text-red-400'
+              : 'text-green-400'
+          }`}>
+            {accounts.filter(a =>
+              a.initialized && Number(a.balance) < 0
+            ).length}
           </p>
+
         </div>
+
 
       </div>
 
@@ -230,8 +243,11 @@ export default async function BankBalancesPage({
                 SALDO CONTABLE
               </p>
 
-              <p className="mt-2 break-words text-3xl font-bold text-green-400">
-
+                       <p className={`mt-2 break-words text-3xl font-bold ${
+                a.initialized && Number(a.balance) < 0
+                  ? 'text-red-400'
+                  : 'text-green-400'
+              }`}>
                 {a.initialized
                   ? Number(a.balance).toLocaleString(
                       'es-PE',
@@ -281,6 +297,55 @@ export default async function BankBalancesPage({
 
             </div>
 
+
+            {a.initialized && Number(a.balance) < 0 && (
+
+              <div className="rounded-xl border border-amber-700 p-3 text-sm text-amber-400">
+
+                <p className="font-bold">
+                  ⚠ Pendiente de conciliacion
+                </p>
+
+                <p className="mt-1 text-xs">
+                  El saldo contable es negativo.
+                  Revisa esta cuenta bancaria.
+                </p>
+
+              </div>
+
+            )}
+
+            <div className="grid grid-cols-3 gap-2">
+
+              <a
+                href={`${PATH}/${a.id}?op=add`}
+                className="rounded-xl border border-green-700 p-3 text-center text-xs font-bold text-green-400"
+              >
+                + Agregar
+              </a>
+
+              <a
+                href={`${PATH}/${a.id}?op=remove`}
+                className="rounded-xl border border-red-700 p-3 text-center text-xs font-bold text-red-400"
+              >
+                - Retirar
+              </a>
+
+              <a
+                href={`${PATH}/${a.id}?op=adjust`}
+                className="rounded-xl border border-[#D4AF37]/50 p-3 text-center text-xs font-bold text-[#D4AF37]"
+              >
+                Conciliar
+              </a>
+
+            </div>
+
+            <a
+              href={`${PATH}/${a.id}#movimientos`}
+              className="block rounded-xl border border-zinc-700 p-3 text-center text-sm font-bold text-[#D4AF37]"
+            >
+              VER MOVIMIENTOS BANCARIOS
+            </a>
 
             {Number(a.pending_remittances) > 0 && (
 
