@@ -3,6 +3,7 @@ import { redirect, notFound } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { SubmitButton } from '@/components/ui/submit-button'
+import RemittanceAgentEditor from '@/components/remittance-agent-editor'
 
 const COMPANY_ID =
   '4b3e0add-49d9-4657-9952-2ba6c3ee3c7a'
@@ -30,6 +31,7 @@ const labels: Record<string, string> = {
   complete: 'Remesa completada',
    correct_terms: 'Correccion comercial',
   correct_deposit: 'Correccion de monto o banco receptor',
+  correct_agent: 'Correccion de agente y modalidad',
 }
 
 async function requireAdmin() {
@@ -582,7 +584,167 @@ async function correctDeposit(
 }
 
 
+
+async function correctAgent(
+
+  id: string,
+
+  expectedUpdatedAt: string,
+
+  form: FormData
+
+) {
+
+  'use server'
+
+  const supabase = await requireAdmin()
+
+  const target = `${PATH}/gestion/${id}`
+
+  const read = (name: string) =>
+    String(form.get(name) ?? '').trim()
+
+  const agentId = read('agent_id')
+
+  const mode = read('payment_mode')
+
+  const gross = read('gross_amount')
+
+  const reason = read('reason')
+
+
+  function fail(result: string): never {
+
+    redirect(
+
+      `${target}?editar=1&resultado=${result}#editar`
+
+    )
+
+  }
+
+
+  if (
+
+    !['full', 'net'].includes(mode) ||
+
+    (!agentId && mode !== 'full') ||
+
+    (
+
+      agentId !== '' &&
+
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+        .test(agentId)
+
+    ) ||
+
+    !/^\d{1,11}(\.\d{1,2})?$/.test(gross) ||
+
+    Number(gross) <= 0 ||
+
+    Number(gross) > 10000000000 ||
+
+    reason.length < 3 ||
+
+    reason.length > 1000
+
+  ) {
+
+    fail('agente_invalido')
+
+  }
+
+
+  const { data, error } = await supabase.rpc(
+
+    'fivip_correct_remittance_agent',
+
+    {
+
+      p_remittance_id: id,
+
+      p_expected_updated_at: expectedUpdatedAt,
+
+      p_agent_id: agentId || null,
+
+      p_payment_mode: mode,
+
+      p_gross_amount: gross,
+
+      p_reason: reason,
+
+    }
+
+  )
+
+
+  if (error || data?.success !== true) {
+
+    if (error?.message.includes(
+
+      'Actualiza la pantalla'
+
+    )) {
+
+      fail('desactualizada')
+
+    }
+
+
+    if (error?.message.includes(
+
+      'Agente no disponible'
+
+    )) {
+
+      fail('agente_no_disponible')
+
+    }
+
+
+    if (error?.message.includes(
+
+      'deben coincidir con el ingreso'
+
+    )) {
+
+      fail('agente_deposito')
+
+    }
+
+
+    if (error?.message.includes(
+
+      'genera una perdida'
+
+    )) {
+
+      fail('perdida')
+
+    }
+
+
+    fail('agente_invalido')
+
+  }
+
+
+  revalidatePath(PATH)
+
+  revalidatePath(target)
+
+  revalidatePath('/agents')
+
+
+  redirect(`${target}?resultado=agente_corregido`)
+
+}
+
+
 export default async function ManagePage({
+
 
 
   params,
@@ -703,7 +865,141 @@ export default async function ManagePage({
       .includes(r.status) &&
     Number(r.requested_balance_amount) === 0
 
+
+  const canCorrectAgent =
+
+    canCorrectDeposit &&
+
+    r?.rate_type === 'standard'
+
+
+  let correctionAgents: {
+
+    id: string
+
+    name: string
+
+    pct: number
+
+  }[] = []
+
+
+  if (canCorrectAgent && r) {
+
+    const [
+
+      agentResult,
+
+      ruleResult,
+
+      publicationResult
+
+    ] = await Promise.all([
+
+      supabase
+
+        .from('fivip_agents')
+
+        .select('id,display_name')
+
+        .eq('company_id', COMPANY_ID)
+
+        .eq('status', 'active')
+
+        .order('display_name'),
+
+      supabase
+
+        .from('fivip_agent_commission_rules')
+
+        .select('agent_id,commission_pct')
+
+        .eq('company_id', COMPANY_ID)
+
+        .eq('channel_id', r.origin_channel_id),
+
+      supabase
+
+        .from('fivip_fx_publications')
+
+        .select('agent_commission_pct')
+
+        .eq('company_id', COMPANY_ID)
+
+        .eq('id', r.publication_id)
+
+        .single(),
+
+    ])
+
+
+    if (
+
+      agentResult.error ||
+
+      ruleResult.error ||
+
+      publicationResult.error ||
+
+      publicationResult.data?.agent_commission_pct == null
+
+    ) {
+
+      throw new Error(
+
+        'No se pudieron cargar las comisiones de agentes'
+
+      )
+
+    }
+
+
+    const rules = new Map<string, number>(
+
+      (ruleResult.data ?? []).map(rule => [
+
+        rule.agent_id,
+
+        Number(rule.commission_pct),
+
+      ])
+
+    )
+
+
+    correctionAgents =
+
+      (agentResult.data ?? []).map(a => ({
+
+        id: a.id,
+
+        name: a.display_name,
+
+        pct: a.id === r.agent_id
+
+          ? Number(r.agent_commission_pct)
+
+          : rules.get(a.id)
+
+            ?? Number(
+              publicationResult.data.agent_commission_pct
+            ),
+
+      })).filter(a =>
+
+        Number.isFinite(a.pct)
+
+        && a.pct >= 0
+
+        && a.pct < 93
+
+      )
+
+  }
+
+
   const estimatedFee =
+
     Number(r?.quote_snapshot?.bank_fee_destination ?? 0)
 
   const sendBalanceResult =
@@ -724,7 +1020,16 @@ export default async function ManagePage({
 
 
 
+ 
   const messages: Record<string, string> = {
+
+    agente_corregido: 'Agente y comision actualizados. El ingreso bancario permanece intacto.',
+
+    agente_invalido: 'Revisa el agente, la modalidad de pago y el monto bruto.',
+
+    agente_no_disponible: 'El agente seleccionado no esta disponible.',
+
+    agente_deposito: 'El monto bruto y la comision no coinciden con el dinero recibido.',
 
     ingreso_corregido: 'Ingreso corregido correctamente. Los saldos bancarios y el envio fueron actualizados.',
 
@@ -794,7 +1099,8 @@ export default async function ManagePage({
 
             resultado === 'guardado' ||
             resultado === 'corregida' ||
-            resultado === 'ingreso_corregido' ||
+                       resultado === 'ingreso_corregido' ||
+            resultado === 'agente_corregido' ||
             resultado === 'completada'
 
               ? 'border-green-700 text-green-400'
@@ -1261,6 +1567,86 @@ export default async function ManagePage({
                 </form>
 
               </details>
+
+              {canCorrectAgent && (
+
+                <details className="space-y-4 rounded-xl border border-[#D4AF37]/30 bg-[#101010] p-4">
+
+                  <summary className="cursor-pointer font-bold text-[#D4AF37]">
+
+                    CORREGIR AGENTE O MODALIDAD DE PAGO
+
+                  </summary>
+
+                  <RemittanceAgentEditor
+
+                    key={`${r.id}:${r.updated_at}`}
+
+                    agents={correctionAgents}
+
+                    currentAgentId={r.agent_id ?? ''}
+
+                    currentPaymentMode={r.payment_mode}
+
+                    currentGross={Number(r.gross_amount)}
+
+                    currentPayout={Number(r.destination_amount)}
+
+                    received={Number(r.verified_deposit_amount)}
+
+                    rate={Number(
+
+                      r.quote_snapshot?.manual_rate
+
+                      ?? (
+
+                        r.quote_snapshot?.uses_published_rate
+
+                          ? r.quote_snapshot?.published_rate
+
+                          : null
+
+                      )
+
+                      ?? r.quoted_rate
+
+                    )}
+
+                    baseRate={
+
+                      Number(
+                        r.quote_snapshot?.destination_reference_usdt
+                      )
+
+                      /
+
+                      Number(
+                        r.quote_snapshot?.origin_reference_usdt
+                      )
+
+                    }
+
+                    bankFee={estimatedFee}
+
+                    originCurrency={r.currency_code}
+
+                    destinationCurrency={r.destination_currency_code}
+
+                    action={correctAgent.bind(
+
+                      null,
+
+                      id,
+
+                      r.updated_at
+
+                    )}
+
+                  />
+
+                </details>
+
+              )}
 
             </details>
 
