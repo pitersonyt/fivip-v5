@@ -132,7 +132,7 @@ async function registerRemittance(
   }
 
   const { data, error } = await supabase.rpc(
-    'fivip_create_remittance_v4',
+     'fivip_register_paid_remittance',
     {
       p_request_id: input.requestId,
       p_quote_token: input.quoteToken,
@@ -153,7 +153,9 @@ async function registerRemittance(
       p_manual_rate: input.manualRate?.trim()
         ? Number(input.manualRate)
         : null,
-      p_allow_below_target: input.allowBelowTarget === true,
+        p_allow_below_target: input.allowBelowTarget === true,
+      p_payment_reference: input.paymentReference,
+      p_paid_amount: input.paidAmount,
     }
   )
 
