@@ -33,6 +33,7 @@ const labels: Record<string, string> = {
   correct_deposit: 'Correccion de monto o banco receptor',
   correct_agent: 'Correccion de agente y modalidad',
   void_registration: 'Anulacion de registro incorrecto',
+  refund_payment: 'Devolucion bancaria al cliente',
 }
 
 async function requireAdmin() {
@@ -870,6 +871,161 @@ async function voidRemittance(
 }
 
 
+
+async function refundRemittance(
+
+  id: string,
+
+  expectedUpdatedAt: string,
+
+  amount: string,
+
+  form: FormData
+
+) {
+
+  'use server'
+
+  const supabase = await requireAdmin()
+
+  const target = `${PATH}/gestion/${id}`
+
+  const reason = String(
+    form.get('reason') ?? ''
+  ).trim()
+
+  const reference = String(
+    form.get('refund_reference') ?? ''
+  ).trim()
+
+  const confirmed =
+    form.get('confirm_refund') === 'yes'
+
+
+  function fail(result: string): never {
+
+    redirect(
+      `${target}?resultado=${result}#devolver`
+    )
+
+  }
+
+
+  if (!confirmed) {
+
+    fail('devolucion_confirmar')
+
+  }
+
+
+  if (
+
+    reason.length < 5 ||
+
+    reason.length > 1000 ||
+
+    reference.length > 150 ||
+
+    (reference.length > 0 && reference.length < 3) ||
+
+    !/^\d{1,15}(\.\d{1,8})?$/.test(amount) ||
+
+    Number(amount) <= 0 ||
+
+    Number(amount) > 100000000000000
+
+  ) {
+
+    fail('devolucion_invalida')
+
+  }
+
+
+  const { data, error } = await supabase.rpc(
+
+    'fivip_refund_remittance',
+
+    {
+
+      p_remittance_id: id,
+
+      p_expected_updated_at: expectedUpdatedAt,
+
+      p_refunded_amount: amount,
+
+      p_refund_reference: reference || null,
+
+      p_reason: reason,
+
+      p_confirm_refund: confirmed,
+
+    }
+
+  )
+
+
+  if (error || data?.success !== true) {
+
+    if (
+
+      error?.code === '23505' ||
+
+      error?.message.includes('ya fue devuelta')
+
+    ) {
+
+      fail('devolucion_duplicada')
+
+    }
+
+
+    if (error?.message.includes(
+      'Actualiza la pantalla'
+    )) {
+
+      fail('desactualizada')
+
+    }
+
+
+    fail('devolucion_invalida')
+
+  }
+
+
+  revalidatePath(PATH)
+
+  revalidatePath(target)
+
+  revalidatePath('/remittances')
+
+  revalidatePath('/bank-accounts/saldos')
+
+
+  if (data.account_id) {
+
+    revalidatePath(
+      `/bank-accounts/saldos/${data.account_id}`
+    )
+
+  }
+
+
+  redirect(
+
+    `${target}?resultado=${
+      data.requires_reconciliation
+
+        ? 'devolucion_conciliar'
+
+        : 'devuelta'
+    }`
+
+  )
+
+}
+
+
 export default async function ManagePage({
 
 
@@ -1150,7 +1306,19 @@ export default async function ManagePage({
 
  
  
+
   const messages: Record<string, string> = {
+
+    devuelta: 'Devolucion contabilizada correctamente. La remesa fue cancelada.',
+
+    devolucion_conciliar: 'Devolucion registrada. La cuenta bancaria quedo en negativo y requiere conciliacion.',
+
+    devolucion_invalida: 'Revisa los datos y el estado de la remesa.',
+
+    devolucion_confirmar: 'Debes confirmar que realizaste la devolucion bancaria.',
+
+    devolucion_duplicada: 'Esta devolucion o referencia ya fue registrada.',
+
 
     anulada: 'Remesa anulada correctamente. El ingreso incorrecto fue revertido.',
 
@@ -1235,6 +1403,7 @@ export default async function ManagePage({
 
       
       
+     
         <div role="status"
           className={`rounded-xl border p-4 ${
 
@@ -1245,6 +1414,7 @@ export default async function ManagePage({
               'agente_corregido',
               'completada',
               'anulada',
+              'devuelta',
             ].includes(resultado)
 
               ? 'border-green-700 text-green-400'
@@ -1253,6 +1423,7 @@ export default async function ManagePage({
                   'conciliar',
                   'correccion_conciliar',
                   'anulacion_conciliar',
+                  'devolucion_conciliar',
                 ].includes(resultado)
 
                 ? 'border-amber-700 text-amber-400'
@@ -1287,9 +1458,11 @@ export default async function ManagePage({
 
             <h2 className="text-xl font-bold">
 
-                         {r.voided_at
-                ? 'Anulada'
-                : labels[r.status] ?? r.status}
+                         {r.refunded_at
+                ? 'Devuelta'
+                : r.voided_at
+                  ? 'Anulada'
+                  : labels[r.status] ?? r.status}
             </h2>
 
             <div className="grid grid-cols-2 gap-3">
@@ -1297,9 +1470,11 @@ export default async function ManagePage({
               <div className="rounded-xl bg-[#242424] p-4">
 
                 <p className="text-xs text-zinc-400">
-                              {r.voided_at
-                    ? 'Ingreso original revertido'
-                    : 'Deposito requerido'}
+                                 {r.refunded_at
+                    ? 'Ingreso original devuelto'
+                    : r.voided_at
+                      ? 'Ingreso original revertido'
+                      : 'Deposito requerido'}
                 </p>
 
                 <p className="mt-2 break-words text-xl font-bold text-[#D4AF37]">
@@ -1311,8 +1486,8 @@ export default async function ManagePage({
               <div className="rounded-xl bg-[#242424] p-4">
 
                 <p className="text-xs text-zinc-400">
-                                {r.voided_at
-                    ? 'Envio original anulado'
+                           {r.refunded_at || r.voided_at
+                    ? 'Envio cancelado'
                     : 'Beneficiario recibe'}
                 </p>
 
@@ -2169,6 +2344,200 @@ export default async function ManagePage({
                 />
 
               </form>
+
+            </section>
+
+          )}
+
+          {canCorrectDeposit &&
+            !r.voided_at &&
+            !r.refunded_at && (
+
+            <details
+              id="devolver"
+              className="space-y-4 rounded-2xl border border-amber-800 bg-[#181818] p-5"
+            >
+
+              <summary className="cursor-pointer font-bold text-amber-400">
+
+                CANCELAR Y DEVOLVER DINERO
+
+              </summary>
+
+              <div className="rounded-xl bg-[#242424] p-4">
+
+                <p className="text-xs text-zinc-400">
+                  Importe completo a devolver
+                </p>
+
+                <p className="mt-2 text-3xl font-bold text-amber-400">
+
+                  {money(r.verified_deposit_amount)}
+                  {' '}{r.currency_code}
+
+                </p>
+
+                <p className="mt-2 text-xs text-zinc-400">
+
+                  Cuenta: {
+                    r.receive_account_snapshot?.account_label
+                  }
+
+                </p>
+
+              </div>
+
+              <form
+                action={refundRemittance.bind(
+                  null,
+                  id,
+                  r.updated_at,
+                  String(r.verified_deposit_amount)
+                )}
+                className="space-y-4"
+              >
+
+                <label className="block space-y-2">
+
+                  <span className="text-sm font-bold">
+                    Referencia de devolucion (opcional)
+                  </span>
+
+                  <input
+                    name="refund_reference"
+                    minLength={3}
+                    maxLength={150}
+                    placeholder="Referencia bancaria"
+                    className={field}
+                  />
+
+                </label>
+
+                <label className="block space-y-2">
+
+                  <span className="text-sm font-bold">
+                    Motivo de la devolucion
+                  </span>
+
+                  <textarea
+                    name="reason"
+                    minLength={5}
+                    maxLength={1000}
+                    required
+                    rows={2}
+                    placeholder="Ejemplo: el cliente cancelo el envio"
+                    className={field}
+                  />
+
+                </label>
+
+                <label className="flex items-start gap-3 rounded-xl border border-amber-800 p-4 text-sm">
+
+                  <input
+                    type="checkbox"
+                    name="confirm_refund"
+                    value="yes"
+                    required
+                    className="mt-1 h-5 w-5 accent-amber-500"
+                  />
+
+                  <span>
+
+                    Confirmo que devolvi todo el dinero
+                    recibido desde la cuenta receptora
+                    y que no realice el envio al beneficiario.
+
+                  </span>
+
+                </label>
+
+                <p className="text-xs text-amber-400">
+
+                  El sistema contabilizara la devolucion.
+                  No realiza transferencias bancarias.
+                  La operacion quedara cancelada, sin
+                  ganancias ni comisiones por liquidar.
+
+                </p>
+
+                <SubmitButton
+
+                  label="REGISTRAR DEVOLUCION"
+
+                  pendingLabel="Contabilizando devolucion..."
+
+                  className="w-full rounded-xl bg-amber-600 p-4 font-bold text-black"
+
+                />
+
+              </form>
+
+            </details>
+
+          )}
+
+          {r.refunded_at && (
+
+            <section className="space-y-3 rounded-2xl border border-amber-800 bg-[#181818] p-5">
+
+              <h2 className="text-xl font-bold text-amber-400">
+
+                REMESA DEVUELTA
+
+              </h2>
+
+              <p className="text-sm">
+                Importe devuelto:
+              </p>
+
+              <p className="text-3xl font-bold text-amber-400">
+
+                {money(r.refunded_amount)}
+                {' '}{r.currency_code}
+
+              </p>
+
+              <p className="text-sm">
+                Referencia: {
+                  r.refund_reference ?? 'Sin referencia'
+                }
+              </p>
+
+              <p className="text-sm">
+
+                Motivo: {
+                  events.find(
+                    e => e.action === 'refund_payment'
+                  )?.reason ?? 'Consultar auditoria'
+                }
+
+              </p>
+
+              <p className="text-xs text-zinc-400">
+
+                Fecha: {
+                  new Date(r.refunded_at).toLocaleString(
+                    'es-PE',
+                    { timeZone: 'America/Lima' }
+                  )
+                }
+
+              </p>
+
+              <p className="text-sm text-green-400">
+
+                Ingreso neto de esta remesa: 0 {r.currency_code}
+
+              </p>
+
+              <a
+                href={PATH}
+                className="block rounded-xl border border-[#D4AF37]/50 p-3 text-center font-bold text-[#D4AF37]"
+              >
+
+                VOLVER AL HISTORIAL
+
+              </a>
 
             </section>
 
