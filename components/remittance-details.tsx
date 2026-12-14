@@ -82,25 +82,20 @@ export default function RemittanceDetails({
     a.channel_id === destination && a.send_enabled
   )
 
-  const [accountId, setAccountId] = useState('')
-  const [sendAccountId, setSendAccountId] = useState('')
+    const [accountId, setAccountId] = useState(
+    receiving.length === 1 ? receiving[0].id : ''
+  )
+
+  const [sendAccountId, setSendAccountId] = useState(
+    sending.length === 1 ? sending[0].id : ''
+  )
   const [method, setMethod] = useState('')
   const [beneficiary, setBeneficiary] = useState('')
   const [copied, setCopied] = useState('')
   
   const [customerId, setCustomerId] = useState('')
   const [paymentReference, setPaymentReference] = useState('')
-  const [paymentConfirmation, setPaymentConfirmation] = useState('')
 
-  const paymentKey = JSON.stringify([
-    accountId,
-    expectedDeposit,
-    originCurrency,
-    paymentReference.trim(),
-    agentId,
-    customer,
-    customerId,
-  ])
 
   const account = receiving.find(
     a => a.id === accountId
@@ -196,50 +191,7 @@ export default function RemittanceDetails({
 
       )}
 
-      {account && (
-
-        <div className="space-y-3 rounded-xl bg-[#242424] p-4">
-
-          <p className="font-bold text-[#D4AF37]">
-            {account.method_name}
-          </p>
-
-          <div className="whitespace-pre-wrap break-words text-sm">
-
-            {account.account_holder}
-
-            {'\n'}
-
-            {account.account_details}
-
-            {account.instructions
-              ? `\n${account.instructions}`
-              : ''}
-
-          </div>
-
-          <button
-            type="button"
-            onClick={() => copyText(
-              [
-                account.method_name,
-                account.account_holder,
-                account.account_details,
-                account.instructions,
-              ].filter(Boolean).join('\n')
-            )}
-            className="flex items-center gap-2 rounded-lg border border-zinc-700 px-3 py-2 text-sm"
-          >
-
-            <Copy className="h-4 w-4" />
-            Copiar datos de pago
-
-          </button>
-
-        </div>
-
-      )}
-
+    
       <h3 className="font-bold text-[#D4AF37]">
         2. Enviamos al beneficiario
       </h3>
@@ -354,7 +306,8 @@ export default function RemittanceDetails({
 
     
    
-      <div className="space-y-3 rounded-xl border border-green-700/50 bg-[#242424] p-4">
+     
+      <div className="space-y-3 rounded-xl bg-[#242424] p-4">
 
         <p className="font-bold text-green-400">
           PAGO RECIBIDO
@@ -366,32 +319,12 @@ export default function RemittanceDetails({
 
         <input
           value={paymentReference}
-          onChange={e => {
-            setPaymentReference(e.target.value)
-            setPaymentConfirmation('')
-          }}
-          placeholder="Referencia bancaria del pago"
+          onChange={e => setPaymentReference(e.target.value)}
+          placeholder="Referencia bancaria (opcional)"
           maxLength={150}
           className={field}
           disabled={saving || registered}
         />
-
-        <label className="flex items-start gap-3 text-sm">
-
-          <input
-            type="checkbox"
-            checked={paymentConfirmation === paymentKey}
-            onChange={e => setPaymentConfirmation(
-              e.target.checked ? paymentKey : ''
-            )}
-            disabled={saving || registered}
-            className="mt-1 accent-green-500"
-          />
-
-          Confirmo que recibi este importe
-          en la cuenta seleccionada.
-
-        </label>
 
       </div>
 
@@ -407,8 +340,8 @@ export default function RemittanceDetails({
           beneficiary.trim().length < 5 ||
           (customer === 'agent' && !agentId) ||
           (customer === 'premium' && !customerId) ||
-          paymentReference.trim().length < 3 ||
-          paymentConfirmation !== paymentKey ||
+                 (paymentReference.trim() !== '' &&
+            paymentReference.trim().length < 3) ||
           expectedDeposit == null ||
           expectedDeposit <= 0
         }
