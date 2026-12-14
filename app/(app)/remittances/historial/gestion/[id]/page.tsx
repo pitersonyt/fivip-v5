@@ -466,8 +466,7 @@ export default async function ManagePage({
 
                   <input
                     name="payment_reference"
-                    placeholder="Referencia bancaria"
-                    required
+                                      placeholder="Referencia bancaria (opcional)"
                     minLength={3}
                     maxLength={150}
                     className={field}
