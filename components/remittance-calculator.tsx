@@ -159,12 +159,10 @@ export default function RemittanceCalculator({
   const [bankFee, setBankFee] = useState(false)
   const [extraFee, setExtraFee] = useState('0')
 
-  const [manualRate, setManualRate] = useState('')
-  const [approvalKey, setApprovalKey] = useState('')
+   const [manualRate, setManualRate] = useState('')
 
   function resetManualRate() {
     setManualRate('')
-    setApprovalKey('')
   }
 
   const [saving, setSaving] = useState(false)
@@ -198,13 +196,9 @@ export default function RemittanceCalculator({
     agentId: customer === 'agent' ? agentId : '',
   }
 
-  const approvalScope = JSON.stringify(baseInput)
-
   const input: QuoteInput = {
     ...baseInput,
-    allowBelowTarget:
-      manualRate !== '' &&
-      approvalKey === approvalScope,
+    allowBelowTarget: manualRate.trim() !== '',
   }
 
   const key = JSON.stringify(input)
@@ -280,16 +274,7 @@ export default function RemittanceCalculator({
       !q.quote_token
     ) return
 
-    if (
-      d?.currency_code === 'VES' &&
-      details.destinationMethod === 'Pago movil' &&
-      !input.bankFee
-    ) {
-      setRegistration({
-        error: 'Activa el gasto bancario para Pago movil y revisa la cotizacion.',
-      })
-      return
-    }
+
 
     busy.current = true
     setSaving(true)
@@ -472,7 +457,6 @@ export default function RemittanceCalculator({
                 value={manualRate}
                 onChange={e => {
                   setManualRate(e.target.value)
-                  setApprovalKey('')
                 }}
                 placeholder={String(
                   q?.published_rate ??
@@ -507,26 +491,10 @@ export default function RemittanceCalculator({
             </p>
           )}
 
-          {manualRate && q?.profitable && !q.target_met && (
-
-            <label className="flex items-start gap-3 rounded-xl border border-amber-700 p-3 text-sm text-amber-400">
-
-              <input
-                type="checkbox"
-                checked={input.allowBelowTarget}
-                onChange={e => setApprovalKey(
-                  e.target.checked
-                    ? approvalScope
-                    : ''
-                )}
-                className="mt-1 accent-[#D4AF37]"
-              />
-
-              Autorizo esta tasa negociada aunque
-              la rentabilidad sea inferior al objetivo.
-
-            </label>
-
+                  {manualRate && q?.profitable && !q.target_met && (
+            <p className="text-xs text-amber-400">
+              Rentabilidad inferior al objetivo.
+            </p>
           )}
 
         </div>
@@ -573,7 +541,6 @@ export default function RemittanceCalculator({
               value={agentId}
               onChange={e => {
                 setAgentId(e.target.value)
-                setApprovalKey('')
               }}
               disabled={saving || Boolean(registration?.id)}
               className={field}
@@ -634,22 +601,39 @@ export default function RemittanceCalculator({
 
         )}
 
+     
         {d?.currency_code === 'VES' && (
 
-          <label className="flex items-center gap-3 rounded-xl bg-[#242424] p-4">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={bankFee}
+            disabled={saving || Boolean(registration?.id)}
+            onClick={() => setBankFee(v => !v)}
+            className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#242424] p-4 text-left"
+          >
 
-            <input
-              type="checkbox"
-              checked={bankFee}
-              onChange={e => setBankFee(e.target.checked)}
-              className="accent-[#D4AF37]"
-            />
+            <div>
+              <p className="font-bold">
+                Comision bancaria 0.30%
+              </p>
 
-            <span className="text-sm">
-              Aplicar gasto bancario porcentual
+              <p className="mt-1 text-xs text-zinc-400">
+                {bankFee ? 'Activada' : 'Desactivada'}
+              </p>
+            </div>
+
+            <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+              bankFee ? 'bg-[#D4AF37]' : 'bg-zinc-600'
+            }`}>
+
+              <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-transform ${
+                bankFee ? 'translate-x-6' : 'translate-x-1'
+              }`} />
+
             </span>
 
-          </label>
+          </button>
 
         )}
 
