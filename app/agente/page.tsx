@@ -1,3 +1,4 @@
+import NotificationBell from '@/components/notification-bell'
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
@@ -65,6 +66,7 @@ export default async function AgentPage() {
         <header className="flex items-center justify-between">
 
           <BrandLogo />
+          <NotificationBell agent/>
 
           <form action={signOut}>
             <button
