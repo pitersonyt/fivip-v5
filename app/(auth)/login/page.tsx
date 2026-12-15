@@ -19,6 +19,7 @@ import { isSupabaseConfigured } from '@/lib/supabase/config'
 
 export const metadata: Metadata = {
   title: 'Iniciar sesión',
+  alternates: { canonical: '/login' },
 }
 
 const services = [
