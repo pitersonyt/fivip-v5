@@ -18,7 +18,7 @@ import {
 const modules = [
   { name: 'Nueva remesa', icon: Send },
   { name: 'Tasas Standard', icon: ArrowLeftRight },
-  { name: 'Mi billetera de comisiones', icon: Wallet },
+  { name: 'Mi billetera', icon: Wallet },
   { name: 'Historial de remesas', icon: History },
   { name: 'Imagen de tasas', icon: Image },
   { name: 'Retirar comisiones', icon: Banknote },
@@ -161,9 +161,7 @@ export default async function AgentPage() {
                 </h2>
               </div>
 
-              <p className="mt-4 text-2xl font-bold text-[#D4AF37]">
-                Proximamente
-              </p>
+              <a href="/agente/billetera" className="mt-4 inline-block rounded-lg bg-[#D4AF37] px-4 py-2 font-bold text-black">Ver mi billetera</a>
 
               <p className="mt-2 text-sm text-zinc-400">
                 Aqui podras consultar tus comisiones,
@@ -178,7 +176,9 @@ export default async function AgentPage() {
 {modules.map((module) => {
 
   const href =
-    module.name === 'Nueva remesa'
+    module.name === 'Mi billetera'
+      ? '/agente/billetera'
+      : module.name === 'Nueva remesa'
       ? '/agente/remesas'
       : module.name === 'Historial de remesas'
         ? '/agente/remesas#historial'
