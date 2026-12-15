@@ -214,6 +214,9 @@ export default async function EmpresaPage() {
                   return <a key={module.name} href="/empresa/billeteras" className="rounded-xl border border-[#D4AF37]/50 bg-[#202020] p-4 text-center"><Wallet className="mx-auto mb-3 h-8 w-8 text-[#D4AF37]"/><p className="text-sm font-semibold">Agentes y billeteras</p><p className="mt-3 text-xs text-green-400">Disponible</p></a>
                 }
 
+if (module.name === 'Deudas' && company.company_id === '4b3e0add-49d9-4657-9952-2ba6c3ee3c7a' && company.can_operate && ['owner','admin'].includes(company.company_role)) {
+  return <a key={module.name} href="/empresa/deudas" className="rounded-xl border border-[#D4AF37]/50 bg-[#202020] p-4 text-center transition-all hover:bg-[#292929]"><Icon className="mx-auto mb-3 h-8 w-8 text-[#D4AF37]"/><p className="text-sm font-semibold">Deudas generales</p><p className="mt-3 text-xs text-green-400">Disponible</p></a>
+}
 if (module.name === 'Gastos' && company.company_id === '4b3e0add-49d9-4657-9952-2ba6c3ee3c7a' && company.can_operate && ['owner','admin'].includes(company.company_role)) {
   return <a key={module.name} href="/empresa/gastos" className="rounded-xl border border-[#D4AF37]/50 bg-[#202020] p-4 text-center transition-all hover:bg-[#292929]"><Icon className="mx-auto mb-3 h-8 w-8 text-[#D4AF37]"/><p className="text-sm font-semibold">Gastos operativos</p><p className="mt-3 text-xs text-green-400">Disponible</p></a>
 }
