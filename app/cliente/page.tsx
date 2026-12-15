@@ -19,6 +19,7 @@ import { isCustomer } from '@/lib/customer-access'
 import { MobileNav } from '@/components/cliente/mobile-nav'
 import { ClientPointsHistory } from '@/components/cliente/points-history'
 import { CustomerProfileForm } from '@/components/cliente/profile-form'
+import CustomerReceiptAlerts from '@/components/cliente/receipt-alerts'
 const services = [
   { name: 'Remesas', icon: ArrowLeftRight },
   { name: 'Encomiendas', icon: Package },
@@ -174,6 +175,7 @@ const remainingDays = validExpiry
           </p>
 
         </section>
+<CustomerReceiptAlerts userId={user.id}/>
 <ClientPointsHistory />
         <section id="servicios" className="scroll-mt-6">
 
