@@ -80,7 +80,7 @@ export default async function AgentRatesPage() {
 
   return (
 
-    <main className="min-h-dvh bg-[#101010] text-white">
+    <main className="fivip-responsive fivip-installed-screen min-h-dvh bg-[#101010] text-white">
 
       <div className="mx-auto max-w-4xl space-y-6 px-4 py-6">
 

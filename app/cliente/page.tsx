@@ -103,11 +103,11 @@ const remainingDays = validExpiry
   return (
     <div
       id="inicio"
-      className="min-h-dvh bg-[#101010] text-white"
+      className="fivip-responsive fivip-installed-screen min-h-dvh bg-[#101010] text-white"
     >
-      <main className="mx-auto max-w-5xl px-4 pt-6 pb-28 md:px-6 md:pb-8">
+      <main className="fivip-client-content mx-auto max-w-5xl px-3 pt-4 pb-28 sm:px-4 md:px-6 md:pb-8">
 
-        <header className="mb-8 flex items-center justify-between">
+        <header className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-8">
           <BrandLogo />
 
           <a href="#cuenta" aria-label="Mi cuenta">
@@ -163,7 +163,7 @@ const remainingDays = validExpiry
 
           </div>
 
-          <p className="mt-3 text-4xl font-bold text-[#D4AF37]">
+          <p className="mt-3 break-words text-3xl font-bold tabular-nums text-[#D4AF37] sm:text-4xl">
             {points}
           </p>
 
@@ -179,12 +179,12 @@ const remainingDays = validExpiry
             Nuestros servicios
           </h2>
 
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          <div className="fivip-module-grid grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
 
             {services.map(({ name, icon: Icon }) => (
               <div
                 key={name}
-                className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-zinc-800 bg-[#202020] p-4 md:min-h-36"
+                className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-zinc-800 bg-[#202020] p-3 sm:p-4 md:min-h-36"
               >
 
                 <Icon className="h-8 w-8 text-[#D4AF37]" />
@@ -237,7 +237,7 @@ const remainingDays = validExpiry
 
             <button
               type="submit"
-              className="mx-auto flex items-center gap-2 rounded-xl border border-zinc-700 px-5 py-3 text-sm text-zinc-300"
+              className="mx-auto flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-5 py-3 text-sm text-zinc-300"
             >
               <LogOut className="h-4 w-4" />
               Cerrar sesión

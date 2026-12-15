@@ -32,7 +32,7 @@ const services = [
 
 export default function LoginPage() {
   return (
-    <main className="min-h-dvh bg-[#101010] text-white">
+    <main className="fivip-responsive fivip-installed-screen min-h-dvh bg-[#101010] text-white">
 
       <div className="mx-auto grid min-h-dvh max-w-7xl lg:grid-cols-2">
 
@@ -102,15 +102,15 @@ export default function LoginPage() {
 
         </aside>
 
-        <section className="flex flex-col items-center justify-center px-4 py-10 sm:px-8">
+        <section className="flex flex-col items-center justify-center px-3 py-5 sm:px-8 sm:py-10">
 
           <div className="w-full max-w-md">
 
-            <div className="mb-7 flex justify-center lg:hidden">
+            <div className="mb-4 flex justify-center sm:mb-7 lg:hidden">
               <BrandLogo />
             </div>
 
-            <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#181818] p-6 shadow-xl sm:p-9">
+            <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#181818] p-4 shadow-xl sm:p-9">
 
               <div className="mb-7 text-center">
 

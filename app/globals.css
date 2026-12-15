@@ -254,3 +254,13 @@
   .fivip-responsive .fivip-module-grid { grid-template-columns:minmax(0,1fr); }
   .fivip-responsive .fivip-metric-grid { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Installed PWA: account for device cutouts without hiding page overflow. */
+@media screen and (display-mode: standalone) {
+  body { padding-top: env(safe-area-inset-top, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+  .fivip-installed-screen { min-height: calc(100dvh - env(safe-area-inset-top, 0px)); }
+}
+@media screen and (max-width: 767px) {
+  .fivip-client-content { padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
+  .fivip-responsive .fivip-touch-link { display:flex; align-items:center; justify-content:center; min-height:44px; }
+}

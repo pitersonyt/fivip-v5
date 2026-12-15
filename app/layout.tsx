@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
+import { PwaReceiver } from '@/components/pwa-receiver'
 
 const geistSans = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
@@ -62,6 +63,7 @@ export default function RootLayout({
   return (
     <html lang="es" className={`light ${geistSans.variable} ${geistMono.variable}`}>
       <body className="font-sans antialiased">
+        <PwaReceiver />
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

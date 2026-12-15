@@ -4,7 +4,7 @@ import {createClient} from '@/lib/supabase/client'
 
 const key=process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
 function decode(s:string){const base=s.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(base.padEnd(Math.ceil(base.length/4)*4,'=')),c=>c.charCodeAt(0))}
-const workerPath='/fivip-sw.js?v=brand1'
+import { FIVIP_WORKER_PATH as workerPath } from '@/lib/pwa-config'
 async function refreshWorker(){
  const reg=await navigator.serviceWorker.register(workerPath,{scope:'/',updateViaCache:'none'})
  const expected=new URL(workerPath,window.location.origin).href

@@ -59,11 +59,11 @@ export default async function AgentPage() {
   const active = agent.agent_status === 'active'
 
   return (
-    <main className="min-h-dvh bg-[#101010] text-white">
+    <main className="fivip-responsive fivip-installed-screen min-h-dvh bg-[#101010] text-white">
 
-      <div className="mx-auto max-w-5xl space-y-6 px-4 py-6">
+      <div className="mx-auto max-w-5xl space-y-4 px-3 py-4 sm:space-y-6 sm:px-4 sm:py-6">
 
-        <header className="flex items-center justify-between">
+        <header className="flex flex-wrap items-center justify-between gap-3">
 
           <BrandLogo />
           <NotificationBell agent/>
@@ -124,7 +124,7 @@ export default async function AgentPage() {
 
           <>
 
-            <section className="grid grid-cols-2 gap-3">
+            <section className="fivip-metric-grid grid grid-cols-2 gap-3">
 
               <div className="rounded-xl border border-zinc-800 bg-[#181818] p-4">
 
@@ -132,7 +132,7 @@ export default async function AgentPage() {
                   Tu comision
                 </p>
 
-                <p className="mt-2 text-3xl font-bold text-green-400">
+                <p className="mt-2 break-words text-2xl font-bold sm:text-3xl text-green-400">
                   {agent.commission_pct == null
                     ? 'Pendiente'
                     : `${Number(agent.commission_pct)}%`}
@@ -163,7 +163,7 @@ export default async function AgentPage() {
                 </h2>
               </div>
 
-              <a href="/agente/billetera" className="mt-4 inline-block rounded-lg bg-[#D4AF37] px-4 py-2 font-bold text-black">Ver mi billetera</a>
+              <a href="/agente/billetera" className="fivip-touch-link mt-4 inline-block rounded-lg bg-[#D4AF37] px-4 py-2 font-bold text-black">Ver mi billetera</a>
 
               <p className="mt-2 text-sm text-zinc-400">
                 Aqui podras consultar tus comisiones,

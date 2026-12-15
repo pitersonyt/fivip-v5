@@ -20,3 +20,9 @@ self.addEventListener('notificationclick',event=>{
  await self.clients.openWindow(url)
  })())
 })
+
+// Network-only navigation: never store authenticated HTML, balances or operations.
+self.addEventListener('fetch',event=>{
+ if(event.request.method!=='GET'||event.request.mode!=='navigate'||new URL(event.request.url).origin!==self.location.origin)return;
+ event.respondWith(fetch(event.request).catch(()=>new Response('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FIVIP PRO - Sin conexión</title><body style="background:#101010;color:#fff;font:16px system-ui;padding:24px"><h1 style="color:#D4AF37">FIVIP PRO</h1><h2>Sin conexión</h2><p>Comprueba tu conexión a internet y vuelve a abrir la aplicación. No se muestran saldos guardados ni se registran operaciones sin conexión.</p><a style="color:#D4AF37" href="/">Volver a FIVIP</a></body></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})));
+});
