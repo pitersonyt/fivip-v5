@@ -317,15 +317,15 @@ export default function RemittanceCalculator({
 
   return (
 
-    <div className="grid items-start gap-5 lg:grid-cols-2">
+    <div className="grid min-w-0 items-start gap-3 sm:gap-5 lg:grid-cols-2">
 
-      <section className="space-y-3 rounded-2xl border border-zinc-800 bg-[#181818] p-4">
+      <section className="min-w-0 space-y-3 rounded-2xl border border-zinc-800 bg-[#181818] p-3 sm:p-4">
 
         <h2 className="text-xl font-bold text-[#D4AF37]">
           1. Cotizar remesa
         </h2>
 
-        <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
 
           <label className="min-w-0 space-y-2">
             <span className="text-sm">Recibimos</span>
@@ -404,7 +404,7 @@ export default function RemittanceCalculator({
               key={value}
               type="button"
               onClick={() => setAmountMode(value)}
-              className={`rounded-xl border p-3 text-sm font-bold ${
+              className={`min-h-11 rounded-xl border px-2 py-3 text-xs font-bold sm:px-3 sm:text-sm ${
                 amountMode === value
                   ? 'border-[#D4AF37] bg-[#D4AF37] text-black'
                   : 'border-zinc-700'
@@ -662,7 +662,7 @@ export default function RemittanceCalculator({
       </section>
       <section
         aria-live="polite"
-        className="space-y-3 rounded-2xl border border-[#D4AF37]/40 bg-[#181818] p-4 lg:sticky lg:top-4"
+        className="min-w-0 space-y-3 rounded-2xl border border-[#D4AF37]/40 bg-[#181818] p-3 sm:p-4 lg:sticky lg:top-4"
       >
 
         <h2 className="text-xl font-bold text-[#D4AF37]">
@@ -762,7 +762,7 @@ export default function RemittanceCalculator({
 
                 <div
                   key={label}
-                  className="flex justify-between gap-3"
+                  className="flex flex-wrap justify-between gap-2"
                 >
                   <span className="text-zinc-400">{label}</span>
 
@@ -776,7 +776,7 @@ export default function RemittanceCalculator({
             </div>
 
             </details>
-            <div className={customer === 'agent' ? "grid grid-cols-2 gap-3" : "grid gap-3"}>
+            <div className={customer === 'agent' ? "grid grid-cols-1 gap-3 min-[420px]:grid-cols-2" : "grid gap-3"}>
 
               <div className="rounded-xl border border-zinc-700 p-4">
 
@@ -883,7 +883,7 @@ export default function RemittanceCalculator({
         )}
 
       </section>
-      <section className="space-y-3 rounded-2xl border border-zinc-800 bg-[#181818] p-4 lg:col-span-2">
+      <section className="min-w-0 space-y-3 rounded-2xl border border-zinc-800 bg-[#181818] p-3 sm:p-4 lg:col-span-2">
         <h2 className="text-xl font-bold text-[#D4AF37]">3. Registrar remesa</h2>
         <RemittanceDetails
           key={`${origin}:${destination}`}

@@ -664,9 +664,9 @@ export default async function RemittanceHistory({
 
       {/* LISTADO COMPACTO */}
 
-      <div className="overflow-x-auto rounded-xl border border-zinc-800">
+      <div className="fivip-history-scroll overflow-x-auto rounded-xl border border-zinc-800">
 
-        <table className="w-full min-w-[850px] text-left text-sm">
+        <table className="fivip-history-table w-full min-w-[850px] text-left text-sm">
 
           <thead className="bg-[#242424] text-xs text-zinc-400">
 
@@ -729,7 +729,7 @@ export default async function RemittanceHistory({
                   className="border-t border-zinc-800 bg-[#181818] align-top hover:bg-[#202020]"
                 >
 
-                  <td className="p-3">
+                  <td data-label="Fecha / origen" className="p-3">
 
                     <p className="font-bold text-[#D4AF37]">
 
@@ -772,14 +772,14 @@ export default async function RemittanceHistory({
 
                   </td>
 
-                  <td className="p-3 text-xs">
+                  <td data-label="Agente" className="p-3 text-xs">
 
                     {agentName}
 
                   </td>
 
                 
-                  <td className="whitespace-nowrap p-3 font-bold">
+                  <td data-label="Recibido" className="whitespace-nowrap p-3 font-bold">
 
                     {money(
 
@@ -816,7 +816,7 @@ export default async function RemittanceHistory({
 
                   </td>
 
-                  <td className={`whitespace-nowrap p-3 font-bold ${
+                  <td data-label="Enviar" className={`whitespace-nowrap p-3 font-bold ${
                     r.status === 'cancelled'
                       ? 'text-zinc-500'
                       : 'text-green-400'
@@ -836,7 +836,7 @@ export default async function RemittanceHistory({
                   </td>
 
 
-                  <td className="p-3">
+                  <td data-label="Estado" className="p-3">
 
                     <span className={`text-xs font-bold ${
                       statusColor(r.status)
@@ -853,7 +853,7 @@ export default async function RemittanceHistory({
                   </td>
 
 
-                  <td className="space-y-2 p-3">
+                  <td data-label="Acciones" className="space-y-2 p-3">
 
                     <a
                       href={`${PATH}/gestion/${r.id}`}

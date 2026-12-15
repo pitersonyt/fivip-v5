@@ -226,3 +226,31 @@
   background: #D4AF37;
   color: #101010;
 }
+
+/* FIVIP: responsive empresarial, sin alterar comprobantes impresos */
+@media screen {
+  .fivip-responsive { min-width: 0; color-scheme: dark; }
+  .fivip-responsive :where(section, article, form, label, .grid > *, .flex > *) { min-width: 0; }
+  .fivip-responsive :where(input:not([type=checkbox]):not([type=radio]), select, textarea) { min-width: 0; max-width: 100%; }
+  .fivip-responsive :where(h1,h2,h3,p,td) { overflow-wrap: anywhere; }
+  .fivip-responsive :where(a,button,input,select,textarea,summary):focus-visible { outline: 2px solid #D4AF37; outline-offset: 3px; }
+}
+@media screen and (max-width: 767px) {
+  .fivip-responsive :where(input:not([type=checkbox]):not([type=radio]),select,textarea) { font-size: max(1rem, 16px); }
+  .fivip-responsive :where(button:not([role=switch]),input:not([type=checkbox]):not([type=radio]),select) { min-height: 44px; }
+  .fivip-responsive .fivip-history-scroll { overflow: visible; border: 0; }
+  .fivip-responsive .fivip-history-table { display: block; min-width: 0; width: 100%; }
+  .fivip-history-table thead { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .fivip-history-table tbody { display:grid; gap:12px; }
+  .fivip-history-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); border:1px solid #353535; border-radius:12px; overflow:hidden; }
+  .fivip-history-table tbody td { display:block; min-width:0; padding:10px 12px; white-space:normal; overflow-wrap:anywhere; }
+  .fivip-history-table tbody td[data-label]::before { display:block; content:attr(data-label); font-size:11px; color:#a1a1aa; font-weight:500; margin-bottom:4px; }
+  .fivip-history-table tbody td:first-child, .fivip-history-table tbody td:last-child, .fivip-history-table tbody td[colspan] { grid-column:1 / -1; }
+  .fivip-history-table tbody td:first-child { border-bottom:1px solid #303030; }
+  .fivip-history-table tbody td:last-child { border-top:1px solid #303030; }
+  .fivip-history-table tbody td:last-child a { min-height:44px; display:flex; align-items:center; justify-content:center; }
+}
+@media screen and (max-width: 359px) {
+  .fivip-responsive .fivip-module-grid { grid-template-columns:minmax(0,1fr); }
+  .fivip-responsive .fivip-metric-grid { grid-template-columns:minmax(0,1fr); }
+}

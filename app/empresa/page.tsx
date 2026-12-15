@@ -84,11 +84,11 @@ export default async function EmpresaPage() {
     !adminError && isAdmin === true
 
   return (
-    <main className="min-h-dvh bg-[#101010] text-white">
+    <main className="fivip-responsive min-h-dvh bg-[#101010] text-white">
 
       <header className="border-b border-[#D4AF37]/20 bg-[#181818]">
 
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-3 py-3 sm:gap-4 sm:px-4 sm:py-5">
 
           <BrandLogo />
           <NotificationBell />
@@ -113,7 +113,7 @@ export default async function EmpresaPage() {
 
       </header>
 
-      <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+      <div className="mx-auto max-w-6xl space-y-4 px-3 py-4 sm:space-y-6 sm:px-4 sm:py-8">
 
         <section>
           <p className="text-sm font-semibold tracking-wider text-[#D4AF37]">
@@ -133,7 +133,7 @@ export default async function EmpresaPage() {
 
           <section
             key={company.company_id}
-            className="space-y-6 rounded-2xl border border-[#D4AF37]/30 bg-[#181818] p-5 sm:p-7"
+            className="space-y-6 rounded-2xl border border-[#D4AF37]/30 bg-[#181818] p-3 sm:p-7"
           >
 
             <div className="flex flex-wrap items-center gap-4">
@@ -205,7 +205,7 @@ export default async function EmpresaPage() {
 
             )}
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="fivip-module-grid grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
 
               {modules.map((module) => {
 

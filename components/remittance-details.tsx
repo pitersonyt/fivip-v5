@@ -135,7 +135,7 @@ export default function RemittanceDetails({
 
   return (
 
-    <div className={compact ? "grid gap-3 sm:grid-cols-2" : "space-y-5 border-t border-zinc-700 pt-5"}>
+    <div className={compact ? "grid min-w-0 gap-3 sm:grid-cols-2" : "space-y-5 border-t border-zinc-700 pt-5"}>
 
       {customer === 'premium' && (
         <label className="block space-y-2">
@@ -295,7 +295,7 @@ export default function RemittanceDetails({
         type="button"
         disabled={!beneficiary.trim()}
         onClick={() => copyText(beneficiary)}
-        className="flex w-fit items-center justify-center gap-2 rounded-lg border border-[#D4AF37]/50 px-3 py-2 text-xs font-semibold text-[#D4AF37] disabled:opacity-40"
+        className="flex min-h-11 w-fit items-center justify-center gap-2 rounded-lg border border-[#D4AF37]/50 px-3 py-2 text-xs font-semibold text-[#D4AF37] disabled:opacity-40"
       >
 
         <Copy className="h-4 w-4" />
