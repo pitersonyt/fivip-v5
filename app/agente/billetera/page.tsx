@@ -1,3 +1,4 @@
+import NotificationBell from '@/components/notification-bell'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import ReceiptForm from '@/components/agent-receipt-form'
@@ -27,7 +28,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{resulta
  const statuses:Record<string,string>={pending:'Pendiente',confirmed:'Aprobada',rejected:'Rechazada',voided:'Anulada'}
  const channels=[{id:'2275c67b-9869-4c73-b349-997d8faf35fb',currency:'USD'},{id:'81bb95fb-ea29-4e46-8149-4dfaa7152a1a',currency:'EUR'}]
  return <main className="min-h-dvh bg-[#101010] p-4 text-white sm:p-8"><div className="mx-auto max-w-4xl space-y-5">
- <a href="/agente" className="text-[#D4AF37]">← Panel del agente</a><h1 className="text-2xl font-bold text-[#D4AF37]">Mi estado de cuenta</h1><p>{agent.display_name}</p>
+ <div className="flex flex-wrap items-center justify-between gap-3"><a href="/agente" className="text-[#D4AF37]">← Panel del agente</a><NotificationBell agent/></div><h1 className="text-2xl font-bold text-[#D4AF37]">Mi estado de cuenta</h1><p>{agent.display_name}</p>
  {resultado&&<p role="status" className={panel}>{resultado}</p>}
  <section className={panel}><h2 className="font-bold">Mis saldos</h2><div className="grid grid-cols-2 gap-3">{Array.from(new Set(['USD','USDT',...(b.data??[]).map(x=>String(x.currency_code))])).map(currency=><div key={currency} className="rounded-lg bg-[#242424] p-3"><p>{currency}</p><p className={'text-xl font-bold '+(Number(b.data?.find(x=>x.currency_code===currency)?.balance??0)<0?'text-red-400':'text-green-400')}>{money(b.data?.find(x=>x.currency_code===currency)?.balance)}</p><p className="text-xs text-zinc-400">{Number(b.data?.find(x=>x.currency_code===currency)?.balance??0)<0?'A favor de FIVIP':Number(b.data?.find(x=>x.currency_code===currency)?.balance??0)>0?'A tu favor':'Sin saldo pendiente'}</p></div>)}</div></section>
  <section className={panel}><h2 className="font-bold">Registrar recepción de dinero</h2><p className="text-sm text-zinc-400">Tu comisión es asignada por FIVIP. El saldo se acredita al aprobar. Euros sujeto a disponibilidad de cuenta receptora.</p><ReceiptForm company={agent.company_id} agents={[{id:agent.agent_id,display_name:agent.display_name}]} accounts={[]} channels={channels} terms={t.data??[]} admin={false}/></section>
