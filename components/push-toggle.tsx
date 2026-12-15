@@ -6,7 +6,7 @@ const key=process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
 function decode(s:string){const base=s.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(base.padEnd(Math.ceil(base.length/4)*4,'=')),c=>c.charCodeAt(0))}
 export default function PushToggle(){
  const [message,setMessage]=useState(''),[busy,setBusy]=useState(false),[enabled,setEnabled]=useState(false)
- useEffect(()=>{if('serviceWorker' in navigator && 'PushManager' in window)void navigator.serviceWorker.getRegistration('/').then(async r=>{if(!r)return;const sub=await r.pushManager.getSubscription();if(!sub)return;const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)return;const {data}=await db.from('fivip_push_devices').select('endpoint').eq('user_id',user.id).eq('endpoint',sub.endpoint).maybeSingle();setEnabled(!!data)}).catch(()=>{})},[])
+ useEffect(()=>{if('serviceWorker' in navigator && 'PushManager' in window)void navigator.serviceWorker.getRegistration('/').then(async r=>{if(!r)return;void r.update().catch(()=>{});const sub=await r.pushManager.getSubscription();if(!sub)return;const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)return;const {data}=await db.from('fivip_push_devices').select('endpoint').eq('user_id',user.id).eq('endpoint',sub.endpoint).maybeSingle();setEnabled(!!data)}).catch(()=>{})},[])
  async function toggle(){
   if(!key||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){setMessage('No disponible. En iPhone instala FIVIP en la pantalla de inicio.');return}
   setBusy(true);setMessage('')
