@@ -44,6 +44,6 @@ export async function POST(req:Request){
    headers['Content-Encoding']='aes128gcm';headers['Content-Type']='application/octet-stream'
   }
   const response=await fetch(u,{method:'POST',headers,body,redirect:'error',signal:AbortSignal.timeout(8000)})
-  return Response.json({accepted:response.ok,push_status:response.status},{status:response.ok?200:502})
+  return Response.json({accepted:response.ok,push_status:response.status,detailed:notice!==undefined},{status:response.ok?200:502})
  }catch{return Response.json({error:'push delivery failed'},{status:502})}
 }
