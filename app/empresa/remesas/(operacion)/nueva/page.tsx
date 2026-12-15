@@ -280,12 +280,11 @@ export default async function RemittancesPage() {
         </p>
 
         <h1 className="mt-2 text-2xl font-bold">
-          Remesas internacionales
+          Nueva remesa
         </h1>
 
         <p className="mt-2 text-sm text-zinc-400">
-          Cotiza operaciones y consulta
-          la rentabilidad antes de registrar.
+          Cotiza, verifica el pago y registra el envío.
         </p>
 
    
@@ -299,36 +298,6 @@ export default async function RemittancesPage() {
       </header>
 
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-
-        {[
-          ['Canales', channels.length],
-          ['Standard', '10%'],
-          ['Premium', '5%'],
-          ['FIVIP + Agente', '7% + 3%'],
-        ].map(([label, value]) => (
-
-          <div
-            key={label}
-            className="rounded-xl border border-zinc-800 bg-[#181818] p-4"
-          >
-
-            <p className="text-xs text-zinc-400">
-              {label}
-            </p>
-
-            <p className="mt-2 text-2xl font-bold text-[#D4AF37]">
-              {value}
-            </p>
-
-          </div>
-
-        ))}
-
-      </section>
-
-    
-     
       <RemittanceCalculator
         newRemittanceHref="/empresa/remesas/nueva"
         channels={channels}
