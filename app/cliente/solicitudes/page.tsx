@@ -1,0 +1,12 @@
+import {redirect} from 'next/navigation'
+import {createClient} from '@/lib/supabase/server'
+import {isCustomer} from '@/lib/customer-access'
+import {BrandLogo} from '@/components/brand-logo'
+export const dynamic='force-dynamic'
+const status:Record<string,string>={PENDING_REVIEW:'Pendiente de revisión',IN_REVIEW:'En revisión',REJECTED:'Rechazada'}
+export default async function Page(){
+ const db=await createClient();if(!db||!(await isCustomer(db)))redirect('/login')
+ const {data:{user}}=await db.auth.getUser();if(!user)redirect('/login')
+ const {data,error}=await db.from('fivip_customer_remittance_requests').select('id,created_at,gross_amount,origin_currency,destination_amount,destination_currency,beneficiary_name,status,review_note').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(100)
+ return <main className="min-h-dvh bg-[#101010] p-4 text-white"><div className="mx-auto max-w-4xl space-y-4"><header className="flex items-center justify-between"><BrandLogo/><a href="/cliente" className="text-[#D4AF37]">← Inicio</a></header><h1 className="text-2xl font-bold">Mis solicitudes de remesas</h1><p className="text-sm text-zinc-400">Consulta el estado de cada solicitud. Los importes son estimados hasta la confirmación de FIVIP.</p><a href="/cliente/remesas" className="inline-block rounded-xl bg-[#D4AF37] p-3 font-bold text-black">Nueva remesa</a>{error?<p role="alert">No se pudieron cargar las solicitudes.</p>:!data?.length?<p className="rounded-xl bg-[#181818] p-5">Todavía no tienes solicitudes.</p>:data.map(r=><article key={r.id} className="space-y-2 rounded-xl border border-zinc-700 bg-[#181818] p-4"><p className="font-bold text-[#D4AF37]">{status[r.status]??r.status}</p><p>{r.gross_amount} {r.origin_currency} → {r.destination_amount} {r.destination_currency}</p><p>Beneficiario: {r.beneficiary_name}</p><p className="text-xs text-zinc-400">{new Date(r.created_at).toLocaleString('es-PE',{timeZone:'America/Lima'})} · {r.id}</p>{r.review_note&&<p className="text-sm">{r.review_note}</p>}</article>)}</div></main>
+}

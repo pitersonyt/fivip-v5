@@ -177,7 +177,7 @@ const remainingDays = validExpiry
 <ClientPointsHistory />
         <section id="servicios" className="scroll-mt-6">
 
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">Nuestros servicios</h2><a href="/cliente/tasas" className="rounded-lg border border-[#D4AF37]/50 px-3 py-2 text-sm font-bold text-[#D4AF37]">Tasas del día →</a></div>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">Nuestros servicios</h2><a href="/cliente/tasas" className="rounded-lg border border-[#D4AF37]/50 px-3 py-2 text-sm font-bold text-[#D4AF37]">Tasas del día →</a><a href="/cliente/solicitudes" className="rounded-lg border border-[#D4AF37]/50 px-3 py-2 text-sm font-bold text-[#D4AF37]">Mis solicitudes →</a></div>
 
           <div className="fivip-module-grid grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
 

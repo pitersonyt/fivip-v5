@@ -1,5 +1,6 @@
 'use client'
 import { useEffect,useState } from 'react'
+import CustomerRequestForm from '@/components/cliente/request-form'
 import { ArrowLeftRight } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 export type CustomerChannel={id:string;country_code:string;currency_code:string;channel_code:string;display_name:string;can_send:boolean|null;can_receive:boolean|null}
@@ -59,6 +60,7 @@ export function CustomerRateCalculator({channels,plan}:{channels:CustomerChannel
  <div className="flex justify-center text-[#D4AF37]" aria-hidden="true"><ArrowLeftRight size={20}/></div>
  <div className="rounded-xl border border-[#D4AF37]/30 bg-[#292216] p-4"><p className="text-sm text-zinc-300">Tu beneficiario recibe</p><p className="mt-2 break-words text-3xl font-bold text-[#D4AF37]">{q?money(q.destination_amount,q.destination_currency):'—'} {d?.currency_code}</p></div>
  <p className="text-xs text-zinc-300">Estimación antes de posibles gastos bancarios y otros cargos. Confirma el importe final con FIVIP. No registra envíos ni pagos.</p>
+ {q&&o&&d&&<CustomerRequestForm key={key+':'+q.published_at+':'+q.gross_amount+':'+q.destination_amount} origin={o.id} destination={d.id} amount={amount} mode={mode} quote={q}/>}
  <a href={support} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center rounded-xl bg-[#D4AF37] px-4 text-center font-bold text-black">Consultar envío por WhatsApp</a>
  </section></div>
 }
