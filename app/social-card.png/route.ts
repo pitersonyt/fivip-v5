@@ -7,6 +7,16 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-static'
 
 export async function GET() {
+  // Use the approved brand banner once uploaded; preserve the existing card until then.
+  try {
+    const banner = await readFile(join(process.cwd(), 'public', 'fivip-social-preview.png'))
+    return new Response(new Uint8Array(banner), {
+      headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600' }
+    })
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+  }
+
   const logo = await readFile(join(process.cwd(), 'public', 'fivip-icon-512.png'))
   const src = 'data:image/png;base64,' + logo.toString('base64')
   const gold = '#D4AF37'

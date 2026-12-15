@@ -20,13 +20,13 @@ export const metadata: Metadata = {
     title: socialTitle,
     description: socialDescription,
     url: '/login',
-    images: [{ url: '/social-card.png?v=1', width: 1200, height: 630, type: 'image/png', alt: 'FIVIP PRO — Remesas, encomiendas y servicios' }],
+    images: [{ url: '/social-card.png?v=3', width: 1200, height: 630, type: 'image/png', alt: 'FIVIP PRO — Remesas, encomiendas y servicios' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: socialTitle,
     description: socialDescription,
-    images: ['/social-card.png?v=1'],
+    images: ['/social-card.png?v=3'],
   },
   title: {
     default: 'FIVIP PRO V6',
