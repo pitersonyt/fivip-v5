@@ -145,7 +145,8 @@ if (isAuthConfirm || isRegister || isRecovery) {
       pathname === `/empresa/tasas/${company.company_id}`
   )
 
-  if (pathname === '/empresa' || isOwnRatesRoute) {
+  const isWalletRoute = pathname === '/empresa/billeteras' && companies.some(c => c.company_id === '4b3e0add-49d9-4657-9952-2ba6c3ee3c7a' && c.can_operate === true && ['owner', 'admin'].includes(c.company_role))
+  if (pathname === '/empresa' || isOwnRatesRoute || isWalletRoute) {
     return response
   }
 
