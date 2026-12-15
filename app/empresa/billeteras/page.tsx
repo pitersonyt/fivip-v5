@@ -1,3 +1,4 @@
+import NotificationBell from '@/components/notification-bell'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import ReceiptForm from '@/components/agent-receipt-form'
@@ -59,7 +60,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{resulta
   const statuses: Record<string,string> = {pending:'Pendiente',confirmed:'Aprobada',rejected:'Rechazada',voided:'Anulada'}
   const name=(id:string)=>agents.find(a=>a.id===id)?.display_name ?? id
   return <main className="min-h-dvh bg-[#101010] text-white p-4 sm:p-8"><div className="mx-auto max-w-6xl space-y-5">
-    <a href="/empresa" className="text-[#D4AF37]">← Panel empresarial</a>
+    <div className="flex flex-wrap items-center justify-between gap-3"><a href="/empresa" className="text-[#D4AF37]">← Panel empresarial</a><NotificationBell /></div>
     <h1 className="text-2xl font-bold text-[#D4AF37]">Billeteras y recepciones FIVIP</h1>
     {resultado && <p role="status" className={panel}>{resultado}</p>}
     <section className={panel}><h2 className="font-bold">Saldos de agentes</h2><div className="grid gap-2 sm:grid-cols-3">{balances.map(b=><div key={b.agent_id+'-'+b.currency_code} className="rounded-lg bg-[#242424] p-3"><p>{name(b.agent_id)}</p><p className="text-xl font-bold text-green-400">{money(b.balance)} {b.currency_code}</p></div>)}</div>{!balances.length && <p>Sin movimientos registrados.</p>}</section>
