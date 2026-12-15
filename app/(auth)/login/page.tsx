@@ -121,7 +121,7 @@ export default function LoginPage() {
                 </h1>
 
                 <p className="mt-3 text-sm text-zinc-400">
-                  Inicia sesión para acceder a tu cuenta.
+                  Una sola aplicación para clientes, agentes y administración. Inicia sesión con tu cuenta.
                 </p>
 
               </div>

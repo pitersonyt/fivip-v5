@@ -46,7 +46,7 @@ export async function signIn(
   } = await supabase.rpc('fivip_is_super_admin')
 
   if (roleError || typeof isAdmin !== 'boolean') {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: 'local' })
 
     return {
       error: 'No se pudieron verificar los permisos.'
@@ -92,7 +92,7 @@ export async function signOut() {
   const supabase = await createClient()
 
   if (supabase) {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: 'local' })
   }
 
   redirect('/login')

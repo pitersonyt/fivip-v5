@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: 'FIVIP PRO',
     short_name: 'FIVIP PRO',
-    description: 'Sistema administrativo FIVIP PRO para remesas y servicios financieros.',
+    description: 'FIVIP PRO: remesas y servicios para clientes, agentes y administración.',
     lang: 'es',
     start_url: '/',
     scope: '/',

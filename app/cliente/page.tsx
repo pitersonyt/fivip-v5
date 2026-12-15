@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic'
 import { redirect } from 'next/navigation'
 import {
   ArrowLeftRight,
@@ -8,15 +9,17 @@ import {
   Headset,
   Wallet,
   UserCircle,
-  LogOut,
 } from 'lucide-react'
 
 import { createClient } from '@/lib/supabase/server'
 import { BrandLogo } from '@/components/brand-logo'
-import { SecureSignOut } from '@/components/secure-sign-out'
+import { isCustomer } from '@/lib/customer-access'
 import { MobileNav } from '@/components/cliente/mobile-nav'
 import { ClientPointsHistory } from '@/components/cliente/points-history'
 import { CustomerProfileForm } from '@/components/cliente/profile-form'
+import CustomerReceiptAlerts from '@/components/cliente/receipt-alerts'
+import CustomerNotices from '@/components/cliente/customer-notices'
+import {SecureSignOut} from '@/components/secure-sign-out'
 const services = [
   { name: 'Remesas', icon: ArrowLeftRight },
   { name: 'Encomiendas', icon: Package },
@@ -38,7 +41,7 @@ export default async function ClientePage() {
     error: userError,
   } = await supabase.auth.getUser()
 
-  if (!user || userError) {
+  if (!user || userError || !(await isCustomer(supabase))) {
     redirect('/login')
   }
 
@@ -172,16 +175,21 @@ const remainingDays = validExpiry
           </p>
 
         </section>
+<CustomerNotices userId={user.id}/><CustomerReceiptAlerts userId={user.id}/>
 <ClientPointsHistory />
         <section id="servicios" className="scroll-mt-6">
 
-          <h2 className="mb-4 text-lg font-semibold">
-            Nuestros servicios
-          </h2>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">Nuestros servicios</h2><a href="/cliente/tasas" className="rounded-lg border border-[#D4AF37]/50 px-3 py-2 text-sm font-bold text-[#D4AF37]">Tasas del día →</a><a href="/cliente/solicitudes" className="rounded-lg border border-[#D4AF37]/50 px-3 py-2 text-sm font-bold text-[#D4AF37]">Mis solicitudes →</a></div>
 
           <div className="fivip-module-grid grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
 
-            {services.map(({ name, icon: Icon }) => (
+            {services.map(({ name, icon: Icon }) => name === 'Remesas' ? (
+              <a key={name} href="/cliente/remesas" className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-[#D4AF37]/50 bg-[#292216] p-3 sm:p-4 md:min-h-36 focus-visible:outline-2 focus-visible:outline-[#D4AF37]">
+                <Icon className="h-8 w-8 text-[#D4AF37]" />
+                <span className="text-center text-sm font-semibold">{name}</span>
+                <span className="text-xs text-[#D4AF37]">Calcular envío →</span>
+              </a>
+            ) : (
               <div
                 key={name}
                 className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-zinc-800 bg-[#202020] p-3 sm:p-4 md:min-h-36"
@@ -238,17 +246,7 @@ const remainingDays = validExpiry
     whatsapp={profile.data?.whatsapp}
   />
 </div>
-          <SecureSignOut>
-
-            <button
-              type="submit"
-              className="mx-auto flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-5 py-3 text-sm text-zinc-300"
-            >
-              <LogOut className="h-4 w-4" />
-              Cerrar sesión
-            </button>
-
-          </SecureSignOut>
+          <SecureSignOut><button type="submit" className="mx-auto flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-5 py-3 text-sm text-zinc-300">Cerrar sesión / cambiar cuenta</button></SecureSignOut>
 
           <p className="mt-6 text-center text-xs text-zinc-500">
             FIVIP PRO V6 - SUPER APP

@@ -1,1 +1,1 @@
-export const FIVIP_WORKER_PATH = '/fivip-sw.js?v=pwa2'
+export const FIVIP_WORKER_PATH = '/fivip-sw.js?v=pwa3'

@@ -48,6 +48,7 @@ export async function proxy(request: NextRequest) {
       redirectResponse.cookies.set(cookie)
     })
 
+    redirectResponse.headers.set('Cache-Control','private, no-store')
     return redirectResponse
   }
 
@@ -66,9 +67,7 @@ if (isAuthConfirm || isRegister || isRecovery) {
   return response
 }
 
-  const isClientRoute =
-    pathname === '/cliente' ||
-    pathname.startsWith('/cliente/')
+  const isClientRoute = ['/cliente','/cliente/remesas','/cliente/solicitudes','/cliente/tasas'].includes(pathname)
 
   if (!user || userError) {
     if (isLogin) return response
@@ -160,16 +159,24 @@ if (isAuthConfirm || isRegister || isRecovery) {
   return redirectTo('/empresa')
 }
 
-  // Acceso de clientes particulares
+  // Acceso de clientes particulares: cuenta confirmada y perfil propio.
+  const { data: profile, error: profileError } = await supabase.from('customer_profiles').select('id').eq('id',user.id).maybeSingle()
+  if (!user.email_confirmed_at || profileError || profile?.id!==user.id) {
+    if (isLogin) return response
+    return redirectTo('/login')
+  }
 
-  if (isLogin || pathname === '/') {
+  if ((isLogin && ['GET','HEAD'].includes(request.method)) || pathname === '/') {
     return redirectTo('/cliente')
   }
+
+  if (isLogin) return response
 
   if (!isClientRoute) {
     return redirectTo('/cliente')
   }
 
+  response.headers.set('Cache-Control','private, no-store')
   return response
 }
 
