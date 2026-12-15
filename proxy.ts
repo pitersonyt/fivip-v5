@@ -5,7 +5,7 @@ import { isCustomer } from '@/lib/customer-access'
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname
   const publicRoutes = ['/login','/registro','/recuperar','/auth/confirm']
-  if (path !== '/' && path !== '/cliente' && path !== '/cliente/remesas' && !publicRoutes.includes(path)) {
+  if (path !== '/' && path !== '/cliente' && path !== '/cliente/remesas' && path !== '/cliente/tasas' && !publicRoutes.includes(path)) {
     return new NextResponse('Página no disponible', {status:404,headers:{'Cache-Control':'no-store'}})
   }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL

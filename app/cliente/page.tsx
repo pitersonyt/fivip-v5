@@ -177,9 +177,7 @@ const remainingDays = validExpiry
 <ClientPointsHistory />
         <section id="servicios" className="scroll-mt-6">
 
-          <h2 className="mb-4 text-lg font-semibold">
-            Nuestros servicios
-          </h2>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">Nuestros servicios</h2><a href="/cliente/tasas" className="rounded-lg border border-[#D4AF37]/50 px-3 py-2 text-sm font-bold text-[#D4AF37]">Tasas del día →</a></div>
 
           <div className="fivip-module-grid grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
 
@@ -187,7 +185,7 @@ const remainingDays = validExpiry
               <a key={name} href="/cliente/remesas" className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-[#D4AF37]/50 bg-[#292216] p-3 sm:p-4 md:min-h-36 focus-visible:outline-2 focus-visible:outline-[#D4AF37]">
                 <Icon className="h-8 w-8 text-[#D4AF37]" />
                 <span className="text-center text-sm font-semibold">{name}</span>
-                <span className="text-xs text-[#D4AF37]">Tasas y calculadora →</span>
+                <span className="text-xs text-[#D4AF37]">Calcular envío →</span>
               </a>
             ) : (
               <div
