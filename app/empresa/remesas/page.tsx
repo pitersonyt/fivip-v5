@@ -2,7 +2,7 @@ import {redirect} from 'next/navigation'
 import {createClient} from '@/lib/supabase/server'
 import NotificationBell from '@/components/notification-bell'
 import {BrandLogo} from '@/components/brand-logo'
-import {ArrowLeftRight,History,Landmark,Wallet,Coins,Users,Receipt,TrendingUp,HandCoins,Contact} from 'lucide-react'
+import {ArrowLeftRight,History,Landmark,Wallet,Coins,Users,Receipt,TrendingUp,HandCoins,Contact,Inbox} from 'lucide-react'
 const company='4b3e0add-49d9-4657-9952-2ba6c3ee3c7a'
 export default async function Page(){
  const db=await createClient();if(!db)throw Error('Servicio no disponible')
@@ -11,7 +11,9 @@ export default async function Page(){
  if(error||data!==true)redirect('/empresa')
  const admin=await db.rpc('fivip_is_super_admin')
  const legacy=!admin.error&&admin.data===true
+ const pending=await db.from('fivip_customer_remittance_requests').select('id',{count:'exact',head:true}).eq('company_id',company).eq('status','PENDING_REVIEW')
  const modules=[
+ {name:'Solicitudes de clientes',description:pending.error?'Bandeja de remesas recibidas':(pending.count??0)+' pendientes de revisión',href:'/empresa/remesas/solicitudes',icon:Inbox,legacy:false},
  {name:'Nueva remesa',description:'Cotizar y registrar envíos',href:'/empresa/remesas/nueva',icon:ArrowLeftRight,legacy:false},
  {name:'Historial de remesas',description:'Revisar, enviar y gestionar operaciones',href:'/empresa/remesas/historial',icon:History,legacy:false},
  {name:'Cuentas bancarias',description:'Cuentas, canales y referencias',href:'/bank-accounts',icon:Landmark,legacy:true},
