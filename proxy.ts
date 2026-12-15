@@ -5,6 +5,7 @@ import { isCustomer } from '@/lib/customer-access'
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname
   const publicRoutes = ['/login','/registro','/recuperar','/auth/confirm']
+  if(path==='/fivip-customer-sw.js') return NextResponse.next()
   if (path !== '/' && path !== '/cliente' && path !== '/cliente/remesas' && path !== '/cliente/tasas' && path !== '/cliente/solicitudes' && !publicRoutes.includes(path)) {
     return new NextResponse('Página no disponible', {status:404,headers:{'Cache-Control':'no-store'}})
   }

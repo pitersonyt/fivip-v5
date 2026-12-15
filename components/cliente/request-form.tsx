@@ -17,21 +17,21 @@ export default function CustomerRequestForm({origin,destination,amount,mode,quot
   const data=new FormData(e.currentTarget);lock.current=true;setBusy(true);setError('')
   id.current??=crypto.randomUUID()
   try{
-   const {data:result,error}=await createClient().rpc('fivip_submit_customer_remittance_request',{
+   const {data:result,error}=await createClient().rpc('fivip_prepare_customer_payment',{
     p_id:id.current,p_origin:origin,p_destination:destination,p_amount:amount,p_mode:mode,
     p_gross:quote.gross_amount,p_payout:quote.destination_amount,p_plan:quote.plan_code,p_published_at:quote.published_at,
     p_beneficiary_name:String(data.get('beneficiary')??''),p_method:String(data.get('method')??''),
     p_details:String(data.get('details')??''),p_contact:contact})
-   if(error||!result){setError(error?.message?.includes('cotizacion cambio')?'La tasa cambió. Actualiza la página y vuelve a cotizar.':'No se pudo confirmar la solicitud. Revisa los datos y reintenta.');return}
-   setDone(String(result))
+   if(error||!result){setError(error?.message?.includes('cotizacion cambio')?'La tasa cambió. Actualiza la página y vuelve a cotizar.':'No se pudo preparar la solicitud. Revisa los datos y las cuentas disponibles.');return}
+   setDone(String(result));window.location.assign("/cliente/solicitudes#"+String(result))
   }catch{setError('No se pudo confirmar. Reintenta con los mismos datos para evitar duplicados.');setFrozen(true)}finally{lock.current=false;setBusy(false)}
  }
  const field='mt-2 w-full rounded-xl border border-zinc-700 bg-[#101010] p-3 text-white'
- if(done)return <div role="status" className="space-y-2 rounded-xl border border-green-600 p-4"><p className="font-bold text-green-300">Solicitud recibida por FIVIP</p><p className="text-xs break-all">Código: {done}</p><p className="text-sm">Pendiente de revisión. No realices ningún depósito hasta recibir instrucciones.</p><a href="/cliente/solicitudes" className="block font-bold text-[#D4AF37]">Ver mis solicitudes →</a></div>
+ if(done)return <div role="status" className="space-y-2 rounded-xl border border-green-600 p-4"><p className="font-bold text-green-300">Solicitud guardada</p><p className="text-xs break-all">Código: {done}</p><p className="text-sm">Consulta los datos de pago y adjunta tu capture.</p><a href="/cliente/solicitudes" className="block font-bold text-[#D4AF37]">Ver mis solicitudes →</a></div>
  if(!open)return <button type="button" onClick={()=>setOpen(true)} className="w-full rounded-xl bg-[#D4AF37] p-3 font-bold text-black">Continuar envío</button>
  return <form onSubmit={send} className="space-y-3 rounded-xl border border-[#D4AF37]/40 p-4">
  <h3 className="font-bold text-[#D4AF37]">3. Datos del beneficiario</h3>
- <p className="text-xs text-zinc-300">Solicitud de envío, pendiente de revisión. No se ha recibido ningún pago.</p>
+ <p className="text-xs text-zinc-300">Completa los datos y consulta la cuenta de pago.</p>
  <fieldset disabled={busy} className="space-y-3">
  <label className="block text-sm">Nombre completo<input name="beneficiary" className={field} minLength={3} maxLength={150} required readOnly={frozen}/></label>
  <label className="block text-sm">Método de entrega<input name="method" className={field} minLength={2} maxLength={100} placeholder="Transferencia bancaria, pago móvil, Zelle..." required readOnly={frozen}/></label>
@@ -44,6 +44,6 @@ export default function CustomerRequestForm({origin,destination,amount,mode,quot
  </div>
  <p className="text-xs text-zinc-400">Escribe tu número sin repetir el prefijo del país. {phone&&<span className="text-[#D4AF37]">WhatsApp: {contactNumber(prefix,phone)}</span>}</p>
  </div>
- <button type="submit" disabled={busy} className="w-full rounded-xl bg-[#D4AF37] p-3 font-bold text-black disabled:opacity-50">{busy?'Enviando…':'Enviar solicitud a FIVIP'}</button>
+ <button type="submit" disabled={busy} className="w-full rounded-xl bg-[#D4AF37] p-3 font-bold text-black disabled:opacity-50">{busy?'Enviando…':'Continuar al pago'}</button>
  </fieldset>{error&&<p role="alert" className="text-sm text-red-300">{error}</p>}</form>
 }

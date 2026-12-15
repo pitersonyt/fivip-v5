@@ -9,17 +9,17 @@ import {
   Headset,
   Wallet,
   UserCircle,
-  LogOut,
 } from 'lucide-react'
 
 import { createClient } from '@/lib/supabase/server'
 import { BrandLogo } from '@/components/brand-logo'
-import { signOut } from '@/app/actions/auth'
 import { isCustomer } from '@/lib/customer-access'
 import { MobileNav } from '@/components/cliente/mobile-nav'
 import { ClientPointsHistory } from '@/components/cliente/points-history'
 import { CustomerProfileForm } from '@/components/cliente/profile-form'
 import CustomerReceiptAlerts from '@/components/cliente/receipt-alerts'
+import CustomerNotices from '@/components/cliente/customer-notices'
+import CustomerSignOut from '@/components/cliente/customer-signout'
 const services = [
   { name: 'Remesas', icon: ArrowLeftRight },
   { name: 'Encomiendas', icon: Package },
@@ -175,7 +175,7 @@ const remainingDays = validExpiry
           </p>
 
         </section>
-<CustomerReceiptAlerts userId={user.id}/>
+<CustomerNotices userId={user.id}/><CustomerReceiptAlerts userId={user.id}/>
 <ClientPointsHistory />
         <section id="servicios" className="scroll-mt-6">
 
@@ -246,17 +246,7 @@ const remainingDays = validExpiry
     whatsapp={profile.data?.whatsapp}
   />
 </div>
-          <form action={signOut}>
-
-            <button
-              type="submit"
-              className="mx-auto flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-5 py-3 text-sm text-zinc-300"
-            >
-              <LogOut className="h-4 w-4" />
-              Cerrar sesión
-            </button>
-
-          </form>
+          <CustomerSignOut/>
 
           <p className="mt-6 text-center text-xs text-zinc-500">
             FIVIP PRO V6 - SUPER APP

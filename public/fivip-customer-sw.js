@@ -1,0 +1,4 @@
+self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()))
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
+self.addEventListener('push',e=>{let d={};try{d=e.data?.json()||{}}catch{}e.waitUntil(self.registration.showNotification('FIVIP PRO',{body:'Tienes una actualización de tu remesa. Abre FIVIP para consultar.',icon:'/fivip-icon-192.png',tag:typeof d.id==='string'?d.id:undefined,data:{url:'/cliente/solicitudes'}}))})
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil((async()=>{const url=new URL('/cliente/solicitudes',self.location.origin).href;for(const client of await self.clients.matchAll({type:'window',includeUncontrolled:true})){if(new URL(client.url).origin===self.location.origin){try{await client.navigate(url);await client.focus();return}catch{}}}await self.clients.openWindow(url)})())})
