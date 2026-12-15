@@ -1,3 +1,4 @@
+import FinancialExport from '@/components/financial-export'
 import {randomUUID} from 'node:crypto'
 import {redirect} from 'next/navigation'
 import {createClient} from '@/lib/supabase/server'
@@ -34,7 +35,7 @@ async function operate(requestId:string,debtId:string|null,reversal:string|null,
  }
  redirect(target+encodeURIComponent(r.error?.message??(reversal?'Abono anulado':debtId?'Abono registrado':'Deuda registrada')))
 }
-export default async function Page({searchParams}:{searchParams:Promise<{resultado?:string;estado?:string;tipo?:string;pagina?:string;deuda?:string;movpagina?:string}>}){
+export default async function Page({searchParams}:{searchParams:Promise<{resultado?:string;estado?:string;tipo?:string;pagina?:string;deuda?:string;movpagina?:string;reporte?:string}>}){
  const db=await access(),q=await searchParams
  const pageNum=(v:string|undefined)=>{const n=Number(v??1);return Number.isSafeInteger(n)&&n>0?Math.min(n,100000):1}
  const page=pageNum(q.pagina),mp=pageNum(q.movpagina)
@@ -64,11 +65,19 @@ export default async function Page({searchParams}:{searchParams:Promise<{resulta
  const listUrl=(p:number)=>path+'?'+new URLSearchParams({pagina:String(p),estado:status,tipo:direction}).toString()
  const totalPages=Math.max(1,Math.ceil((d.count??0)/30)),mpages=Math.max(1,Math.ceil((payments?.count??0)/50))
  const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'})
+ const exp=q.reporte==='1'?await db.rpc('fivip_debt_export',{p_company_id:company}):null
+ const expData=exp&&!exp.error?exp.data as {debts:Record<string,unknown>[];payments:Record<string,unknown>[]} :null
+ const cell=(v:unknown)=>v==null?'':String(v)
+ const sheets=expData?[
+ {name:'Deudas',header:4,numeric:[4,5,6],widths:[32,18,18,12,22,22,22,18,18,48,40],rows:[['FIVIP PRO - Deudas generales'],['Saldos actuales al '+today],['No incluye billeteras de agentes'],['Persona / empresa','Tipo','Origen','Moneda','Original','Abonado','Pendiente','Vencimiento','Estado','Descripción','Código'],...expData.debts.map(d=>[d.counterparty,d.direction==='receivable'?'Por cobrar':'Por pagar',d.origin==='existing'?'Previa':'Préstamo',d.currency_code,d.principal,d.paid,d.balance,d.due_date,labels[String(d.status)]??d.status,d.description,d.id].map(cell))]},
+ {name:'Abonos',header:4,numeric:[4],widths:[28,32,18,12,22,48,40,40,40],rows:[['FIVIP PRO - Historial de abonos'],['Consulta al '+today],['Importes negativos corresponden a anulaciones'],['Fecha Lima','Persona / empresa','Tipo','Moneda','Importe','Descripción','Deuda','Código','Anulación de'],...expData.payments.map(p=>[new Date(String(p.created_at)).toLocaleString('es-PE',{timeZone:'America/Lima'}),p.counterparty,p.direction==='receivable'?'Cobro':'Pago',p.currency_code,p.amount,p.description,p.debt_id,p.id,p.reversal_of].map(cell))]}
+ ]:null
  return <main className="min-h-dvh bg-[#101010] p-4 text-white sm:p-8"><div className="mx-auto max-w-6xl space-y-5">
  <div className="flex flex-wrap justify-between gap-2"><a href="/empresa" className="text-[#D4AF37]">← Panel empresarial</a><a href="/empresa/finanzas" className="text-[#D4AF37]">Finanzas y rentabilidad →</a></div>
  <h1 className="text-2xl font-bold text-[#D4AF37]">Deudas generales FIVIP</h1>
  <p className="text-sm text-zinc-400">Préstamos y obligaciones independientes de las billeteras de agentes. No registres aquí una deuda ya contabilizada en agentes.</p>
  {q.resultado&&<p role="status" className={panel}>{q.resultado}</p>}
+ <section className={panel}><h2 className="font-bold">Reportes de deudas</h2><p className="text-sm text-zinc-400">Saldos actuales e historial completo de abonos y anulaciones, hasta 10.000 registros por hoja.</p>{sheets?<FinancialExport sheets={sheets} from={today} to={today}/>:<a href={path+'?reporte=1'} className="inline-block rounded-lg border border-[#D4AF37]/50 px-4 py-2 text-[#D4AF37]">Preparar reporte completo</a>}{exp?.error&&<p className="text-amber-400">{exp.error.message}</p>}</section>
  <section className={panel}><h2 className="font-bold">Saldos pendientes actuales</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{summary.map(x=><article key={x.currency_code} className="rounded-lg bg-zinc-800 p-3 space-y-2"><p className="font-bold text-[#D4AF37]">{x.currency_code}</p><p>Por cobrar <strong className="text-green-400">{money(x.receivable)}</strong></p><p>Por pagar <strong className="text-red-400">{money(x.payable)}</strong></p><p className="text-sm text-amber-400">{x.overdue_count} vencidas · {x.open_count} abiertas</p></article>)}</div>{!summary.length&&<p>Sin deudas registradas.</p>}</section>
  {debt&&<section className={panel} id="detalle"><div className="flex flex-wrap justify-between gap-2"><h2 className="font-bold text-[#D4AF37]">{debt.counterparty} · {debt.currency_code}</h2><a href={path} className="text-zinc-400">Cerrar detalle</a></div><p>{debt.direction==='receivable'?'Por cobrar':'Por pagar'} · {labels[debt.status]??debt.status} · Vence {debt.due_date}</p><p>{debt.description}</p><div className="grid grid-cols-3 gap-2"><div>Original<p className="font-bold">{money(debt.principal)}</p></div><div>Abonado<p className="font-bold">{money(debt.paid)}</p></div><div>Pendiente<p className="font-bold text-[#D4AF37]">{money(debt.balance)}</p></div></div>
  {Number(debt.balance)>0&&<div className="rounded-lg border border-zinc-700 p-3 space-y-3"><h3 className="font-bold">Registrar {debt.direction==='receivable'?'cobro':'pago'}</h3>{bankChoices(debt.currency_code).length?<form action={operate.bind(null,randomUUID(),debt.id,null)} className="grid gap-3 sm:grid-cols-2"><label>Cuenta bancaria<select name="account" required className={field}>{bankChoices(debt.currency_code).map(x=><option key={x.id} value={x.id}>{x.account_label} · {money(x.balance)} {x.currency_code}</option>)}</select></label><label>Importe (máximo {money(debt.balance)})<input name="amount" required type="number" min="0.00000001" step="0.00000001" max={String(debt.balance)} defaultValue={String(debt.balance)} className={field}/></label><label className="sm:col-span-2">Referencia / motivo<input name="description" required minLength={3} maxLength={180} className={field}/></label><label className="sm:col-span-2 flex gap-2 text-sm text-zinc-400"><input type="checkbox" name="confirmed" required/>Confirmo que el movimiento ya se realizó.</label><SubmitButton label="Registrar abono" pendingLabel="Registrando..." className={button}/></form>:<p className="text-amber-400">No hay cuenta activa y conciliada en {debt.currency_code}.</p>}</div>}
