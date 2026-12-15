@@ -1,6 +1,7 @@
 
 'use server'
 
+import { isCustomer } from '@/lib/customer-access'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 
@@ -28,7 +29,7 @@ export async function updateCustomerProfile(
     error: userError,
   } = await supabase.auth.getUser()
 
-  if (!user || userError) {
+  if (!user || userError || !(await isCustomer(supabase))) {
     return {
       error: 'Debes iniciar sesión.',
       success: null,
@@ -90,7 +91,7 @@ export async function updateCustomerProfile(
   }
 
   revalidatePath('/cliente')
-  revalidatePath('/clientes')
+
 
   return {
     error: null,

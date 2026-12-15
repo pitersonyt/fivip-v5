@@ -1,5 +1,6 @@
 'use server'
 
+import { isCustomer } from '@/lib/customer-access'
 import { createClient } from '@supabase/supabase-js'
 
 export type RecoveryState = {
@@ -128,6 +129,11 @@ export async function resetPasswordWithOtp(
       ok: false,
       error: 'Código incorrecto o vencido.',
     }
+  }
+
+  if (!(await isCustomer(supabase))) {
+    await supabase.auth.signOut({ scope: 'local' })
+    return { ok: false, error: 'No se pudo recuperar una cuenta de cliente.' }
   }
 
   const { error: updateError } =

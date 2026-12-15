@@ -1,180 +1,25 @@
-
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { isCustomer } from '@/lib/customer-access'
 
 export async function proxy(request: NextRequest) {
-  // The push webhook authenticates independently using a server-only secret.
-  if (request.nextUrl.pathname === '/api/fivip-push') return NextResponse.next()
-
+  const path = request.nextUrl.pathname
+  const publicRoutes = ['/login','/registro','/recuperar','/auth/confirm']
+  if (path !== '/' && path !== '/cliente' && !publicRoutes.includes(path)) {
+    return new NextResponse('Página no disponible', {status:404,headers:{'Cache-Control':'no-store'}})
+  }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-  if (!url || !anonKey) {
-    return new NextResponse(
-      'FIVIP V6: servicio no configurado.',
-      { status: 503 }
-    )
-  }
-
-  let response = NextResponse.next({ request })
-
-  const supabase = createServerClient(url, anonKey, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll()
-      },
-      setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) =>
-          request.cookies.set(name, value)
-        )
-
-        response = NextResponse.next({ request })
-
-        cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, options)
-        )
-      },
-    },
-  })
-
-  function redirectTo(path: string) {
-    const destination = request.nextUrl.clone()
-    destination.pathname = path
-    destination.search = ''
-
-    const redirectResponse = NextResponse.redirect(destination)
-
-    response.cookies.getAll().forEach((cookie) => {
-      redirectResponse.cookies.set(cookie)
-    })
-
-    return redirectResponse
-  }
-
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser()
-
-  const pathname = request.nextUrl.pathname
-  const isLogin = pathname === '/login'
-    const isAuthConfirm = pathname === '/auth/confirm'
-const isRegister = pathname === '/registro'
-const isRecovery = pathname === '/recuperar'
-
-if (isAuthConfirm || isRegister || isRecovery) {
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (!url || !key) return new NextResponse('FIVIP PRO: portal pendiente de configuración.', {status:503,headers:{'Cache-Control':'no-store'}})
+  let response=NextResponse.next({request})
+  const db=createServerClient(url,key,{cookies:{
+    getAll:()=>request.cookies.getAll(),
+    setAll(values){values.forEach(({name,value})=>request.cookies.set(name,value));response=NextResponse.next({request});values.forEach(({name,value,options})=>response.cookies.set(name,value,options))}
+  }})
+  const toLogin=()=>{const next=request.nextUrl.clone();next.pathname='/login';next.search='';const out=NextResponse.redirect(next);response.cookies.getAll().forEach(c=>out.cookies.set(c));out.headers.set('Cache-Control','private, no-store');return out}
+  if (!publicRoutes.includes(path) && !(await isCustomer(db))) return toLogin()
+  if (publicRoutes.includes(path)) await db.auth.getUser()
+  response.headers.set('Cache-Control','private, no-store')
   return response
 }
-
-  const isClientRoute =
-    pathname === '/cliente' ||
-    pathname.startsWith('/cliente/')
-
-  if (!user || userError) {
-    if (isLogin) return response
-    return redirectTo('/login')
-  }
-
-  const { data: isAdmin, error: roleError } =
-    await supabase.rpc('fivip_is_super_admin')
-
-  if (roleError || typeof isAdmin !== 'boolean') {
-    return new NextResponse(
-      'No se pudieron verificar los permisos.',
-      { status: 503 }
-    )
-  }
-
-  // Acceso del SUPER ADMIN GENERAL
-
-  if (isAdmin === true) {
-    if (isLogin || pathname === '/') {
-      return redirectTo('/dashboard')
-    }
-
-    return response
-  }
-
-  // Verificar acceso privado de agentes
-
-  const { data: agents, error: agentError } =
-    await supabase.rpc('fivip_my_agent_access')
-
-  if (agentError || !Array.isArray(agents)) {
-    return new NextResponse(
-      'No se pudieron verificar los permisos de agente.',
-      { status: 503 }
-    )
-  }
-
-  const agent = agents[0]
-
-  if (agent) {
-
-    if (pathname === '/agente') {
-      return response
-    }
-
-    if (
-      agent.agent_status === 'active' &&
-      pathname.startsWith('/agente/')
-    ) {
-      return response
-    }
-
-    return redirectTo('/agente')
-  }
-
-
-  // Verificar acceso empresarial
-
-  const { data: companies, error: companyError } =
-    await supabase.rpc('fivip_my_company_access')
-
-  if (companyError || !Array.isArray(companies)) {
-    return new NextResponse(
-      'No se pudieron verificar los permisos empresariales.',
-      { status: 503 }
-    )
-  }
-
-  const isCompanyUser = companies.length > 0
-
-  // Acceso de socios empresariales
-
-  if (isCompanyUser) {
-  const isOwnRatesRoute = companies.some(
-    (company) =>
-      pathname === `/empresa/tasas/${company.company_id}`
-  )
-
-  // Only existing principal-company screens with their own server-side checks.
-  const principalManager = companies.some(c => c.company_id === '4b3e0add-49d9-4657-9952-2ba6c3ee3c7a' && c.can_operate === true && ['owner', 'admin'].includes(c.company_role))
-  const operationalRoutes = ['/empresa/billeteras','/empresa/deudas','/empresa/gastos','/empresa/finanzas','/empresa/remesas','/empresa/remesas/nueva','/empresa/remesas/historial']
-  const isRemittanceDetail = /^\/empresa\/remesas\/historial\/(gestion|comprobante)\/[0-9a-f-]{36}$/i.test(pathname)
-  const isOperationalRoute = principalManager && (operationalRoutes.includes(pathname) || isRemittanceDetail)
-  if (pathname === '/empresa' || isOwnRatesRoute || isOperationalRoute) {
-    return response
-  }
-
-  return redirectTo('/empresa')
-}
-
-  // Acceso de clientes particulares
-
-  if (isLogin || pathname === '/') {
-    return redirectTo('/cliente')
-  }
-
-  if (!isClientRoute) {
-    return redirectTo('/cliente')
-  }
-
-  return response
-}
-
-export const config = {
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|fivip-sw\\.js|manifest\\.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
-  ],
-}
+export const config={matcher:['/((?!_next/static|_next/image|manifest\\.webmanifest|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)']}

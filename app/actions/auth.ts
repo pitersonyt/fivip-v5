@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { isCustomer } from '@/lib/customer-access'
 import { createClient } from '@/lib/supabase/server'
 
 export type SignInState = {
@@ -40,49 +41,9 @@ export async function signIn(
     }
   }
 
-  const {
-    data: isAdmin,
-    error: roleError
-  } = await supabase.rpc('fivip_is_super_admin')
-
-  if (roleError || typeof isAdmin !== 'boolean') {
-    await supabase.auth.signOut()
-
-    return {
-      error: 'No se pudieron verificar los permisos.'
-    }
-  }
-
-   if (isAdmin === true) {
-    redirect('/dashboard')
-  }
-  const { data: agents, error: agentError } =
-    await supabase.rpc('fivip_my_agent_access')
-
-  if (agentError || !Array.isArray(agents)) {
+  if (!(await isCustomer(supabase))) {
     await supabase.auth.signOut({ scope: 'local' })
-
-    return {
-      error: 'No se pudieron verificar los permisos de agente.'
-    }
-  }
-
-  if (agents.length > 0) {
-    redirect('/agente')
-  }
-  const { data: companies, error: companyError } =
-    await supabase.rpc('fivip_my_company_access')
-
-  if (companyError || !Array.isArray(companies)) {
-    await supabase.auth.signOut({ scope: 'local' })
-
-    return {
-      error: 'No se pudieron verificar los permisos empresariales.'
-    }
-  }
-
-  if (companies.length > 0) {
-    redirect('/empresa')
+    return { error: 'Acceso exclusivo para clientes. Utiliza tu portal administrativo si corresponde.' }
   }
 
   redirect('/cliente')
@@ -92,7 +53,7 @@ export async function signOut() {
   const supabase = await createClient()
 
   if (supabase) {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: 'local' })
   }
 
   redirect('/login')
@@ -235,37 +196,9 @@ export async function verifyCustomerCode(
     }
   }
 
-  const {
-    data: isAdmin,
-    error: roleError
-  } = await supabase.rpc('fivip_is_super_admin')
-
-  if (roleError || typeof isAdmin !== 'boolean') {
+  if (!(await isCustomer(supabase))) {
     await supabase.auth.signOut({ scope: 'local' })
-
-    return {
-      error: 'No se pudieron verificar los permisos.',
-      email
-    }
-  }
-
-  if (isAdmin === true) {
-    redirect('/dashboard')
-  }
-  const { data: agents, error: agentError } =
-    await supabase.rpc('fivip_my_agent_access')
-
-  if (agentError || !Array.isArray(agents)) {
-    await supabase.auth.signOut({ scope: 'local' })
-
-    return {
-      error: 'No se pudieron verificar los permisos de agente.',
-      email
-    }
-  }
-
-  if (agents.length > 0) {
-    redirect('/agente')
+    return { error: 'No se pudo confirmar el acceso de cliente.', email }
   }
   redirect('/cliente')
 }
