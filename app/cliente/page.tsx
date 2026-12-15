@@ -13,7 +13,7 @@ import {
 
 import { createClient } from '@/lib/supabase/server'
 import { BrandLogo } from '@/components/brand-logo'
-import { signOut } from '@/app/actions/auth'
+import { SecureSignOut } from '@/components/secure-sign-out'
 import { MobileNav } from '@/components/cliente/mobile-nav'
 import { ClientPointsHistory } from '@/components/cliente/points-history'
 import { CustomerProfileForm } from '@/components/cliente/profile-form'
@@ -238,7 +238,7 @@ const remainingDays = validExpiry
     whatsapp={profile.data?.whatsapp}
   />
 </div>
-          <form action={signOut}>
+          <SecureSignOut>
 
             <button
               type="submit"
@@ -248,7 +248,7 @@ const remainingDays = validExpiry
               Cerrar sesión
             </button>
 
-          </form>
+          </SecureSignOut>
 
           <p className="mt-6 text-center text-xs text-zinc-500">
             FIVIP PRO V6 - SUPER APP

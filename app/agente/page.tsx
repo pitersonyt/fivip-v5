@@ -2,7 +2,7 @@ import NotificationBell from '@/components/notification-bell'
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { signOut } from '@/app/actions/auth'
+import { SecureSignOut } from '@/components/secure-sign-out'
 import { BrandLogo } from '@/components/brand-logo'
 import {
   Send,
@@ -68,7 +68,7 @@ export default async function AgentPage() {
           <BrandLogo />
           <NotificationBell agent/>
 
-          <form action={signOut}>
+          <SecureSignOut>
             <button
               type="submit"
               className="flex items-center gap-2 rounded-xl border border-zinc-700 px-3 py-2 text-sm"
@@ -76,7 +76,7 @@ export default async function AgentPage() {
               <LogOut className="h-4 w-4" />
               Salir
             </button>
-          </form>
+          </SecureSignOut>
 
         </header>
 

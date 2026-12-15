@@ -1,5 +1,5 @@
 import { LogOut, UserRound } from 'lucide-react'
-import { signOut } from '@/app/actions/auth'
+import { SecureSignOut } from '@/components/secure-sign-out'
 
 export function UserMenu({ email }: { email: string | null }) {
   return (
@@ -14,7 +14,7 @@ export function UserMenu({ email }: { email: string | null }) {
         <p className="truncate text-sm font-medium text-white">{email ?? 'Sesión no iniciada'}</p>
         <p className="truncate text-xs text-sidebar-foreground/60">Administrador</p>
       </div>
-      <form action={signOut}>
+      <SecureSignOut>
         <button
           type="submit"
           className="flex size-8 items-center justify-center rounded-md text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-white focus-visible:outline-2 focus-visible:outline-sidebar-ring"
@@ -22,7 +22,7 @@ export function UserMenu({ email }: { email: string | null }) {
           <LogOut className="size-4" aria-hidden="true" />
           <span className="sr-only">Cerrar sesión</span>
         </button>
-      </form>
+      </SecureSignOut>
     </div>
   )
 }

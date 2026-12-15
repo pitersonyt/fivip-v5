@@ -20,7 +20,7 @@ import {
 
 import { BrandLogo } from '@/components/brand-logo'
 import { createClient } from '@/lib/supabase/server'
-import { signOut } from '@/app/actions/auth'
+import { SecureSignOut } from '@/components/secure-sign-out'
 
 type CompanyAccess = {
   company_id: string
@@ -100,14 +100,14 @@ export default async function EmpresaPage() {
               Volver a SUPER ADMIN
             </a>
           )}
-          <form action={signOut}>
+          <SecureSignOut>
             <button
               type="submit"
               className="rounded-lg border border-zinc-700 px-4 py-2 text-sm"
             >
               Cerrar sesion
             </button>
-          </form>
+          </SecureSignOut>
 
         </div>
 
