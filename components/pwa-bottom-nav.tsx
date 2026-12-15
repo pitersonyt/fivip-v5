@@ -14,7 +14,8 @@ export function BottomNav({role}:{role:Role}){
  const [hash,setHash]=useState('')
  useEffect(()=>{const read=()=>setHash(window.location.hash);read();window.addEventListener('hashchange',read);return()=>window.removeEventListener('hashchange',read)},[])
  const items=menus[role]
- const active=role==='cliente'?(hash||'#inicio'):items.map(i=>i.href).filter(h=>pathname===h||pathname.startsWith(h+'/')).sort((a,b)=>b.length-a.length)[0]
+ const current=role==='empresa'&&pathname.startsWith('/remittances')?pathname.startsWith('/remittances/historial')?'/empresa/remesas/historial':'/empresa/remesas':pathname
+ const active=role==='cliente'?(hash||'#inicio'):items.map(i=>i.href).filter(h=>current===h||current.startsWith(h+'/')).sort((a,b)=>b.length-a.length)[0]
  return <nav aria-label={'Menú de '+role} className="fivip-bottom-nav print:hidden"><div className="fivip-bottom-nav-items" style={{gridTemplateColumns:'repeat('+items.length+',minmax(0,1fr))'}}>{items.map(({label,href,icon:Icon})=>{
  const selected=active===href,cls='fivip-bottom-nav-link'+(selected?' is-active':'')
  const content=<><Icon size={22} aria-hidden="true"/><span>{label}</span></>

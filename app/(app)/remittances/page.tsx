@@ -165,6 +165,9 @@ export default async function RemittancesPage() {
 
   const supabase = await requireAdmin()
 
+  const companyAccess = await supabase.rpc('fivip_can_manage_company', { p_company_id: COMPANY_ID })
+  if (!companyAccess.error && companyAccess.data === true) redirect('/empresa/remesas/nueva')
+
   const { data, error } = await supabase
     .from('fivip_remittance_channels')
     .select('id,country_code,currency_code,channel_code,display_name,receive_enabled,send_enabled')

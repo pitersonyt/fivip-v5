@@ -1,3 +1,4 @@
+import { BottomNav } from '@/components/pwa-bottom-nav'
 import NotificationBell from '@/components/notification-bell'
 
 import { redirect } from 'next/navigation'
@@ -39,9 +40,11 @@ export default async function AppLayout({
   }
 
   const email = user.email ?? null
+  const principalAccess = await supabase.rpc('fivip_can_manage_company', { p_company_id: '4b3e0add-49d9-4657-9952-2ba6c3ee3c7a' })
+  const showOperationalNav = !principalAccess.error && principalAccess.data === true
 
   return (
-    <div className="dark fivip-admin min-h-dvh bg-background text-foreground">
+    <div className={"dark fivip-admin min-h-dvh bg-background text-foreground"+(showOperationalNav?" fivip-nav-shell":"")}>
 
       <AppSidebar email={email} />
 
@@ -55,6 +58,7 @@ export default async function AppLayout({
           {children}
         </main>
       </div>
+      {showOperationalNav && <BottomNav role="empresa" /> }
 
     </div>
   )
