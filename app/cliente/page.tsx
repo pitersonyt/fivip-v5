@@ -204,6 +204,11 @@ const remainingDays = validExpiry
 
         </section>
 
+        <section id="soporte" className="mt-8 scroll-mt-6 rounded-xl border border-zinc-800 bg-[#202020] p-4">
+          <h2 className="font-bold text-[#D4AF37]">¿Necesitas ayuda?</h2>
+          <p className="mt-2 text-sm text-zinc-300">Consulta nuestros servicios con el equipo FIVIP.</p>
+          <a href="https://wa.me/51903471428" target="_blank" rel="noopener noreferrer" className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-[#D4AF37]/50 px-3 py-2 font-semibold text-[#D4AF37]">Contactar por WhatsApp</a>
+        </section>
         <footer
           id="cuenta"
           className="mt-10 scroll-mt-6 border-t border-zinc-800 pt-6"

@@ -42,8 +42,8 @@ export const metadata: Metadata = {
   },
   formatDetection: { telephone: false },
   icons: {
-    icon: [{ url: '/fivip-favicon.png', sizes: '32x32', type: 'image/png' }],
-    apple: [{ url: '/fivip-apple-icon.png', sizes: '180x180', type: 'image/png' }],
+    icon: [{ url: '/fivip-app-v3-favicon.png', sizes: '32x32', type: 'image/png' }],
+    apple: [{ url: '/fivip-app-v3-apple.png', sizes: '180x180', type: 'image/png' }],
   },
 }
 
