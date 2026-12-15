@@ -319,10 +319,10 @@ export default function RemittanceCalculator({
 
     <div className="grid items-start gap-5 lg:grid-cols-2">
 
-      <section className="space-y-5 rounded-2xl border border-zinc-800 bg-[#181818] p-5">
+      <section className="space-y-3 rounded-2xl border border-zinc-800 bg-[#181818] p-4">
 
         <h2 className="text-xl font-bold text-[#D4AF37]">
-          Cotizar nueva remesa
+          1. Cotizar remesa
         </h2>
 
         <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
@@ -396,7 +396,7 @@ export default function RemittanceCalculator({
         <div className="grid grid-cols-2 gap-2">
 
           {[
-            ['send', 'Cliente envia'],
+            ['send', 'Cliente envía'],
             ['receive', 'Beneficiario recibe'],
           ].map(([value, label]) => (
 
@@ -446,7 +446,7 @@ export default function RemittanceCalculator({
           <label className="block space-y-2">
 
             <span className="text-sm font-bold text-[#D4AF37]">
-              TASA COMERCIAL EDITABLE
+              Tasa comercial
             </span>
 
             <div className="flex gap-2">
@@ -474,7 +474,7 @@ export default function RemittanceCalculator({
                 onClick={resetManualRate}
                 className="rounded-xl border border-zinc-600 px-3 text-xs font-bold"
               >
-                RESTAURAR
+                Automática
               </button>
 
             </div>
@@ -482,9 +482,7 @@ export default function RemittanceCalculator({
           </label>
 
           <p className="text-xs text-zinc-400">
-            Deja el campo vacio para utilizar la tasa
-            automatica. Escribe otra tasa para negociar
-            esta operacion individualmente.
+            Deja vacío para usar la tasa automática.
           </p>
 
           {q?.published_rate != null && (
@@ -505,7 +503,7 @@ export default function RemittanceCalculator({
 
 
           {[
-            ['standard', 'Standard'],
+            ['standard', 'Directo'],
             ['premium', 'Premium'],
             ['agent', 'Agente'],
           ].map(([value, label]) => (
@@ -536,7 +534,7 @@ export default function RemittanceCalculator({
           <label className="block space-y-2">
 
             <span className="text-sm font-bold text-[#D4AF37]">
-              AGENTE ASIGNADO
+              Agente
             </span>
 
             <select
@@ -580,7 +578,7 @@ export default function RemittanceCalculator({
           <label className="block space-y-2">
 
             <span className="text-sm">
-              Modalidad de comision
+              Cómo cobra su comisión
             </span>
 
             <select
@@ -590,11 +588,11 @@ export default function RemittanceCalculator({
             >
 
               <option value="full">
-                Pagar completo y acumular
+                Acumular en billetera
               </option>
 
               <option value="net">
-                Descontar comision del deposito
+                Descontar del depósito
               </option>
 
             </select>
@@ -604,6 +602,8 @@ export default function RemittanceCalculator({
         )}
 
      
+        <details className="rounded-xl border border-zinc-700 p-3 space-y-3">
+          <summary className="cursor-pointer text-sm font-semibold text-[#D4AF37]">Gastos y comisión bancaria {bankFee||Number(extraFee)>0?'· aplicados':''}</summary>
         {d?.currency_code === 'VES' && (
 
           <button
@@ -658,65 +658,15 @@ export default function RemittanceCalculator({
 
       
       
-        <RemittanceDetails
-          key={`${origin}:${destination}`}
-          accounts={accounts}
-               agentId={customer === 'agent' ? agentId : ''}
-          origin={origin}
-          destination={destination}
-          destinationCurrency={d?.currency_code ?? ''}
-          destinationChannel={d?.channel_code ?? ''}
-          customer={customer}
-          premiumCustomers={premiumCustomers}
-          canRegister={Boolean(q?.can_operate && q?.quote_token && registerAction)}
-          saving={saving}
-          registered={Boolean(registration?.id)}
-             expectedDeposit={q?.expected_deposit}
-          originCurrency={o?.currency_code ?? ''}
-          onRegister={register}
-        />
-
-        {registration?.error && (
-          <p role="alert"
-            className="rounded-xl border border-red-700 p-3 text-sm text-red-400">
-            {registration.error}
-          </p>
-        )}
-
-        {registration?.id && (
-          <div role="status"
-            className="space-y-3 rounded-xl border border-green-700 p-4 text-green-400">
-
-            <p className="font-bold">
-              Remesa registrada correctamente
-            </p>
-
-            <p className="text-sm">
-                      Pago recibido. Pendiente de envio.
-            </p>
-
-            <p className="break-all text-xs">
-              ID: {registration.id}
-            </p>
-
-            <a href={newRemittanceHref}
-              className="block rounded-xl bg-[#D4AF37] p-3 text-center font-bold text-black">
-              NUEVA REMESA
-            </a>
-
-          </div>
-        )}
-
-
+        </details>
       </section>
-
       <section
         aria-live="polite"
-        className="space-y-4 rounded-2xl border border-[#D4AF37]/40 bg-[#181818] p-5"
+        className="space-y-3 rounded-2xl border border-[#D4AF37]/40 bg-[#181818] p-4 lg:sticky lg:top-4"
       >
 
         <h2 className="text-xl font-bold text-[#D4AF37]">
-          Rentabilidad en vivo
+          2. Resultado de la cotización
         </h2>
 
         {loading ? (
@@ -784,13 +734,15 @@ export default function RemittanceCalculator({
 
               {q.manual_rate_applied && (
                 <p className="text-xs text-amber-400">
-                  Tasa personalizada por SUPER ADMIN
+                  Tasa personalizada
                 </p>
               )}
 
 
             </div>
 
+            <details className="rounded-xl border border-zinc-700 p-3">
+              <summary className="cursor-pointer text-sm text-[#D4AF37]">Ver desglose de costos y comisiones</summary>
             <div className="space-y-3 text-sm">
 
               {[
@@ -815,12 +767,13 @@ export default function RemittanceCalculator({
 
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            </details>
+            <div className={customer === 'agent' ? "grid grid-cols-2 gap-3" : "grid gap-3"}>
 
               <div className="rounded-xl border border-zinc-700 p-4">
 
                 <p className="text-xs text-zinc-400">
-                  GANANCIA FIVIP
+                  GANANCIA ESTIMADA FIVIP
                 </p>
 
                 <p className={`mt-2 break-words text-xl font-bold ${
@@ -841,7 +794,7 @@ export default function RemittanceCalculator({
 
               </div>
 
-              <div className="rounded-xl border border-zinc-700 p-4">
+              {customer === 'agent' && <div className="rounded-xl border border-zinc-700 p-4">
 
                 <p className="text-xs text-zinc-400">
                   GANANCIA AGENTE
@@ -857,7 +810,7 @@ export default function RemittanceCalculator({
                     : 'Sin agente'}
                 </p>
 
-              </div>
+              </div>}
 
             </div>
 
@@ -922,6 +875,61 @@ export default function RemittanceCalculator({
         )}
 
       </section>
+      <section className="space-y-3 rounded-2xl border border-zinc-800 bg-[#181818] p-4 lg:col-span-2">
+        <h2 className="text-xl font-bold text-[#D4AF37]">3. Registrar remesa</h2>
+        <RemittanceDetails
+          key={`${origin}:${destination}`}
+          accounts={accounts}
+               agentId={customer === 'agent' ? agentId : ''}
+          origin={origin}
+          destination={destination}
+          destinationCurrency={d?.currency_code ?? ''}
+          destinationChannel={d?.channel_code ?? ''}
+          customer={customer}
+          premiumCustomers={premiumCustomers}
+          canRegister={Boolean(q?.can_operate && q?.quote_token && registerAction)}
+          saving={saving}
+          registered={Boolean(registration?.id)}
+             expectedDeposit={q?.expected_deposit}
+          originCurrency={o?.currency_code ?? ''}
+          onRegister={register}
+          compact={true}
+        />
+
+        {registration?.error && (
+          <p role="alert"
+            className="rounded-xl border border-red-700 p-3 text-sm text-red-400">
+            {registration.error}
+          </p>
+        )}
+
+        {registration?.id && (
+          <div role="status"
+            className="space-y-3 rounded-xl border border-green-700 p-4 text-green-400">
+
+            <p className="font-bold">
+              Remesa registrada correctamente
+            </p>
+
+            <p className="text-sm">
+                      Pago recibido. Pendiente de envio.
+            </p>
+
+            <p className="break-all text-xs">
+              ID: {registration.id}
+            </p>
+
+            <a href={newRemittanceHref}
+              className="block rounded-xl bg-[#D4AF37] p-3 text-center font-bold text-black">
+              NUEVA REMESA
+            </a>
+
+          </div>
+        )}
+
+
+      </section>
+
 
     </div>
 
