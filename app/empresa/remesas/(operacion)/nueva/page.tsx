@@ -178,7 +178,7 @@ export default async function RemittancesPage() {
  
   const channels = (data ?? []) as Channel[]
 
-  const [accountsResult, agentsResult] =
+  const [accountsResult, agentsResult, favoritesResult, memberships] =
     await Promise.all([
 
       supabase
@@ -195,6 +195,11 @@ export default async function RemittancesPage() {
         .eq('status', 'active')
         .order('display_name'),
 
+      supabase.from('fivip_bank_favorites').select('channel_id,account_id,direction').eq('company_id', COMPANY_ID),
+      (async()=>{
+        const globalAccess=await supabase.rpc('fivip_is_super_admin')
+        return globalAccess.data===true&&!globalAccess.error?await supabase.from('customer_memberships').select('user_id').eq('plan_code','PREMIUM').eq('status','ACTIVE').gt('expires_at',new Date().toISOString()):{data:[],error:null}
+      })(),
     ])
 
   if (accountsResult.error || agentsResult.error) {
@@ -204,11 +209,6 @@ export default async function RemittancesPage() {
   }
 
  
-  const favoritesResult = await supabase
-    .from('fivip_bank_favorites')
-    .select('channel_id,account_id,direction')
-    .eq('company_id', COMPANY_ID)
-
   if (favoritesResult.error) {
     throw new Error('No se pudieron cargar los favoritos')
   }
@@ -232,14 +232,6 @@ export default async function RemittancesPage() {
   }))
 
   const agents = agentsResult.data ?? []
-
-  const globalAccess = await supabase.rpc('fivip_is_super_admin')
-  const memberships = globalAccess.data === true && !globalAccess.error ? await supabase
-    .from('customer_memberships')
-    .select('user_id')
-    .eq('plan_code', 'PREMIUM')
-    .eq('status', 'ACTIVE')
-    .gt('expires_at', new Date().toISOString()) : { data: [], error: null }
 
   if (memberships.error) {
     throw new Error('No se pudieron consultar las membresias')

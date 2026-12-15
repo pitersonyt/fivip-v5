@@ -1,16 +1,17 @@
 'use client'
 import {useState} from 'react'
-import {makeStatementXlsx} from '@/lib/statement-xlsx'
 type Sheet={name:string;rows:string[][];header:number;numeric:number[];widths:number[]}
 export default function FinancialExport({sheets,from,to}:{sheets:Sheet[];from:string;to:string}){
- const [error,setError]=useState('')
- function excel(){
-  setError('')
+ const [error,setError]=useState(''),[exporting,setExporting]=useState(false)
+ async function excel(){
+  if(exporting)return
+  setError('');setExporting(true)
   try{
+   const {makeStatementXlsx}=await import('@/lib/statement-xlsx')
    const data=makeStatementXlsx(sheets),blob=new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})
    const url=URL.createObjectURL(blob),a=document.createElement('a')
    a.href=url;a.download='FIVIP-finanzas-'+from+'-'+to+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
-  }catch(e){setError(e instanceof Error?e.message:'No se pudo exportar')}
+  }catch(e){setError(e instanceof Error?e.message:'No se pudo exportar')}finally{setExporting(false)}
  }
  function pdf(){
   setError('')
@@ -32,5 +33,5 @@ export default function FinancialExport({sheets,from,to}:{sheets:Sheet[];from:st
    const b=doc.createElement('button');b.textContent='Imprimir / guardar PDF';b.onclick=()=>win.print();doc.body.prepend(b);win.focus()
   }catch(e){win.close();setError(e instanceof Error?e.message:'No se pudo preparar PDF')}
  }
- return <div className="space-y-2"><div className="flex flex-wrap gap-2"><button type="button" onClick={excel} className="rounded-lg bg-[#D4AF37] px-4 py-2 font-bold text-black">Descargar Excel (.xlsx)</button><button type="button" onClick={pdf} className="rounded-lg border border-[#D4AF37]/50 px-4 py-2 text-[#D4AF37]">Imprimir / guardar PDF</button></div>{error&&<p role="alert" className="text-red-400 text-sm">{error}</p>}</div>
+ return <div className="space-y-2"><div className="flex flex-wrap gap-2"><button type="button" onClick={excel} disabled={exporting} className="rounded-lg bg-[#D4AF37] px-4 py-2 font-bold text-black disabled:opacity-50">{exporting?'Preparando Excel…':'Descargar Excel (.xlsx)'}</button><button type="button" onClick={pdf} className="rounded-lg border border-[#D4AF37]/50 px-4 py-2 text-[#D4AF37]">Imprimir / guardar PDF</button></div>{error&&<p role="alert" className="text-red-400 text-sm">{error}</p>}</div>
 }
