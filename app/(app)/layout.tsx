@@ -1,3 +1,4 @@
+import NotificationBell from '@/components/notification-bell'
 
 import { redirect } from 'next/navigation'
 import { AppSidebar } from '@/components/layout/app-sidebar'
@@ -46,7 +47,7 @@ export default async function AppLayout({
 
       <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-sidebar-border bg-sidebar px-4 lg:hidden">
         <MobileNav footer={<UserMenu email={email} />} />
-        <BrandLogo />
+        <BrandLogo /><NotificationBell />
       </header>
 
       <div className="lg:pl-64">
