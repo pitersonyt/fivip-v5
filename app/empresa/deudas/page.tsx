@@ -1,3 +1,4 @@
+import NotificationBell from '@/components/notification-bell'
 import FinancialExport from '@/components/financial-export'
 import {randomUUID} from 'node:crypto'
 import {redirect} from 'next/navigation'
@@ -74,7 +75,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{resulta
  ]:null
  return <main className="min-h-dvh bg-[#101010] p-4 text-white sm:p-8"><div className="mx-auto max-w-6xl space-y-5">
  <div className="flex flex-wrap justify-between gap-2"><a href="/empresa" className="text-[#D4AF37]">← Panel empresarial</a><a href="/empresa/finanzas" className="text-[#D4AF37]">Finanzas y rentabilidad →</a></div>
- <h1 className="text-2xl font-bold text-[#D4AF37]">Deudas generales FIVIP</h1>
+ <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-bold text-[#D4AF37]">Deudas generales FIVIP</h1><NotificationBell /></div>
  <p className="text-sm text-zinc-400">Préstamos y obligaciones independientes de las billeteras de agentes. No registres aquí una deuda ya contabilizada en agentes.</p>
  {q.resultado&&<p role="status" className={panel}>{q.resultado}</p>}
  <section className={panel}><h2 className="font-bold">Reportes de deudas</h2><p className="text-sm text-zinc-400">Saldos actuales e historial completo de abonos y anulaciones, hasta 10.000 registros por hoja.</p>{sheets?<FinancialExport sheets={sheets} from={today} to={today}/>:<a href={path+'?reporte=1'} className="inline-block rounded-lg border border-[#D4AF37]/50 px-4 py-2 text-[#D4AF37]">Preparar reporte completo</a>}{exp?.error&&<p className="text-amber-400">{exp.error.message}</p>}</section>
