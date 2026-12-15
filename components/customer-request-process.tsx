@@ -3,14 +3,14 @@ import {useState,useRef,useEffect} from 'react'
 import {useRouter} from 'next/navigation'
 import {createClient} from '@/lib/supabase/client'
 type Account={id:string;channel_id:string;method_name:string;account_label:string;receive_enabled:boolean;send_enabled:boolean;favorite_receive:boolean;favorite_send:boolean}
-type Request={id:string;origin_id:string;destination_id:string;gross_amount:number|string;destination_amount:number|string;origin_currency:string;destination_currency:string;destination_method:string;status:string;remittance_id:string|null;receipt_sent_at:string|null;receipt_seen_at:string|null}
+type Request={id:string;origin_id:string;destination_id:string;gross_amount:number|string;destination_amount:number|string;origin_currency:string;destination_currency:string;destination_method:string;status:string;remittance_id:string|null;receipt_sent_at:string|null;receipt_seen_at:string|null;payment_account_id:string|null;payment_proof_path:string|null}
 const field='mt-1 w-full rounded-lg border border-zinc-700 bg-[#101010] p-3 text-white'
 const primary='w-full rounded-lg bg-[#D4AF37] p-3 font-bold text-black disabled:opacity-40'
 const bucket='fivip-customer-receipts'
 function defaultAccount(list:Account[],direction:'receive'|'send'){const favorites=list.filter(a=>direction==='receive'?a.favorite_receive:a.favorite_send);return favorites.length===1?favorites[0].id:list.length===1?list[0].id:''}
 export default function CustomerRequestProcess({request:r,accounts,accountsError}:{request:Request;accounts:Account[];accountsError:boolean}){
  const router=useRouter(),lock=useRef(false),pathRef=useRef<string|null>(null)
- const receiving=accounts.filter(a=>a.channel_id===r.origin_id&&a.receive_enabled),sending=accounts.filter(a=>a.channel_id===r.destination_id&&a.send_enabled)
+ const receiving=accounts.filter(a=>a.channel_id===r.origin_id&&a.receive_enabled&&(!r.payment_account_id||a.id===r.payment_account_id)),sending=accounts.filter(a=>a.channel_id===r.destination_id&&a.send_enabled)
  const [receive,setReceive]=useState(()=>defaultAccount(receiving,'receive')),[send,setSend]=useState(()=>defaultAccount(sending,'send'))
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[file,setFile]=useState<File|null>(null),[ready,setReady]=useState(false),[message,setMessage]=useState('')
  const [reference,setReference]=useState(''),[payoutRef,setPayoutRef]=useState(''),[fee,setFee]=useState('0')
@@ -19,6 +19,7 @@ export default function CustomerRequestProcess({request:r,accounts,accountsError
  useEffect(()=>{if(r.status!=='PROCESSING')return;let active=true;async function check(){try{const {data,error}=await createClient().rpc('fivip_customer_request_paid_out',{p_id:r.id});if(active&&!error)setReady(data===true)}catch{}}void check();const timer=setInterval(()=>void check(),10000);return()=>{active=false;clearInterval(timer)}},[r.id,r.status])
  async function process(){
   if(lock.current||!receiveAccount||!sendAccount||accountsError)return
+  if(r.payment_account_id&&!r.payment_proof_path){setError('Falta el comprobante del cliente.');return}
   if(!window.confirm('¿Confirmas que recibiste realmente '+r.gross_amount+' '+r.origin_currency+' en '+receiveAccount.account_label+'?'))return
   lock.current=true;setBusy(true);setError('')
   try{const {data,error}=await createClient().rpc('fivip_process_customer_request',{p_id:r.id,p_receive_account:receive,p_send_account:send,p_method:method,p_reference:reference.trim()||null,p_paid:String(r.gross_amount),p_confirm:true});if(error||!data){setError(error?.message??'No se pudo registrar el ingreso.');return}setMessage('Ingreso registrado. Realiza la transferencia al beneficiario.');router.refresh()}catch{setError('No se pudo confirmar. Actualiza la bandeja antes de repetir.')}finally{lock.current=false;setBusy(false)}
