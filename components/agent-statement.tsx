@@ -1,5 +1,6 @@
 'use client'
 import {useState,useRef} from 'react'
+import {makeStatementXlsx} from '@/lib/statement-xlsx'
 import {createClient} from '@/lib/supabase/client'
 type Agent={id:string,display_name:string}
 type Summary={currency_code:string,opening_balance:string,closing_balance:string,current_balance:string,credits:string,debits:string,recorded_remittance_commissions:string,net_receipt_movements:string,movement_count:number}
@@ -38,7 +39,7 @@ export default function AgentStatement({agents,currencies}:{agents:Agent[],curre
    const result=await query(f,start,100);setReport(result);setApplied({...f});setOffset(start)
   }catch(e){setError(e instanceof Error?e.message:'Error de consulta')}finally{setBusy(false);running.current=false}
  }
- async function exportReport(kind:'csv'|'pdf'){
+ async function exportReport(kind:'xlsx'|'csv'|'pdf'){
   if(!applied||running.current)return
   const f={...applied}
   const win=kind==='pdf'?window.open('','_blank'):null
@@ -52,7 +53,14 @@ export default function AgentStatement({agents,currencies}:{agents:Agent[],curre
    if(all.length!==first.total_rows||new Set(all.map(m=>m.id)).size!==all.length)throw Error('El historial cambió. Genera nuevamente el reporte.')
    const heading=['FIVIP PRO - Estado de cuenta',name(f.agent),f.from+' a '+f.to,'Hora de Lima']
    const rows=[...heading.map(x=>[x]),[],columns,...first.summary.map(summaryRow),[],movementColumns,...all.map(movementRow)]
-   if(kind==='csv'){
+   if(kind==='xlsx'){
+    const data=makeStatementXlsx([
+     {name:'Resumen financiero',rows:[...heading.map(x=>[x]),columns,...first.summary.map(summaryRow)],header:5,numeric:[1,2,3,4,5,6,7],widths:[22,21,20,20,26,24,21,21]},
+     {name:'Movimientos',rows:[...heading.map(x=>[x]),movementColumns,...all.map(movementRow)],header:5,numeric:[3],widths:[24,32,12,22,52,40]}
+    ])
+    const blob=new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='FIVIP-estado-cuenta-'+f.from+'-'+f.to+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
+   }else if(kind==='csv'){
     const blob=new Blob(['\uFEFF'+rows.map(row=>row.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'})
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='FIVIP-estado-cuenta-'+f.from+'-'+f.to+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
    }else if(win){
@@ -76,7 +84,7 @@ export default function AgentStatement({agents,currencies}:{agents:Agent[],curre
  {error&&<p role="alert" className="text-red-400">{error}</p>}
  {report&&applied&&<><p className="text-sm text-zinc-400">{name(applied.agent)} · {applied.from} a {applied.to} · {report.total_rows} movimientos</p>
  <div className="grid gap-3 md:grid-cols-2">{report.summary.map(s=><div key={s.currency_code} className="rounded-lg bg-zinc-800 p-3"><h3 className="font-bold text-[#D4AF37]">{s.currency_code}</h3>{columns.slice(1).map((label,i)=><div key={label} className="flex justify-between gap-2 text-sm"><span>{label}</span><strong>{money(summaryRow(s)[i+1])}</strong></div>)}<p className="mt-2 text-sm">{Number(s.current_balance)>0?'Saldo a favor del agente':Number(s.current_balance)<0?'Saldo a favor de FIVIP':'Sin saldo pendiente'}</p></div>)}</div>
- <div className="flex flex-wrap gap-2"><button disabled={busy} className={btn} onClick={()=>void exportReport('csv')}>Excel (CSV)</button><button disabled={busy} className={btn} onClick={()=>void exportReport('pdf')}>Imprimir / PDF</button></div>
+ <div className="flex flex-wrap gap-2"><button disabled={busy} className={btn} onClick={()=>void exportReport('xlsx')}>Descargar Excel (.xlsx)</button><button disabled={busy} className={btn} onClick={()=>void exportReport('csv')}>CSV</button><button disabled={busy} className={btn} onClick={()=>void exportReport('pdf')}>Imprimir / PDF</button></div>
  <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead><tr>{movementColumns.slice(0,5).map(c=><th className="p-2 text-zinc-400" key={c}>{c}</th>)}</tr></thead><tbody>{report.movements.map(m=><tr key={m.id} className="border-t border-zinc-700">{movementRow(m).slice(0,5).map((v,i)=><td key={i} className="p-2">{i===3?money(v):v}</td>)}</tr>)}</tbody></table></div>
  <div className="flex items-center justify-between gap-2"><button className={btn} disabled={busy||offset===0} onClick={()=>void load(Math.max(0,offset-100),applied)}>Anterior</button><span className="text-xs">{report.total_rows?offset+1:0}–{Math.min(offset+100,report.total_rows)} de {report.total_rows}</span><button className={btn} disabled={busy||offset+100>=report.total_rows} onClick={()=>void load(offset+100,applied)}>Siguiente</button></div>
  <p className="text-xs text-zinc-400">Las comisiones son las registradas en la billetera. Las recepciones no son ganancias del agente. Las monedas no se suman entre sí.</p></>}
