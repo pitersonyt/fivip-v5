@@ -14,6 +14,6 @@ export default function RequestReview({id,status}:{id:string;status:string}){
    if(error){setError('No se pudo actualizar la solicitud.');return}router.refresh()
   }catch{setError('No se pudo confirmar. Actualiza la bandeja.')}finally{setBusy(false)}
  }
- if(status==='REJECTED')return null
+ if(!['PENDING_REVIEW','IN_REVIEW'].includes(status))return null
  return <div className="space-y-2 border-t border-zinc-700 pt-3"><label className="block text-sm">Observación visible para el cliente<textarea className="mt-2 w-full rounded-lg border border-zinc-700 bg-[#101010] p-3 text-white" value={note} onChange={e=>setNote(e.target.value)} maxLength={500} rows={2} disabled={busy}/></label><div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={()=>void change('IN_REVIEW')} className="rounded-lg bg-[#D4AF37] px-3 py-2 font-bold text-black disabled:opacity-50">{status==='IN_REVIEW'?'Actualizar observación':'Tomar solicitud'}</button><button type="button" disabled={busy} onClick={()=>void change('REJECTED')} className="rounded-lg border border-red-600 px-3 py-2 text-red-300">Rechazar</button></div>{error&&<p role="alert" className="text-sm text-red-300">{error}</p>}</div>
 }
