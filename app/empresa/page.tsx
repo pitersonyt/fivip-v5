@@ -210,6 +210,9 @@ export default async function EmpresaPage() {
               {modules.map((module) => {
 
                 const Icon = module.icon
+                if (module.name === 'Remesas' && company.company_id === '4b3e0add-49d9-4657-9952-2ba6c3ee3c7a' && company.can_operate && ['owner','admin'].includes(company.company_role)) {
+                  return <a key={module.name} href="/empresa/remesas" className="rounded-xl border border-[#D4AF37]/50 bg-[#202020] p-4 text-center"><Icon className="mx-auto mb-3 h-8 w-8 text-[#D4AF37]"/><p className="text-sm font-semibold">Remesas</p><p className="mt-3 text-xs text-green-400">Panel operativo</p></a>
+                }
                 if (module.name === 'Agentes' && company.company_id === '4b3e0add-49d9-4657-9952-2ba6c3ee3c7a' && company.can_operate && ['owner','admin'].includes(company.company_role)) {
                   return <a key={module.name} href="/empresa/billeteras" className="rounded-xl border border-[#D4AF37]/50 bg-[#202020] p-4 text-center"><Wallet className="mx-auto mb-3 h-8 w-8 text-[#D4AF37]"/><p className="text-sm font-semibold">Agentes y billeteras</p><p className="mt-3 text-xs text-green-400">Disponible</p></a>
                 }
