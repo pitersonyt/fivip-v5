@@ -3,6 +3,9 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function proxy(request: NextRequest) {
+  // The push webhook authenticates independently using a server-only secret.
+  if (request.nextUrl.pathname === '/api/fivip-push') return NextResponse.next()
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
