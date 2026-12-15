@@ -602,8 +602,6 @@ export default function RemittanceCalculator({
         )}
 
      
-        <details className="rounded-xl border border-zinc-700 p-3 space-y-3">
-          <summary className="cursor-pointer text-sm font-semibold text-[#D4AF37]">Gastos y comisión bancaria {bankFee||Number(extraFee)>0?'· aplicados':''}</summary>
         {d?.currency_code === 'VES' && (
 
           <button
@@ -612,16 +610,16 @@ export default function RemittanceCalculator({
             aria-checked={bankFee}
             disabled={saving || Boolean(registration?.id)}
             onClick={() => setBankFee(v => !v)}
-            className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#242424] p-4 text-left"
+            className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#D4AF37]/40 bg-[#242424] p-3 text-left"
           >
 
             <div>
               <p className="font-bold">
-                Comision bancaria 0.30%
+                Comisión bancaria 0.30%
               </p>
 
               <p className="mt-1 text-xs text-zinc-400">
-                {bankFee ? 'Activada' : 'Desactivada'}
+                {bankFee ? 'Activada · se recalcula la cotización' : 'Desactivada'}
               </p>
             </div>
 
@@ -639,6 +637,8 @@ export default function RemittanceCalculator({
 
         )}
 
+        <details className="rounded-xl border border-zinc-700 p-3 space-y-3">
+          <summary className="cursor-pointer text-sm font-semibold text-[#D4AF37]">Gastos adicionales {Number(extraFee)>0?'· '+extraFee+' '+(d?.currency_code??''):''}</summary>
         <label className="block space-y-2">
 
           <span className="text-sm">
@@ -741,13 +741,21 @@ export default function RemittanceCalculator({
 
             </div>
 
+            <div className="rounded-xl border border-zinc-700 p-3 space-y-1 text-sm">
+              <div className="flex flex-wrap justify-between gap-2">
+                <span className="text-zinc-300">Gastos bancarios cotizados</span>
+                <strong>{money(Number(q.bank_fee_origin), q.origin_currency)}</strong>
+              </div>
+              {d?.currency_code==='VES'&&<p className="text-xs text-zinc-400">Comisión bancaria 0.30%: {bankFee?'activada':'desactivada'}</p>}
+              {Number(extraFee)>0&&<p className="text-xs text-zinc-400">Gastos adicionales indicados: {money(Number(extraFee),q.destination_currency)}</p>}
+              <p className="text-xs text-zinc-400">El resultado y la ganancia estimada se actualizan según la cotización.</p>
+            </div>
             <details className="rounded-xl border border-zinc-700 p-3">
               <summary className="cursor-pointer text-sm text-[#D4AF37]">Ver desglose de costos y comisiones</summary>
             <div className="space-y-3 text-sm">
 
               {[
                 ['Costo estimado', q.estimated_cost],
-                ['Gastos bancarios', q.bank_fee_origin],
                 ['Comision agente', q.agent_commission],
                 ['Comision por acumular', q.commission_to_wallet],
               ].map(([label, value]) => (
@@ -869,7 +877,7 @@ export default function RemittanceCalculator({
         ) : (
 
           <p className="py-8 text-center text-sm text-zinc-400">
-            Selecciona las monedas e introduce un monto.
+            {customer === 'agent' && !agentId ? 'Selecciona el agente para calcular la cotización.' : 'Selecciona las monedas e introduce un monto válido.'}
           </p>
 
         )}
