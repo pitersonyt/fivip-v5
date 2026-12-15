@@ -18,7 +18,7 @@ import { LoginForm } from '@/components/auth/login-form'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
 
 export const metadata: Metadata = {
-  title: 'Iniciar sesión | FIVIP PRO',
+  title: 'Iniciar sesión',
 }
 
 const services = [

@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import { cn } from '@/lib/utils'
 
 export function BrandLogo({
@@ -9,12 +10,14 @@ export function BrandLogo({
 }) {
   return (
     <div className={cn('flex items-center gap-3', className)}>
-      <div
-        aria-hidden="true"
-        className="flex size-11 items-center justify-center rounded-full border-2 border-[#D4AF37] bg-[#101010] text-sm font-bold text-[#D4AF37]"
-      >
-        FV
-      </div>
+      <Image
+        src="/fivip-logo.webp"
+        alt="Logo FIVIP PRO"
+        width={48}
+        height={48}
+        className="size-12 shrink-0 rounded-full object-contain"
+        unoptimized
+      />
 
       <div className="flex flex-col leading-none">
         <span

@@ -4,7 +4,7 @@ import {createClient} from '@/lib/supabase/client'
 
 const key=process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
 function decode(s:string){const base=s.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(base.padEnd(Math.ceil(base.length/4)*4,'=')),c=>c.charCodeAt(0))}
-const workerPath='/fivip-sw.js?v=2463'
+const workerPath='/fivip-sw.js?v=brand1'
 async function refreshWorker(){
  const reg=await navigator.serviceWorker.register(workerPath,{scope:'/',updateViaCache:'none'})
  const expected=new URL(workerPath,window.location.origin).href
@@ -47,7 +47,7 @@ export default function PushToggle(){
  }
  async function updateReceiver(){
   setBusy(true);setMessage('')
-  try{await refreshWorker();setMessage('Receptor actualizado: avisos detallados y vencimientos V246.3.')}
+  try{await refreshWorker();setMessage('Receptor actualizado: avisos con logo oficial FIVIP PRO.')}
   catch(e){setMessage(e instanceof Error?e.message:'No se pudo actualizar.')}
   finally{setBusy(false)}
  }

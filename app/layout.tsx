@@ -8,31 +8,26 @@ const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono'
 
 export const metadata: Metadata = {
   title: {
-    default: 'FIVIP V5',
-    template: '%s | FIVIP V5',
+    default: 'FIVIP PRO V6',
+    template: '%s | FIVIP PRO V6',
   },
   description: 'Sistema administrativo FIVIP PRO para operaciones de remesas y servicios financieros.',
-  applicationName: 'FIVIP V5',
-  generator: 'v0.app',
+  applicationName: 'FIVIP PRO V6',
   appleWebApp: {
     capable: true,
-    title: 'FIVIP V5',
+    title: 'FIVIP PRO V6',
     statusBarStyle: 'black-translucent',
   },
   formatDetection: { telephone: false },
   icons: {
-    icon: [
-      { url: '/icon-light-32x32.png', media: '(prefers-color-scheme: light)' },
-      { url: '/icon-dark-32x32.png', media: '(prefers-color-scheme: dark)' },
-      { url: '/icon.svg', type: 'image/svg+xml' },
-    ],
-    apple: '/apple-icon.png',
+    icon: [{ url: '/fivip-favicon.png', sizes: '32x32', type: 'image/png' }],
+    apple: [{ url: '/fivip-apple-icon.png', sizes: '180x180', type: 'image/png' }],
   },
 }
 
 export const viewport: Viewport = {
   colorScheme: 'light',
-  themeColor: '#0f1b3d',
+  themeColor: '#101010',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',

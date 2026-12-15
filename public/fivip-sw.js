@@ -6,7 +6,7 @@ self.addEventListener('push',event=>{
  const title=typeof data.title==='string'&&data.title?data.title:'FIVIP PRO'
  const body=typeof data.body==='string'&&data.body?data.body:'Tienes un nuevo aviso. Abre FIVIP para consultarlo.'
  event.waitUntil(self.registration.showNotification(title,{
- body,icon:'/apple-icon.png',tag:typeof data.id==='string'&&data.id?data.id:undefined,
+ body,icon:'/fivip-icon-192.png',tag:typeof data.id==='string'&&data.id?data.id:undefined,
  data:{url:allowedPaths.includes(data.url)?data.url:'/'}
  }))
 })
