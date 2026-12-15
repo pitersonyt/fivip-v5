@@ -183,7 +183,13 @@ const remainingDays = validExpiry
 
           <div className="fivip-module-grid grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
 
-            {services.map(({ name, icon: Icon }) => (
+            {services.map(({ name, icon: Icon }) => name === 'Remesas' ? (
+              <a key={name} href="/cliente/remesas" className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-[#D4AF37]/50 bg-[#292216] p-3 sm:p-4 md:min-h-36 focus-visible:outline-2 focus-visible:outline-[#D4AF37]">
+                <Icon className="h-8 w-8 text-[#D4AF37]" />
+                <span className="text-center text-sm font-semibold">{name}</span>
+                <span className="text-xs text-[#D4AF37]">Tasas y calculadora →</span>
+              </a>
+            ) : (
               <div
                 key={name}
                 className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-zinc-800 bg-[#202020] p-3 sm:p-4 md:min-h-36"
