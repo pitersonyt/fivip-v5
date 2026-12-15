@@ -12,8 +12,8 @@ export default async function Page(){
  const admin=await db.rpc('fivip_is_super_admin')
  const legacy=!admin.error&&admin.data===true
  const modules=[
- {name:'Nueva remesa',description:'Cotizar y registrar envíos',href:'/remittances',icon:ArrowLeftRight,legacy:true},
- {name:'Historial de remesas',description:'Revisar, enviar y gestionar operaciones',href:'/remittances/historial',icon:History,legacy:true},
+ {name:'Nueva remesa',description:'Cotizar y registrar envíos',href:'/empresa/remesas/nueva',icon:ArrowLeftRight,legacy:false},
+ {name:'Historial de remesas',description:'Revisar, enviar y gestionar operaciones',href:'/empresa/remesas/historial',icon:History,legacy:false},
  {name:'Cuentas bancarias',description:'Cuentas, canales y referencias',href:'/bank-accounts',icon:Landmark,legacy:true},
  {name:'Saldos bancarios',description:'Conciliación y movimientos',href:'/bank-accounts/saldos',icon:Wallet,legacy:true},
  {name:'Tasas de cambio',description:'Publicación y gestión de tasas',href:'/empresa/tasas/'+company,icon:Coins,legacy:false},
