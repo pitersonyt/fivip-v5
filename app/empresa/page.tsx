@@ -1,3 +1,4 @@
+import NotificationBell from '@/components/notification-bell'
 import { redirect } from 'next/navigation'
 import {
   Building2,
@@ -90,6 +91,7 @@ export default async function EmpresaPage() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5">
 
           <BrandLogo />
+          <NotificationBell />
           {canReturnToAdmin && (
             <a
               href="/dashboard"
