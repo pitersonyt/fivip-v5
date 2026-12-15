@@ -58,6 +58,7 @@ export default function RemittanceDetails({
    expectedDeposit,
   originCurrency,
   onRegister,
+  compact = false,
 }: {
   accounts: RemittanceAccount[]
    agentId: string
@@ -72,6 +73,7 @@ export default function RemittanceDetails({
   registered?: boolean
    expectedDeposit: number | undefined
   originCurrency: string
+  compact?: boolean
   onRegister?: (details: RegistrationDetails) => void
 }) {
 
@@ -99,7 +101,7 @@ export default function RemittanceDetails({
         : '')
   )
 
-  const [method, setMethod] = useState('')
+  const [method, setMethod] = useState(destinationChannel === 'zelle' ? 'Zelle' : destinationChannel === 'paypal' ? 'PayPal' : destinationCurrency === 'USDT' ? 'Transferencia USDT' : '')
   const [beneficiary, setBeneficiary] = useState('')
   const [copied, setCopied] = useState('')
   
@@ -133,7 +135,7 @@ export default function RemittanceDetails({
 
   return (
 
-    <div className="space-y-5 border-t border-zinc-700 pt-5">
+    <div className={compact ? "grid gap-3 sm:grid-cols-2" : "space-y-5 border-t border-zinc-700 pt-5"}>
 
       {customer === 'premium' && (
         <label className="block space-y-2">
@@ -159,10 +161,7 @@ export default function RemittanceDetails({
         </label>
       )}
 
-      <h3 className="font-bold text-[#D4AF37]">
-
-        1. Recibimos el dinero
-      </h3>
+      <label className={compact ? "space-y-2" : "block space-y-2"}><span className="text-sm font-bold text-[#D4AF37]">Cuenta donde recibimos</span>
 
       <select
         value={accountId}
@@ -183,7 +182,7 @@ export default function RemittanceDetails({
 
         ))}
 
-      </select>
+      </select></label>
 
       {!receiving.length && (
 
@@ -202,9 +201,7 @@ export default function RemittanceDetails({
       )}
 
     
-      <h3 className="font-bold text-[#D4AF37]">
-        2. Enviamos al beneficiario
-      </h3>
+      
 
       <label className="block space-y-2">
 
@@ -237,7 +234,7 @@ export default function RemittanceDetails({
       <label className="block space-y-2">
 
         <span className="text-sm">
-          Cuenta FIVIP desde donde enviamos
+          Cuenta desde donde enviamos
         </span>
 
         <select
@@ -271,14 +268,14 @@ export default function RemittanceDetails({
 
       )}
 
-      <label className="block space-y-2">
+      <label className={compact ? "block space-y-2 sm:col-span-2" : "block space-y-2"}>
 
         <span className="text-sm font-bold">
           Datos del beneficiario
         </span>
 
         <textarea
-          rows={5}
+          rows={compact ? 3 : 5}
           value={beneficiary}
           onChange={e => setBeneficiary(e.target.value)}
           maxLength={3000}
@@ -298,11 +295,11 @@ export default function RemittanceDetails({
         type="button"
         disabled={!beneficiary.trim()}
         onClick={() => copyText(beneficiary)}
-        className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/50 p-3 text-sm font-bold text-[#D4AF37] disabled:opacity-40"
+        className="flex w-fit items-center justify-center gap-2 rounded-lg border border-[#D4AF37]/50 px-3 py-2 text-xs font-semibold text-[#D4AF37] disabled:opacity-40"
       >
 
         <Copy className="h-4 w-4" />
-        COPIAR DATOS DEL BENEFICIARIO
+        Copiar datos
 
       </button>
 
@@ -317,10 +314,10 @@ export default function RemittanceDetails({
     
    
      
-      <div className="space-y-3 rounded-xl bg-[#242424] p-4">
+      <div className={compact ? "space-y-2 rounded-xl bg-[#242424] p-3 sm:col-span-2" : "space-y-3 rounded-xl bg-[#242424] p-4"}>
 
         <p className="font-bold text-green-400">
-          PAGO RECIBIDO
+          Confirmar pago recibido
         </p>
 
         <p className="text-2xl font-bold">
@@ -365,7 +362,7 @@ export default function RemittanceDetails({
           paymentReference: paymentReference.trim(),
           paidAmount: Number(expectedDeposit),
         })}
-        className="w-full rounded-xl bg-[#D4AF37] p-4 font-bold text-black disabled:cursor-not-allowed disabled:opacity-40"
+        className="w-full rounded-xl bg-[#D4AF37] p-4 font-bold text-black disabled:cursor-not-allowed disabled:opacity-40 sm:col-span-2"
       >
 
         {saving
@@ -376,8 +373,8 @@ export default function RemittanceDetails({
 
       </button>
 
-      <p className="text-xs text-zinc-400">
-        El ingreso sera contabilizado automaticamente.
+      <p className="text-xs text-zinc-400 sm:col-span-2">
+        El ingreso se contabiliza automáticamente.
         La remesa quedara pendiente de envio.
       </p>
 
