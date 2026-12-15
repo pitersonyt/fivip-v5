@@ -129,12 +129,14 @@ export default function RemittanceCalculator({
   quoteAction,
   premiumCustomers = [],
   registerAction,
+  newRemittanceHref = '/remittances',
 }: {
   channels: Channel[]
   accounts: RemittanceAccount[]
   agents: RemittanceAgent[]
   quoteAction: (input: QuoteInput) => Promise<QuoteResult>
   premiumCustomers?: PremiumCustomer[]
+  newRemittanceHref?: string
   registerAction?: (input: RegisterInput) => Promise<RegisterResult>
 }) {
 
@@ -697,7 +699,7 @@ export default function RemittanceCalculator({
               ID: {registration.id}
             </p>
 
-            <a href="/remittances"
+            <a href={newRemittanceHref}
               className="block rounded-xl bg-[#D4AF37] p-3 text-center font-bold text-black">
               NUEVA REMESA
             </a>
