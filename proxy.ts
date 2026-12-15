@@ -18,7 +18,19 @@ export async function proxy(request: NextRequest) {
   }})
   const toLogin=()=>{const next=request.nextUrl.clone();next.pathname='/login';next.search='';const out=NextResponse.redirect(next);response.cookies.getAll().forEach(c=>out.cookies.set(c));out.headers.set('Cache-Control','private, no-store');return out}
   if (!publicRoutes.includes(path) && !(await isCustomer(db))) return toLogin()
-  if (publicRoutes.includes(path)) await db.auth.getUser()
+  // Opening the login URL again must resume an existing verified customer session.
+  // Never redirect POST requests: server actions need their original endpoint.
+  if (path === '/login' && (request.method === 'GET' || request.method === 'HEAD')) {
+    if (await isCustomer(db)) {
+      const next = request.nextUrl.clone()
+      next.pathname = '/cliente'
+      next.search = ''
+      const out = NextResponse.redirect(next)
+      response.cookies.getAll().forEach(c => out.cookies.set(c))
+      out.headers.set('Cache-Control','private, no-store')
+      return out
+    }
+  } else if (publicRoutes.includes(path)) await db.auth.getUser()
   response.headers.set('Cache-Control','private, no-store')
   return response
 }
