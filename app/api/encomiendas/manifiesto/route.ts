@@ -14,6 +14,8 @@ export async function GET(request: Request) {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return new Response('No autorizado.', { status: 401 })
+  const { data: isAdmin, error: roleError } = await supabase.rpc('fivip_is_super_admin')
+  if (roleError || isAdmin !== true) return new Response('Acceso no autorizado.', { status: 403, headers: { 'Cache-Control': 'no-store' } })
 
   const fecha = new URL(request.url).searchParams.get('fecha') ?? ''
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return new Response('Fecha inválida.', { status: 400 })
