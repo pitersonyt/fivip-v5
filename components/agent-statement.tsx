@@ -8,7 +8,7 @@ type Report={agent_id:string,from:string,to:string,total_rows:number,summary:Sum
 type Filters={agent:string,from:string,to:string,currency:string}
 const field='w-full rounded-lg border border-zinc-700 bg-[#101010] p-2 text-white'
 const btn='rounded-lg border border-[#D4AF37]/50 px-3 py-2 text-[#D4AF37] disabled:opacity-40'
-const labels:Record<string,string>={receipt_credit:'Recepción acreditada',receipt_reversal:'Recepción anulada',remittance_commission:'Comisión de remesa',settlement_payment:'Pago al agente',settlement_collection:'Cobro al agente'}
+const labels:Record<string,string>={receipt_credit:'Recepción acreditada',receipt_reversal:'Recepción anulada',remittance_commission:'Comisión de remesa',settlement_payment:'Pago al agente',settlement_collection:'Cobro al agente',settlement_payment_reversal:'Anulación de pago al agente',settlement_collection_reversal:'Anulación de cobro al agente'}
 const money=(v:string)=>Number(v).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:8})
 const stamp=(v:string)=>new Date(v).toLocaleString('es-PE',{timeZone:'America/Lima'})
 const columns=['Moneda','Saldo inicial','Ingresos','Egresos','Comisiones de remesas','Recepciones netas','Saldo final','Saldo actual']
