@@ -1,5 +1,6 @@
 'use client'
 import { useEffect,useState } from 'react'
+import PlanComparison,{type Comparison} from '@/components/cliente/plan-comparison'
 import CustomerRequestForm from '@/components/cliente/request-form'
 import { ArrowLeftRight } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -23,14 +24,21 @@ export function CustomerRateCalculator({channels,plan}:{channels:CustomerChannel
  const inputDecimals=decimals((mode==='send'?o:d)?.currency_code??'')
  const valid=Boolean(o&&d)&&/^\d+(?:\.\d+)?$/.test(amount)&&Number(amount)>0&&Number(amount)<=10000000000&&(amount.split('.')[1]?.length??0)<=inputDecimals
  const key=JSON.stringify([origin,destination,amount,mode])
- const [result,setResult]=useState<{key:string;quote?:Quote;error?:string}|null>(null)
+ const [result,setResult]=useState<{key:string;quote?:Quote;comparison?:Comparison;error?:string}|null>(null)
  useEffect(()=>{
    if(!valid)return
    let active=true
    const timer=setTimeout(async()=>{try{
     const [p_origin,p_destination,p_amount,p_mode]=JSON.parse(key) as [string,string,string,string]
-    const {data,error}=await createClient().rpc('fivip_customer_remittance',{p_origin,p_destination,p_amount,p_mode})
-    if(active)setResult(error||!data?{key,error:'Esta ruta o monto no está disponible. Consulta con FIVIP.'}:{key,quote:data as Quote})
+    const db=createClient(),args={p_origin,p_destination,p_amount,p_mode}
+    const [{data,error},compare]=await Promise.all([db.rpc('fivip_customer_remittance',args),db.rpc('fivip_customer_plan_comparison',args).then(r=>r,()=>null)])
+    if(active){
+     if(error||!data){setResult({key,error:'Esta ruta o monto no está disponible. Consulta con FIVIP.'});return}
+     const quote=data as Quote,c=compare?.error?null:compare?.data as Comparison|null|undefined
+     const own=c&&(quote.plan_code==='PREMIUM'?c.premium:c.standard)
+     const validComparison=own&&c&&own.published_at===quote.published_at&&Number(own.gross_amount)===Number(quote.gross_amount)&&Number(own.destination_amount)===Number(quote.destination_amount)&&Number(own.commercial_rate)===Number(quote.commercial_rate)
+     setResult({key,quote,comparison:validComparison?c:undefined})
+    }
    }catch{if(active)setResult({key,error:'No se pudo cotizar. Inténtalo nuevamente.'})}},350)
    return()=>{active=false;clearTimeout(timer)}
  },[key,valid])
@@ -59,6 +67,7 @@ export function CustomerRateCalculator({channels,plan}:{channels:CustomerChannel
  <div className="rounded-xl bg-[#242424] p-4"><p className="text-sm text-zinc-300">Tú envías</p><p className="mt-2 break-words text-2xl font-bold">{q?money(q.gross_amount,q.origin_currency):'—'} {o?.currency_code}</p></div>
  <div className="flex justify-center text-[#D4AF37]" aria-hidden="true"><ArrowLeftRight size={20}/></div>
  <div className="rounded-xl border border-[#D4AF37]/30 bg-[#292216] p-4"><p className="text-sm text-zinc-300">Tu beneficiario recibe</p><p className="mt-2 break-words text-3xl font-bold text-[#D4AF37]">{q?money(q.destination_amount,q.destination_currency):'—'} {d?.currency_code}</p></div>
+ <PlanComparison quote={q} comparison={current?.comparison} mode={mode}/>
  <p className="text-xs text-zinc-300">Estimación antes de posibles gastos bancarios y otros cargos. Confirma el importe final con FIVIP. No registra envíos ni pagos.</p>
  {q&&o&&d&&<CustomerRequestForm key={key+':'+q.published_at+':'+q.gross_amount+':'+q.destination_amount} origin={o.id} destination={d.id} amount={amount} mode={mode} quote={q}/>}
  <a href={support} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center rounded-xl bg-[#D4AF37] px-4 text-center font-bold text-black">Consultar envío por WhatsApp</a>
