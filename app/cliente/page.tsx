@@ -152,6 +152,28 @@ const remainingDays = validExpiry
 )}
         </section>
 
+        {premium && (
+          <section className="mb-5 space-y-3 rounded-xl border border-[#D4AF37]/40 bg-[#181818] p-4">
+            <a href="/cliente/membresia" className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm text-zinc-300">Tu ahorro Premium acumulado</span>
+              <strong className="text-xl tabular-nums text-[#D4AF37]">{benefits.error || benefits.data?.real_total == null || !Number.isFinite(Number(benefits.data.real_total)) ? 'No disponible' : 'US$ ' + Number(benefits.data.real_total).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} →</strong>
+            </a>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="rounded-lg border border-zinc-700 p-3">
+                <p className="flex items-center gap-2 text-sm font-bold"><Tv className="h-4 w-4 text-[#D4AF37]"/> FAZZIL TV incluido</p>
+                <p className="mt-1 text-xs text-zinc-300">Sin costo adicional con Premium.</p>
+                <a href="https://wa.me/51903471428?text=Hola%20FIVIP%2C%20quiero%20solicitar%20la%20activacion%20de%20FAZZIL%20TV%20con%20mi%20membresia%20Premium." target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[#D4AF37]">Solicitar activación →</a>
+              </div>
+              <div className="rounded-lg border border-zinc-700 p-3">
+                <p className="flex items-center gap-2 text-sm font-bold"><Package className="h-4 w-4 text-[#D4AF37]"/> Encomiendas</p>
+                <p className="mt-1 text-xs text-zinc-300">Ahorra US$1 por kg en los primeros 10 kg elegibles, hasta US$10.</p>
+                <a href="/cliente/membresia" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[#D4AF37]">Ver beneficios →</a>
+              </div>
+            </div>
+            <a href="/cliente/membresia" className="flex min-h-11 items-center justify-center rounded-lg border border-[#D4AF37]/40 px-3 text-sm font-bold text-[#D4AF37]">Todos mis beneficios Premium →</a>
+          </section>
+        )}
+
         {plan === 'STANDARD' && (
           <a href="/cliente/membresia" className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-[#D4AF37]/30 bg-[#181818] px-4 py-3">
             <span className="text-sm text-zinc-300">Podrías haber ahorrado con Premium</span>
