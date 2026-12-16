@@ -151,6 +151,7 @@ const remainingDays = validExpiry
 )}
         </section>
 
+        <section className="mb-5 rounded-xl border border-[#D4AF37]/50 bg-[#292216] p-4"><p className="text-sm font-bold text-[#D4AF37]">STANDARD vs. PREMIUM</p><div className="mt-3 grid grid-cols-2 gap-2 text-sm"><div className="rounded-lg bg-[#181818] p-3"><p className="font-bold">Standard</p><p className="text-zinc-300">Sin mensualidad</p></div><div className="rounded-lg border border-[#D4AF37]/50 bg-[#181818] p-3"><p className="font-bold text-[#D4AF37]">Premium</p><p className="text-zinc-300">US$10 / mes</p></div></div><p className="mt-3 text-sm text-zinc-300">{premium?'Consulta cuánto ahorras en cada envío.':'Descubre cuánto podrías ahorrar en cada envío.'}</p><a href="/cliente/remesas" className="mt-3 flex min-h-11 items-center justify-center rounded-lg bg-[#D4AF37] px-3 text-center text-sm font-bold text-black">Comparar ahorro en moneda local y USD →</a></section>
         <section
           id="puntos"
           className="mb-8 scroll-mt-6 rounded-2xl border border-[#D4AF37]/40 bg-[#292216] p-5 md:p-6"
