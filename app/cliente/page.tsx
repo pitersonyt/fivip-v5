@@ -45,7 +45,7 @@ export default async function ClientePage() {
     redirect('/login')
   }
 
- const [profile, membership, balance, membershipDetails] = await Promise.all([
+ const [profile, membership, balance, membershipDetails, benefits] = await Promise.all([
     supabase
       .from('customer_profiles')
      .select('full_name, country, whatsapp')
@@ -60,6 +60,7 @@ supabase
   .select('expires_at')
   .eq('user_id', user.id)
   .maybeSingle(),
+    supabase.rpc('fivip_customer_benefits_summary'),
   ])
 
   const name = profile.data?.full_name || 'Cliente FIVIP'
@@ -151,7 +152,13 @@ const remainingDays = validExpiry
 )}
         </section>
 
-        <section className="mb-5 rounded-xl border border-[#D4AF37]/50 bg-[#292216] p-4"><p className="text-sm font-bold text-[#D4AF37]">STANDARD vs. PREMIUM</p><div className="mt-3 grid grid-cols-2 gap-2 text-sm"><div className="rounded-lg bg-[#181818] p-3"><p className="font-bold">Standard</p><p className="text-zinc-300">Sin mensualidad</p></div><div className="rounded-lg border border-[#D4AF37]/50 bg-[#181818] p-3"><p className="font-bold text-[#D4AF37]">Premium</p><p className="text-zinc-300">US$10 / mes</p></div></div><p className="mt-3 text-sm text-zinc-300">{premium?'Consulta cuánto ahorras en cada envío.':'Descubre cuánto podrías ahorrar en cada envío.'}</p><a href="/cliente/remesas" className="mt-3 flex min-h-11 items-center justify-center rounded-lg bg-[#D4AF37] px-3 text-center text-sm font-bold text-black">Comparar ahorro en moneda local y USD →</a></section>
+        {plan === 'STANDARD' && (
+          <a href="/cliente/membresia" className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-[#D4AF37]/30 bg-[#181818] px-4 py-3">
+            <span className="text-sm text-zinc-300">Podrías haber ahorrado con Premium</span>
+            <span className="shrink-0 font-bold tabular-nums text-[#D4AF37]">{benefits.error || benefits.data?.potential_total == null || !Number.isFinite(Number(benefits.data.potential_total)) ? 'No disponible' : 'US$ ' + Number(benefits.data.potential_total).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} →</span>
+          </a>
+        )}
+
         <section
           id="puntos"
           className="mb-8 scroll-mt-6 rounded-2xl border border-[#D4AF37]/40 bg-[#292216] p-5 md:p-6"
