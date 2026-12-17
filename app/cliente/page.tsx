@@ -48,7 +48,7 @@ export default async function ClientePage() {
  const [profile, membership, balance, membershipDetails, benefits] = await Promise.all([
     supabase
       .from('customer_profiles')
-     .select('full_name, country, whatsapp')
+     .select('full_name, country, whatsapp, document_country, document_type, document_number')
       .eq('id', user.id)
       .maybeSingle(),
 
@@ -104,6 +104,7 @@ const remainingDays = validExpiry
       ? 'No disponible'
       : `${balance.data} FP`
 
+  if (!profile.error && (!profile.data?.full_name || !profile.data?.country || !profile.data?.whatsapp || !profile.data?.document_country || !profile.data?.document_type || !profile.data?.document_number)) return <main className="min-h-dvh bg-[#101010] p-4 text-white"><div className="mx-auto max-w-md space-y-4"><BrandLogo/><CustomerProfileForm fullName={profile.data?.full_name} country={profile.data?.country} whatsapp={profile.data?.whatsapp} documentCountry={profile.data?.document_country} documentType={profile.data?.document_type} documentNumber={profile.data?.document_number}/><SecureSignOut><button type="submit" className="text-sm text-zinc-300">Cerrar sesión</button></SecureSignOut></div></main>
   return (
     <div
       id="inicio"
@@ -280,6 +281,9 @@ const remainingDays = validExpiry
     fullName={profile.data?.full_name}
     country={profile.data?.country}
     whatsapp={profile.data?.whatsapp}
+    documentCountry={profile.data?.document_country}
+    documentType={profile.data?.document_type}
+    documentNumber={profile.data?.document_number}
   />
 </div>
           <SecureSignOut><button type="submit" className="mx-auto flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-5 py-3 text-sm text-zinc-300">Cerrar sesión / cambiar cuenta</button></SecureSignOut>
