@@ -2,6 +2,8 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { BrandLogo } from '@/components/brand-logo'
+import CustomerPayment from '@/components/cliente/customer-payment'
+import CustomerReceipt from '@/components/cliente/customer-receipt'
 import AgentRemittanceForm from '@/components/agent-remittance-form'
 import { ArrowLeft, History } from 'lucide-react'
 
@@ -36,7 +38,7 @@ async function requireAgent() {
     redirect('/agente')
   }
 
-  return { supabase, agent }
+  return { supabase, agent, user }
 }
 
 function money(value: number | string) {
@@ -53,23 +55,25 @@ export default async function AgentRemittancesPage({
 }) {
 
   const { resultado } = await searchParams
-  const { supabase, agent } = await requireAgent()
+  const { supabase, agent, user } = await requireAgent()
 
-  const [ratesResult, historyResult] =
+  const [ratesResult, historyResult, requestsResult] =
     await Promise.all([
 
       supabase.rpc('fivip_agent_published_rates'),
 
       supabase.rpc('fivip_agent_remittances'),
+      supabase.from('fivip_customer_remittance_requests').select('id,remittance_id,status,gross_amount,origin_currency,destination_amount,destination_currency,beneficiary_name,payment_instructions,payment_proof_path,receipt_path,receipt_seen_at,review_note,agent_commission_snapshot').eq('customer_id',user.id).eq('agent_id',agent.agent_id).order('created_at',{ascending:false}).limit(100),
 
     ])
 
-  if (ratesResult.error || historyResult.error) {
+  if (ratesResult.error || historyResult.error || requestsResult.error) {
     throw new Error('No se pudieron cargar las remesas')
   }
 
   const rates = ratesResult.data ?? []
-  const remittances = historyResult.data ?? []
+  const requests=requestsResult.data??[]
+  const remittances = (historyResult.data ?? []).filter(r=>!requests.some(x=>x.remittance_id===r.remittance_id))
   const publication = rates[0]
 
   const messages: Record<string, string> = {
@@ -157,6 +161,19 @@ export default async function AgentRemittancesPage({
 
         </section>
 
+        <section className="space-y-3">
+          <h2 className="text-xl font-bold text-[#D4AF37]">Mis solicitudes</h2>
+          {requests.map(r=><article id={'remesa-'+r.id} key={r.id} className="space-y-3 rounded-xl border border-zinc-700 bg-[#181818] p-4">
+            <p className="font-bold text-[#D4AF37]">{{AWAITING_PAYMENT:'Pendiente de pago y comprobante',PENDING_REVIEW:'Comprobante recibido · Pendiente de verificación',IN_REVIEW:'En revisión',PROCESSING:'Pago verificado · En proceso',COMPLETED:'Remesa completada',REJECTED:'Solicitud rechazada'}[r.status as string]??r.status}</p>
+            <p>{money(r.gross_amount)} {r.origin_currency} → {money(r.destination_amount)} {r.destination_currency}</p><p>Beneficiario: {r.beneficiary_name}</p>
+            <p className="text-sm text-green-300">Comisión {r.status==='COMPLETED'?'de la remesa':'estimada'}: {money(r.agent_commission_snapshot??0)} {r.origin_currency}</p>
+            {r.status==='AWAITING_PAYMENT'&&<CustomerPayment id={r.id} amount={String(r.gross_amount)} currency={r.origin_currency} instructions={r.payment_instructions}/>}
+            {r.payment_proof_path&&<p className="text-sm text-green-300">Comprobante enviado a FIVIP</p>}
+            {r.review_note&&<p className="text-sm">{r.review_note}</p>}
+            {r.status==='COMPLETED'&&r.receipt_path&&<CustomerReceipt key={r.receipt_path} id={r.id} path={r.receipt_path} seen={Boolean(r.receipt_seen_at)}/>}
+          </article>)}
+          {!requests.length&&<p className="text-sm text-zinc-400">Todavía no tienes solicitudes.</p>}
+        </section>
         <section id="historial"
           className="space-y-4 rounded-2xl border border-zinc-800 bg-[#181818] p-5">
 
