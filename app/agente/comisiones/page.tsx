@@ -11,11 +11,11 @@ async function access(){
  if(!user)redirect('/login')
  const {data,error}=await db.rpc('fivip_my_agent_access')
  if(error||data?.[0]?.agent_status!=='active')redirect('/agente')
- return db
+ return {db,agent:data[0]}
 }
 async function request(form:FormData){
  'use server'
- const db=await access()
+ const {db}=await access()
  const period=String(form.get('period')??'')
  if(!/^\d{4}-\d{2}-01$/.test(period))redirect('/agente/comisiones?resultado=Periodo%20invalido')
  const {error}=await db.rpc('fivip_request_monthly_commissions',{p_period:period,p_pay_type:String(form.get('pay_type')??''),p_pay_value:String(form.get('pay_value')??'').trim(),p_holder:String(form.get('holder')??'').trim()})
@@ -24,13 +24,15 @@ async function request(form:FormData){
 const money=(x:number|string)=>Number(x).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:8})
 const date=(s:string)=>new Date(s+'T12:00:00Z').toLocaleDateString('es-PE',{timeZone:'America/Lima'})
 export default async function Page({searchParams}:{searchParams:Promise<{resultado?:string}>}){
- const db=await access()
+ const {db,agent}=await access()
  const {resultado}=await searchParams
  const {data,error}=await db.rpc('fivip_my_commission_periods')
  if(error)throw Error('No se pudieron cargar los períodos')
  const periods=(data??[]) as Period[]
  const {data:requests,error:requestError}=await db.from('fivip_agent_commission_withdrawals').select('period_start,pay_type,pay_value,holder,pay_reference,paid_at').eq('requested_by',(await db.auth.getUser()).data.user?.id??'')
  if(requestError)throw Error('No se pudo cargar el historial de retiros')
+ const {data:movements,error:movementError}=await db.from('fivip_agent_wallet_movements').select('id,amount,created_at,commission_original_currency,commission_original_amount,commission_per_usdt,remittance_id').eq('company_id',agent.company_id).eq('agent_id',agent.agent_id).eq('movement_type','remittance_commission').order('created_at',{ascending:false}).limit(100)
+ if(movementError)throw Error('No se pudo cargar el historial de comisiones')
  return <main className="min-h-dvh bg-[#101010] p-4 text-white sm:p-8"><div className="mx-auto max-w-3xl space-y-5">
  <header className="flex items-center justify-between gap-3"><BrandLogo/><a href="/agente" className="flex items-center gap-2 text-[#D4AF37]"><ArrowLeft size={18}/>Volver</a></header>
  <h1 className="text-2xl font-bold text-[#D4AF37]">Mis comisiones de remesas</h1>
@@ -45,5 +47,6 @@ export default async function Page({searchParams}:{searchParams:Promise<{resulta
   {(requests??[]).filter(r=>r.period_start===p.period_start).map(r=><div key={r.period_start} className="rounded-lg border border-zinc-700 p-3 text-sm"><p>Binance Pay · {r.pay_type==='id'?'ID':'Correo'}: {r.pay_value}</p><p>Titular: {r.holder}</p>{r.pay_reference&&<p className="text-green-400">Referencia de pago: {r.pay_reference}</p>}{r.paid_at&&<p>Pagado: {new Date(r.paid_at).toLocaleString('es-PE',{timeZone:'America/Lima'})}</p>}</div>)}
   {p.request_status==='pending'&&<p className="text-sm text-zinc-400">Pendiente de revisión por FIVIP. Pago en USDT mediante Binance Pay. Aún no se ha efectuado ningún pago.</p>}
  </section>)}
+ <section className="rounded-xl border border-zinc-700 bg-[#181818] p-5 space-y-3"><h2 className="font-bold text-[#D4AF37]">Historial de comisiones · últimas 100</h2>{(movements??[]).map(m=><article key={m.id} className="border-b border-zinc-700 py-3"><p className="font-bold text-green-400">+ {money(m.amount)} USDT</p><p className="text-sm text-zinc-300">{money(m.commission_original_amount)} {m.commission_original_currency} · 1 USDT = {money(m.commission_per_usdt)} {m.commission_original_currency}</p><p className="text-xs text-zinc-400">{new Date(m.created_at).toLocaleString('es-PE',{timeZone:'America/Lima'})} · Remesa #{String(m.remittance_id).slice(0,8).toUpperCase()}</p></article>)}{!movements?.length&&<p className="text-sm text-zinc-400">Sin comisiones registradas.</p>}</section>
  </div></main>
 }
