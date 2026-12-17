@@ -9,7 +9,6 @@ import {
   Wallet,
   ArrowLeftRight,
   History,
-  Image,
   Banknote,
   UserCircle,
   LogOut,
@@ -18,10 +17,9 @@ import {
 
 const modules = [
   { name: 'Nueva remesa', icon: Send },
-  { name: 'Tasas Standard', icon: ArrowLeftRight },
+  { name: 'Tasas', icon: ArrowLeftRight },
   { name: 'Mi billetera', icon: Wallet },
   { name: 'Historial de remesas', icon: History },
-  { name: 'Imagen de tasas', icon: Image },
   { name: 'Retirar comisiones', icon: Banknote },
   { name: 'Mi perfil', icon: UserCircle },
 ]
@@ -184,10 +182,10 @@ export default async function AgentPage() {
       ? '/agente/remesas'
       : module.name === 'Historial de remesas'
         ? '/agente/remesas#historial'
-        : module.name === 'Tasas Standard'
+        : module.name === 'Tasas'
           ? '/agente/tasas'
-          : module.name === 'Imagen de tasas'
-            ? '/agente/tasas#imagen'
+          : module.name === 'Retirar comisiones'
+            ? '/agente/comisiones'
             : null
 
   const content = (
