@@ -44,8 +44,8 @@ export async function updateCustomerProfile(
   ).trim()
 
   const whatsapp = String(
-    formData.get('whatsapp') ?? ''
-  ).trim().replace(/[\s()-]/g, '')
+    formData.get('phone_prefix') ?? ''
+  ).trim() + String(formData.get('phone_local') ?? '').replace(/[\s()-]/g, '')
 
   if (fullName.length < 3 || fullName.length > 120) {
     return {
@@ -54,7 +54,11 @@ export async function updateCustomerProfile(
     }
   }
 
-  if (country.length > 80) {
+  const document_country = String(formData.get('document_country') ?? '').trim()
+  const document_type = String(formData.get('document_type') ?? '').trim()
+  const document_number = String(formData.get('document_number') ?? '').trim().toUpperCase()
+  if (!/^[A-Z]{2}$/.test(document_country) || document_type.length < 2 || document_type.length > 60 || !/^[A-Z0-9][A-Z0-9 .-]{2,39}$/.test(document_number)) return {error:'Completa los datos de tu documento.',success:null}
+  if (!country || country.length > 80) {
     return {
       error: 'El país seleccionado no es válido.',
       success: null,
@@ -62,7 +66,6 @@ export async function updateCustomerProfile(
   }
 
   if (
-    whatsapp &&
     !/^\+[1-9]\d{6,14}$/.test(whatsapp)
   ) {
     return {
@@ -76,7 +79,10 @@ export async function updateCustomerProfile(
     .update({
       full_name: fullName,
       country: country || null,
-      whatsapp: whatsapp || null,
+      whatsapp,
+      document_country,
+      document_type,
+      document_number,
     })
     .eq('id', user.id)
     .select('id')
