@@ -2,7 +2,16 @@ import Link from 'next/link'
 import { BrandLogo } from '@/components/brand-logo'
 import { ShieldCheck, Users, ArrowRight, LockKeyhole } from 'lucide-react'
 
-export const metadata = {title:'Portal privado | FIVIP PRO',description:'Acceso para agentes y administradores autorizados de FIVIP PRO.'}
+const portalUrl = 'https://fivip-pro-gestion.vercel.app/portal'
+const bannerUrl = portalUrl + '/banner.png'
+const title = 'FIVIP PRO V6 · Agentes y Administradores'
+const description = 'Portal oficial de gestión FIVIP PRO. Remesas, comisiones y operaciones.'
+export const metadata = {
+ title: { absolute: title },
+ description,
+ openGraph: { type: 'website', locale: 'es_PE', siteName: 'FIVIP PRO', title, description, url: portalUrl, images: [{url: bannerUrl, width: 1200, height: 630, type: 'image/png', alt: 'FIVIP PRO V6 · Portal de agentes y administradores'}] },
+ twitter: { card: 'summary_large_image', title, description, images: [bannerUrl] },
+}
 
 export default function PrivatePortal(){
  return <main className="min-h-dvh bg-[#101010] px-4 py-8 text-white">
