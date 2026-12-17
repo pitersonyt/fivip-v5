@@ -1,7 +1,7 @@
 'use client'
 import {useEffect,useState,useCallback} from 'react'
 import {createClient} from '@/lib/supabase/client'
-import {Bell} from 'lucide-react'
+import {Bell,X} from 'lucide-react'
 import PushToggle from '@/components/push-toggle'
 type Notice={id:string;title:string;created_at:string}
 export default function CustomerNotices({userId}:{userId:string}){
@@ -10,5 +10,11 @@ export default function CustomerNotices({userId}:{userId:string}){
  useEffect(()=>{void load();const timer=setInterval(()=>{if(document.visibilityState==='visible')void load()},15000);window.addEventListener('focus',load);return()=>{clearInterval(timer);window.removeEventListener('focus',load)}},[load])
  const unread=items.filter(n=>!seen.includes(n.id))
  async function mark(){const ids=unread.map(x=>x.id);if(!ids.length)return;const {error}=await createClient().from('fivip_notification_reads').upsert(ids.map(id=>({notification_id:id,user_id:userId})),{onConflict:'notification_id,user_id',ignoreDuplicates:true});if(!error)setSeen(prev=>[...new Set([...prev,...ids])]);else await load()}
- return <section className="mb-5 space-y-3 rounded-xl border border-[#D4AF37]/40 bg-[#181818] p-3"><button type="button" onClick={()=>{setOpen(!open);void load()}} className="flex w-full items-center gap-2 text-left font-bold text-[#D4AF37]" aria-expanded={open}><Bell size={20}/> Notificaciones {unread.length>0&&<span className="rounded-full bg-red-600 px-2 text-xs text-white">{unread.length}</span>}</button><PushToggle/>{open&&<div className="space-y-2"><button type="button" onClick={()=>void mark()} className="text-xs text-[#D4AF37]">Marcar todas como leídas</button>{items.length===0?<p className="text-sm text-zinc-400">Sin avisos.</p>:items.map(n=><a key={n.id} href="/cliente/solicitudes" className={'block rounded-lg border border-zinc-700 p-3 text-sm '+(seen.includes(n.id)?'':'bg-[#292216]')}><p>{n.title}</p><p className="text-xs text-zinc-400">{new Date(n.created_at).toLocaleString('es-PE',{timeZone:'America/Lima'})}</p></a>)}</div>}</section>
+ return <div className="relative">
+ <button type="button" aria-label={'Notificaciones'+(unread.length?' ('+unread.length+' sin leer)':'')} aria-expanded={open} onClick={()=>{setOpen(!open);void load()}} className="relative flex h-11 w-11 items-center justify-center rounded-full text-[#D4AF37]"><Bell size={26}/>{unread.length>0&&<span className="absolute right-0 top-0 min-w-5 rounded-full bg-red-600 px-1 text-center text-xs font-bold text-white">{unread.length}</span>}</button>
+ {open&&<><button type="button" aria-label="Cerrar notificaciones" className="fixed inset-0 z-40 bg-black/40" onClick={()=>setOpen(false)}/><section aria-label="Centro de notificaciones" className="fixed inset-x-3 top-20 z-50 max-h-[75dvh] overflow-y-auto rounded-2xl border border-[#D4AF37]/50 bg-[#181818] p-4 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96">
+ <div className="mb-4 flex items-center justify-between"><h2 className="font-bold text-[#D4AF37]">Notificaciones</h2><button type="button" aria-label="Cerrar" onClick={()=>setOpen(false)} className="p-2"><X size={20}/></button></div>
+ <PushToggle/>
+ <div className="mt-4 space-y-2 border-t border-zinc-700 pt-3"><button type="button" onClick={()=>void mark()} className="text-xs text-[#D4AF37]">Marcar todas como leídas</button>{items.length===0?<p className="text-sm text-zinc-400">Sin avisos.</p>:items.map(n=><a key={n.id} href="/cliente/solicitudes" className={'block rounded-lg border border-zinc-700 p-3 text-sm '+(seen.includes(n.id)?'':'bg-[#292216]')}><p>{n.title}</p><p className="text-xs text-zinc-400">{new Date(n.created_at).toLocaleString('es-PE',{timeZone:'America/Lima'})}</p></a>)}</div></section></>}
+ </div>
 }
