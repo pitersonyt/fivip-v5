@@ -67,7 +67,7 @@ if (isAuthConfirm || isRegister || isRecovery) {
   return response
 }
 
-  const isClientRoute = ['/cliente','/cliente/remesas','/cliente/solicitudes','/cliente/tasas'].includes(pathname)
+  const isClientRoute = ['/cliente','/cliente/remesas','/cliente/solicitudes','/cliente/tasas','/cliente/cuenta','/cliente/membresia'].includes(pathname)
 
   if (!user || userError) {
     if (isLogin) return response
