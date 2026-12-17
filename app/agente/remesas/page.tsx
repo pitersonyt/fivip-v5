@@ -39,86 +39,6 @@ async function requireAgent() {
   return { supabase, agent }
 }
 
-async function createRemittance(
-  requestId: string,
-  publicationId: string,
-  form: FormData
-) {
-  'use server'
-
-  const { supabase } = await requireAgent()
-
-  const route = String(form.get('route') ?? '')
-  const parts = route.split(':')
-
-  const amountRaw = String(
-    form.get('amount') ?? ''
-  ).trim()
-
-  const amount = Number(amountRaw)
-
-  const sender = String(
-    form.get('sender_name') ?? ''
-  ).trim()
-
-  const beneficiary = String(
-    form.get('beneficiary_name') ?? ''
-  ).trim()
-
-  const mode = String(
-    form.get('payment_mode') ?? ''
-  )
-
-  if (
-    parts.length !== 3 ||
-    !/^\d+(\.\d{1,2})?$/.test(amountRaw) ||
-    !Number.isFinite(amount) ||
-    amount <= 0 ||
-    amount > 10000000000 ||
-    sender.length < 3 ||
-    sender.length > 150 ||
-    beneficiary.length < 3 ||
-    beneficiary.length > 150 ||
-    !['full', 'net'].includes(mode)
-  ) {
-    redirect('/agente/remesas?resultado=invalido')
-  }
-
-  const [country, currency, channel] = parts
-
-  const { data, error } = await supabase.rpc(
-    'fivip_create_remittance',
-    {
-      p_request_id: requestId,
-      p_publication_id: publicationId,
-      p_agent_id: null,
-      p_country_code: country,
-      p_currency_code: currency,
-      p_payment_channel: channel,
-      p_sender_name: sender,
-      p_beneficiary_name: beneficiary,
-      p_amount: amount,
-      p_payment_mode: mode,
-    }
-  )
-
-  if (error || !data) {
-
-    console.error(
-      'Error registrando remesa',
-      error?.message
-    )
-
-    if (error?.message.includes('tasas cambiaron')) {
-      redirect('/agente/remesas?resultado=tasa')
-    }
-
-    redirect('/agente/remesas?resultado=error')
-  }
-
-  redirect('/agente/remesas?resultado=creado#historial')
-}
-
 function money(value: number | string) {
   return Number(value).toLocaleString('es-PE', {
     minimumFractionDigits: 2,
@@ -225,11 +145,6 @@ export default async function AgentRemittancesPage({
             <AgentRemittanceForm
               rates={rates}
               commissionPct={Number(agent.commission_pct)}
-              action={createRemittance.bind(
-                null,
-                crypto.randomUUID(),
-                publication.publication_id
-              )}
             />
 
           ) : (
