@@ -12,9 +12,9 @@ export function GET() {
     </div>
    </div>
    <div style={{display:'flex',width:700,height:2,background:'#b99043',marginTop:30,marginBottom:28}}/>
-   <div style={{display:'flex',fontSize:52,fontWeight:700}}>PORTAL DE GESTIÓN</div>
-   <div style={{display:'flex',fontSize:34,color:'#D4AF37',marginTop:16}}>AGENTES Y ADMINISTRADORES</div>
-   <div style={{display:'flex',fontSize:25,color:'#e4e4e7',marginTop:20}}>Remesas · Comisiones · Operaciones</div>
+   <div style={{display:'flex',fontSize:52,fontWeight:700}}>TU PLATAFORMA GLOBAL</div>
+   <div style={{display:'flex',fontSize:34,color:'#D4AF37',marginTop:16}}>CLIENTES · AGENTES · ADMIN</div>
+   <div style={{display:'flex',fontSize:25,color:'#e4e4e7',marginTop:20}}>Remesas · Encomiendas · Servicios</div>
    <div style={{display:'flex',fontSize:19,letterSpacing:4,color:'#c7ad70',marginTop:30}}>CORPORATIVO FIVIP SAC</div>
   </div>, {width:1200,height:630}
  )
