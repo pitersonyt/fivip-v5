@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { BrandLogo } from '@/components/brand-logo'
 import RatePosters from '@/components/rate-posters'
+import AgentRemittanceForm from '@/components/agent-remittance-form'
 import { ArrowLeft, LockKeyhole } from 'lucide-react'
 
 const currencies = [
@@ -67,6 +68,8 @@ export default async function AgentRatesPage() {
     throw new Error('No se pudieron cargar las tasas')
   }
 
+  const {data:channels,error:channelsError}=await supabase.rpc('fivip_agent_international_channels')
+  if(channelsError)throw Error('No se pudieron cargar las rutas internacionales')
   const rates = (data ?? []) as Rate[]
 
   const publication = rates[0]
@@ -146,6 +149,8 @@ export default async function AgentRatesPage() {
 
         </section>
 
+        <section className="rounded-xl border border-[#D4AF37]/40 bg-[#181818] p-4"><AgentRemittanceForm channels={channels??[]} quoteOnly/></section>
+        <h2 className="font-bold text-[#D4AF37]">Tasas publicadas hacia Venezuela</h2>
         {!publication ? (
 
           <p className="rounded-xl border border-zinc-800 p-5 text-zinc-400">
