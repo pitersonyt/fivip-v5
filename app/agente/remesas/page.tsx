@@ -60,7 +60,7 @@ export default async function AgentRemittancesPage({
   const [ratesResult, historyResult, requestsResult] =
     await Promise.all([
 
-      supabase.rpc('fivip_agent_published_rates'),
+      supabase.rpc('fivip_agent_international_channels'),
 
       supabase.rpc('fivip_agent_remittances'),
       supabase.from('fivip_customer_remittance_requests').select('id,remittance_id,status,gross_amount,origin_currency,destination_amount,destination_currency,beneficiary_name,payment_instructions,payment_proof_path,receipt_path,receipt_seen_at,review_note,agent_commission_snapshot').eq('customer_id',user.id).eq('agent_id',agent.agent_id).order('created_at',{ascending:false}).limit(100),
@@ -147,8 +147,7 @@ export default async function AgentRemittancesPage({
           {publication && agent.commission_pct != null ? (
 
             <AgentRemittanceForm
-              rates={rates}
-              commissionPct={Number(agent.commission_pct)}
+              channels={rates}
             />
 
           ) : (
