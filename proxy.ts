@@ -3,6 +3,12 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === '/' && request.nextUrl.hostname === 'fivip-pro-gestion.vercel.app') {
+    const destination = request.nextUrl.clone()
+    destination.pathname = '/portal'
+    return NextResponse.redirect(destination)
+  }
+  if (request.nextUrl.pathname === '/portal') return NextResponse.next()
   // The push webhook authenticates independently using a server-only secret.
   if (request.nextUrl.pathname === '/api/fivip-push') return NextResponse.next()
 
