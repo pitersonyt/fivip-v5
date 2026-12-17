@@ -18,9 +18,9 @@ import {
 const modules = [
   { name: 'Nueva remesa', icon: Send },
   { name: 'Tasas', icon: ArrowLeftRight },
-  { name: 'Mi billetera', icon: Wallet },
+  { name: 'Recepciones de dinero', icon: Wallet },
   { name: 'Historial de remesas', icon: History },
-  { name: 'Retirar comisiones', icon: Banknote },
+  { name: 'Mis comisiones', icon: Banknote },
   { name: 'Mi perfil', icon: UserCircle },
 ]
 
@@ -56,6 +56,9 @@ export default async function AgentPage() {
 
   const active = agent.agent_status === 'active'
 
+  const [periods,receipts] = active ? await Promise.all([supabase.rpc('fivip_my_commission_periods'),supabase.from('fivip_agent_receipt_balances').select('currency_code,balance').eq('agent_id',agent.agent_id).eq('company_id',agent.company_id)]) : [{data:[],error:null},{data:[],error:null}]
+  const current=(periods.data??[]).find((p:{closed:boolean})=>!p.closed)
+  const amount=(value:unknown)=>Number(value??0).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:8})
   return (
     <main className="fivip-responsive fivip-installed-screen min-h-dvh bg-[#101010] text-white">
 
@@ -152,23 +155,10 @@ export default async function AgentPage() {
 
             </section>
 
-            <section className="rounded-2xl border border-[#D4AF37]/40 bg-[#181818] p-5">
-
-              <div className="flex items-center gap-3">
-                <Wallet className="h-6 w-6 text-[#D4AF37]" />
-                <h2 className="font-bold">
-                  Mi billetera
-                </h2>
-              </div>
-
-              <a href="/agente/billetera" className="fivip-touch-link mt-4 inline-block rounded-lg bg-[#D4AF37] px-4 py-2 font-bold text-black">Ver mi billetera</a>
-
-              <p className="mt-2 text-sm text-zinc-400">
-                Aqui podras consultar tus comisiones,
-                saldos y movimientos.
-              </p>
-
-            </section>
+            <section className="grid gap-3 sm:grid-cols-2">
+ <a href="/agente/comisiones" className="rounded-xl border border-[#D4AF37]/50 bg-[#181818] p-5"><p className="text-sm text-[#D4AF37]">Comisiones de remesas · mes actual</p><p className="mt-2 text-2xl font-bold text-green-400">{periods.error?'No disponible':amount(current?.amounts?.USDT)+' USDT'}</p><p className="text-xs text-zinc-400">Retiro mensual por Binance Pay</p></a>
+ <a href="/agente/billetera" className="rounded-xl border border-zinc-700 bg-[#181818] p-5"><p className="text-sm text-[#D4AF37]">Saldo de recepciones</p>{receipts.error?<p>No disponible</p>:['USD','USDT'].map(currency=><p key={currency} className="mt-2 font-bold text-white">{amount((receipts.data??[]).find((r:{currency_code:string})=>r.currency_code===currency)?.balance)} {currency}</p>)}<p className="text-xs text-zinc-400">Zelle y euros · liquidaciones independientes</p></a>
+ </section>
 
             <section className="grid gap-3 sm:grid-cols-2">
 
@@ -176,7 +166,7 @@ export default async function AgentPage() {
 {modules.map((module) => {
 
   const href =
-    module.name === 'Mi billetera'
+    module.name === 'Recepciones de dinero'
       ? '/agente/billetera'
       : module.name === 'Nueva remesa'
       ? '/agente/remesas'
@@ -184,7 +174,7 @@ export default async function AgentPage() {
         ? '/agente/remesas#historial'
         : module.name === 'Tasas'
           ? '/agente/tasas'
-          : module.name === 'Retirar comisiones'
+          : module.name === 'Mis comisiones'
             ? '/agente/comisiones'
             : null
 
