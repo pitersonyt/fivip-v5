@@ -18,7 +18,6 @@ import { isCustomer } from '@/lib/customer-access'
 import { MobileNav } from '@/components/cliente/mobile-nav'
 import { ClientPointsHistory } from '@/components/cliente/points-history'
 import { CustomerProfileForm } from '@/components/cliente/profile-form'
-import CustomerReceiptAlerts from '@/components/cliente/receipt-alerts'
 import CustomerNotices from '@/components/cliente/customer-notices'
 import {SecureSignOut} from '@/components/secure-sign-out'
 const services = [
@@ -118,9 +117,9 @@ const remainingDays = validExpiry
         <header className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-8">
           <BrandLogo />
 
-          <a href="/cliente/cuenta" aria-label="Mi cuenta">
+          <div className="flex items-center gap-2"><CustomerNotices userId={user.id}/><a href="/cliente/cuenta" aria-label="Mi cuenta">
             <UserCircle className="h-8 w-8 text-[#D4AF37]" />
-          </a>
+          </a></div>
         </header>
 
         <section className="mb-6">
@@ -216,7 +215,7 @@ const remainingDays = validExpiry
           </p>
 
         </section>
-<CustomerNotices userId={user.id}/><CustomerReceiptAlerts userId={user.id}/>
+
 <ClientPointsHistory />
         <section id="servicios" className="scroll-mt-6">
 
