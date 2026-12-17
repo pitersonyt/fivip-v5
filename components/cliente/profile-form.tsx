@@ -1,184 +1,22 @@
-
 'use client'
-
-import { useActionState, useState } from 'react'
-import { UserCircle, Save, Loader2 } from 'lucide-react'
-
-import {
-  updateCustomerProfile,
-  type CustomerProfileState,
-} from '@/app/actions/customer-profile'
-
-type Props = {
-  fullName?: string | null
-  country?: string | null
-  whatsapp?: string | null
-}
-
-const initialState: CustomerProfileState = {
-  error: null,
-  success: null,
-}
-
-export function CustomerProfileForm({
-  fullName,
-  country,
-  whatsapp,
-}: Props) {
-
-  const [state, formAction, pending] = useActionState(
-    updateCustomerProfile,
-    initialState
-  )
-
-  const [name, setName] = useState(fullName ?? '')
-  const [countryValue, setCountryValue] = useState(country ?? '')
-  const [phone, setPhone] = useState(whatsapp ?? '')
-
-  const inputClass =
-    'w-full rounded-xl border border-zinc-700 bg-[#202020] px-4 py-3 text-sm text-white outline-none focus:border-[#D4AF37]'
-
-  return (
-    <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#171717] p-5">
-
-      <div className="mb-5 flex items-center gap-3">
-
-        <UserCircle className="h-9 w-9 text-[#D4AF37]" />
-
-        <div>
-          <h3 className="font-bold text-[#D4AF37]">
-            Editar mi perfil
-          </h3>
-
-          <p className="text-xs text-zinc-400">
-            Mis datos personales
-          </p>
-        </div>
-
-      </div>
-
-      <form action={formAction} className="space-y-4">
-
-        <div className="space-y-2">
-
-          <label
-            htmlFor="profile-full-name"
-            className="text-sm text-[#D4AF37]"
-          >
-            Nombres y apellidos
-          </label>
-
-          <input
-            id="profile-full-name"
-            name="full_name"
-            type="text"
-            autoComplete="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Nombre completo"
-            minLength={3}
-            maxLength={120}
-            required
-            disabled={pending}
-            className={inputClass}
-          />
-
-        </div>
-
-        <div className="space-y-2">
-
-          <label
-            htmlFor="profile-country"
-            className="text-sm text-[#D4AF37]"
-          >
-            País de residencia
-          </label>
-
-          <input
-            id="profile-country"
-            name="country"
-            type="text"
-            autoComplete="country-name"
-            value={countryValue}
-            onChange={(e) => setCountryValue(e.target.value)}
-            placeholder="Ejemplo: Perú"
-            maxLength={80}
-            disabled={pending}
-            className={inputClass}
-          />
-
-        </div>
-
-        <div className="space-y-2">
-
-          <label
-            htmlFor="profile-whatsapp"
-            className="text-sm text-[#D4AF37]"
-          >
-            Teléfono / WhatsApp
-          </label>
-
-          <input
-            id="profile-whatsapp"
-            name="whatsapp"
-            type="tel"
-            autoComplete="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="+51999999999"
-            maxLength={30}
-            disabled={pending}
-            className={inputClass}
-          />
-
-          <p className="text-xs text-zinc-400">
-            Incluye el código internacional de tu país.
-          </p>
-
-        </div>
-
-        {state.error && (
-          <p
-            role="alert"
-            className="rounded-lg bg-red-950 p-3 text-sm text-red-300"
-          >
-            {state.error}
-          </p>
-        )}
-
-        {state.success && (
-          <p
-            role="status"
-            className="rounded-lg bg-green-950 p-3 text-sm text-green-300"
-          >
-            {state.success}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={pending || name.trim().length < 3}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-3 font-bold text-black disabled:opacity-50"
-        >
-
-          {pending ? (
-            <Loader2 className="h-5 w-5 animate-spin" />
-          ) : (
-            <Save className="h-5 w-5" />
-          )}
-
-          {pending
-            ? 'Guardando...'
-            : 'Guardar mis datos'}
-
-        </button>
-
-      </form>
-
-      <p className="mt-4 text-center text-xs text-zinc-500">
-        Tus datos personales están protegidos.
-      </p>
-
-    </div>
-  )
+import {useActionState,useState} from 'react'
+import {updateCustomerProfile,type CustomerProfileState} from '@/app/actions/customer-profile'
+const countries=[['PE','Perú','+51',['DNI','Carnet de extranjería','Pasaporte']],['VE','Venezuela','+58',['Cédula','Pasaporte']],['CO','Colombia','+57',['Cédula de ciudadanía','Cédula de extranjería','PPT','Pasaporte']],['CL','Chile','+56',['RUN / RUT','Pasaporte']],['US','Estados Unidos','+1',['Documento de identidad','Pasaporte']],['ES','España','+34',['DNI','NIE','Pasaporte']],['AR','Argentina','+54',['DNI','Pasaporte']],['MX','México','+52',['INE','Pasaporte']],['EC','Ecuador','+593',['Cédula','Pasaporte']],['PA','Panamá','+507',['Cédula','Pasaporte']],['CR','Costa Rica','+506',['Cédula','DIMEX','Pasaporte']],['BR','Brasil','+55',['CPF','RG','Pasaporte']],['BO','Bolivia','+591',['Cédula','Pasaporte']],['UY','Uruguay','+598',['Cédula','Pasaporte']],['PY','Paraguay','+595',['Cédula','Pasaporte']],['DO','República Dominicana','+1',['Cédula','Pasaporte']],['CA','Canadá','+1',['Documento de identidad','Pasaporte']],['PT','Portugal','+351',['Documento de identidad','Pasaporte']],['IT','Italia','+39',['Documento de identidad','Pasaporte']],['FR','Francia','+33',['Documento de identidad','Pasaporte']],['DE','Alemania','+49',['Documento de identidad','Pasaporte']],['GB','Reino Unido','+44',['Documento de identidad','Pasaporte']]] as const
+type Props={fullName?:string|null;country?:string|null;whatsapp?:string|null;documentCountry?:string|null;documentType?:string|null;documentNumber?:string|null}
+export function CustomerProfileForm({fullName,country,whatsapp,documentCountry,documentType,documentNumber}:Props){
+ const [state,action,pending]=useActionState(updateCustomerProfile,{error:null,success:null} as CustomerProfileState)
+ const [issuer,setIssuer]=useState(documentCountry??'')
+ const prefix=[...countries].sort((a,b)=>b[2].length-a[2].length).find(c=>whatsapp?.startsWith(c[2]))?.[2]??'+51'
+ const [phonePrefix,setPhonePrefix]=useState<string>(prefix)
+ const docs=countries.find(c=>c[0]===issuer)?.[3]??[]
+ const field='mt-1 w-full min-w-0 rounded-xl border border-zinc-700 bg-[#202020] px-3 py-3 text-sm text-white'
+ return <section className="rounded-2xl border border-[#D4AF37]/30 bg-[#171717] p-5"><h3 className="mb-4 font-bold text-[#D4AF37]">Completa tus datos personales</h3>
+ <form action={action} className="space-y-3"><fieldset disabled={pending} className="space-y-3">
+ <label className="block text-sm">Nombres y apellidos *<input name="full_name" defaultValue={fullName??''} required minLength={3} maxLength={120} className={field} autoComplete="name"/></label>
+ <label className="block text-sm">País de residencia *<select name="country" required defaultValue={countries.find(c=>c[1]===country||c[0]===country)?.[1]??''} className={field}><option value="">Seleccionar país</option>{countries.map(c=><option key={c[0]} value={c[1]}>{c[1]}</option>)}</select></label>
+ <label className="block text-sm">País emisor del documento *<select name="document_country" required value={issuer} onChange={e=>setIssuer(e.target.value)} className={field}><option value="">Seleccionar país</option>{countries.map(c=><option key={c[0]} value={c[0]}>{c[1]}</option>)}</select></label>
+ <label className="block text-sm">Tipo de documento *<select key={issuer} name="document_type" required defaultValue={issuer===documentCountry?documentType??'':''} className={field}><option value="">Seleccionar tipo</option>{docs.map(d=><option key={d}>{d}</option>)}</select></label>
+ <label className="block text-sm">Número de documento *<input name="document_number" required defaultValue={documentNumber??''} minLength={3} maxLength={40} className={field}/></label>
+ <label className="block text-sm">Celular / WhatsApp *</label><div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2"><select aria-label="Código telefónico" name="phone_prefix" value={phonePrefix} onChange={e=>setPhonePrefix(e.target.value)} className={field}>{countries.map(c=><option key={c[0]} value={c[2]}>{c[1]} {c[2]}</option>)}</select><input aria-label="Número local" name="phone_local" type="tel" inputMode="numeric" defaultValue={whatsapp?.startsWith(prefix)?whatsapp.slice(prefix.length):whatsapp??''} required pattern="[0-9]{5,14}" className={field}/></div>
+ </fieldset>{state.error&&<p role="alert" className="text-red-300 text-sm">{state.error}</p>}{state.success&&<p role="status" className="text-green-300 text-sm">{state.success}</p>}<button disabled={pending} className="w-full rounded-xl bg-[#D4AF37] p-3 font-bold text-black">{pending?'Guardando…':'Guardar mis datos'}</button></form></section>
 }
