@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic'
 import { redirect } from 'next/navigation'
+import {orderedRates,rateKey,rateLabel,formatRate,type CustomerRate} from '@/lib/customer-rates'
 import {
   ArrowLeftRight,
   Package,
@@ -45,7 +46,7 @@ export default async function ClientePage() {
     redirect('/login')
   }
 
- const [profile, membership, balance, membershipDetails, benefits] = await Promise.all([
+ const [profile, membership, balance, membershipDetails, benefits, publishedRates] = await Promise.all([
     supabase
       .from('customer_profiles')
      .select('full_name, country, whatsapp, document_country, document_type, document_number')
@@ -61,8 +62,10 @@ supabase
   .eq('user_id', user.id)
   .maybeSingle(),
     supabase.rpc('fivip_customer_benefits_summary'),
+    supabase.rpc('fivip_customer_published_rates'),
   ])
 
+  const rates = publishedRates.error ? [] : orderedRates((publishedRates.data??[]) as CustomerRate[])
   const name = profile.data?.full_name || 'Cliente FIVIP'
 
   const premium =
@@ -115,7 +118,7 @@ const remainingDays = validExpiry
         <header className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-8">
           <BrandLogo />
 
-          <a href="#cuenta" aria-label="Mi cuenta">
+          <a href="/cliente/cuenta" aria-label="Mi cuenta">
             <UserCircle className="h-8 w-8 text-[#D4AF37]" />
           </a>
         </header>
@@ -151,6 +154,13 @@ const remainingDays = validExpiry
     </p>
   </div>
 )}
+        </section>
+
+        <section className="mb-5 rounded-2xl border border-[#D4AF37]/50 bg-[#181818] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold text-[#D4AF37]">TASAS DEL DÍA · A BOLÍVARES</h2><span className="text-xs text-zinc-400">{plan}</span></div>
+          {rates[0]?.published_at&&<p className="mt-1 text-xs text-zinc-400">Actualizado: {new Date(rates[0].published_at).toLocaleString('es-PE',{timeZone:'America/Lima'})}</p>}
+          {rates.length===0?<p className="mt-3 text-sm text-zinc-400">Tasas no disponibles por el momento.</p>:<div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">{rates.map(r=><div key={rateKey(r)} className="flex flex-wrap items-center justify-between gap-x-2 border-b border-zinc-800 py-2"><span className="text-xs text-zinc-300">{rateLabel(r)}</span><strong className="text-sm tabular-nums text-[#D4AF37]">{formatRate(Number(r.rate_ves))}</strong></div>)}</div>}
+          <a href="/cliente/remesas" className="mt-4 flex min-h-11 items-center justify-center rounded-lg bg-[#D4AF37] px-3 font-bold text-black">Calcular envío →</a>
         </section>
 
         {premium && (
@@ -254,44 +264,9 @@ const remainingDays = validExpiry
           <p className="mt-2 text-sm text-zinc-300">Consulta nuestros servicios con el equipo FIVIP.</p>
           <a href="https://wa.me/51903471428" target="_blank" rel="noopener noreferrer" className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-[#D4AF37]/50 px-3 py-2 font-semibold text-[#D4AF37]">Contactar por WhatsApp</a>
         </section>
-        <footer
-          id="cuenta"
-          className="mt-10 scroll-mt-6 border-t border-zinc-800 pt-6"
-        >
-
-          <h2 className="mb-4 text-lg font-semibold">
-            Mi cuenta
-          </h2>
-
-          <div className="mb-5 rounded-xl border border-zinc-800 bg-[#202020] p-4">
-
-            <p className="font-semibold">{name}</p>
-
-            <p className="mt-1 break-all text-sm text-zinc-400">
-              {user.email}
-            </p>
-
-            <p className="mt-2 text-sm text-[#D4AF37]">
-              Membresía {plan}
-            </p>
-
-          </div>
-<div className="mb-6">
-  <CustomerProfileForm
-    fullName={profile.data?.full_name}
-    country={profile.data?.country}
-    whatsapp={profile.data?.whatsapp}
-    documentCountry={profile.data?.document_country}
-    documentType={profile.data?.document_type}
-    documentNumber={profile.data?.document_number}
-  />
-</div>
-          <SecureSignOut><button type="submit" className="mx-auto flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-5 py-3 text-sm text-zinc-300">Cerrar sesión / cambiar cuenta</button></SecureSignOut>
-
-          <p className="mt-6 text-center text-xs text-zinc-500">
-            FIVIP PRO V6 - SUPER APP
-          </p>
-
+        <footer id="cuenta" className="mt-10 border-t border-zinc-800 pt-6">
+          <a href="/cliente/cuenta" className="flex items-center justify-between rounded-xl border border-zinc-700 p-4"><span>Mi cuenta</span><span className="text-[#D4AF37]">Ver perfil →</span></a>
+          <p className="mt-6 text-center text-xs text-zinc-500">FIVIP PRO V6 - SUPER APP</p>
         </footer>
 
       </main>
