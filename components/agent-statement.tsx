@@ -28,7 +28,7 @@ export default function AgentStatement({agents,currencies}:{agents:Agent[],curre
  const name=(id:string)=>agents.find(a=>a.id===id)?.display_name??id
  async function query(f:Filters,start:number,limit:number):Promise<Report>{
   const db=createClient()
-  const {data,error}=await db.rpc('fivip_agent_statement',{p_agent_id:f.agent,p_from:f.from,p_to:f.to,p_currency:f.currency||null,p_offset:start,p_limit:limit})
+  const {data,error}=await db.rpc('fivip_agent_receipt_statement',{p_agent_id:f.agent,p_from:f.from,p_to:f.to,p_currency:f.currency||null,p_offset:start,p_limit:limit})
   if(error||!data)throw Error(error?.message??'No se pudo obtener el reporte')
   return data as Report
  }
@@ -51,7 +51,7 @@ export default function AgentStatement({agents,currencies}:{agents:Agent[],curre
    const all=[...first.movements]
    for(let i=500;i<first.total_rows;i+=500){const page=await query(f,i,500);if(page.total_rows!==first.total_rows)throw Error('El historial cambió. Genera nuevamente el reporte.');all.push(...page.movements)}
    if(all.length!==first.total_rows||new Set(all.map(m=>m.id)).size!==all.length)throw Error('El historial cambió. Genera nuevamente el reporte.')
-   const heading=['FIVIP PRO - Estado de cuenta',name(f.agent),f.from+' a '+f.to,'Hora de Lima']
+   const heading=['FIVIP PRO - Estado de recepciones',name(f.agent),f.from+' a '+f.to,'Hora de Lima']
    const rows=[...heading.map(x=>[x]),[],columns,...first.summary.map(summaryRow),[],movementColumns,...all.map(movementRow)]
    if(kind==='xlsx'){
     const data=makeStatementXlsx([
@@ -87,6 +87,6 @@ export default function AgentStatement({agents,currencies}:{agents:Agent[],curre
  <div className="flex flex-wrap gap-2"><button disabled={busy} className={btn} onClick={()=>void exportReport('xlsx')}>Descargar Excel (.xlsx)</button><button disabled={busy} className={btn} onClick={()=>void exportReport('csv')}>CSV</button><button disabled={busy} className={btn} onClick={()=>void exportReport('pdf')}>Imprimir / PDF</button></div>
  <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead><tr>{movementColumns.slice(0,5).map(c=><th className="p-2 text-zinc-400" key={c}>{c}</th>)}</tr></thead><tbody>{report.movements.map(m=><tr key={m.id} className="border-t border-zinc-700">{movementRow(m).slice(0,5).map((v,i)=><td key={i} className="p-2">{i===3?money(v):v}</td>)}</tr>)}</tbody></table></div>
  <div className="flex items-center justify-between gap-2"><button className={btn} disabled={busy||offset===0} onClick={()=>void load(Math.max(0,offset-100),applied)}>Anterior</button><span className="text-xs">{report.total_rows?offset+1:0}–{Math.min(offset+100,report.total_rows)} de {report.total_rows}</span><button className={btn} disabled={busy||offset+100>=report.total_rows} onClick={()=>void load(offset+100,applied)}>Siguiente</button></div>
- <p className="text-xs text-zinc-400">Las comisiones son las registradas en la billetera. Las recepciones no son ganancias del agente. Las monedas no se suman entre sí.</p></>}
+ <p className="text-xs text-zinc-400">Este estado de cuenta contiene exclusivamente recepciones y sus liquidaciones. Las comisiones de remesas se consultan por separado.</p></>}
  </div>
 }
