@@ -69,7 +69,7 @@ export function CustomerRateCalculator({channels,plan}:{channels:CustomerChannel
  <div className="rounded-xl border border-[#D4AF37]/30 bg-[#292216] p-4"><p className="text-sm text-zinc-300">Tu beneficiario recibe</p><p className="mt-2 break-words text-3xl font-bold text-[#D4AF37]">{q?money(q.destination_amount,q.destination_currency):'—'} {d?.currency_code}</p></div>
  <PlanComparison quote={q} comparison={current?.comparison} mode={mode}/>
  <p className="text-xs text-zinc-300">Estimación antes de posibles gastos bancarios y otros cargos. Confirma el importe final con FIVIP. No registra envíos ni pagos.</p>
- {q&&o&&d&&<CustomerRequestForm key={key+':'+q.published_at+':'+q.gross_amount+':'+q.destination_amount} origin={o.id} destination={d.id} amount={amount} mode={mode} quote={q}/>}
+ {q&&o&&d&&<CustomerRequestForm key={key+':'+q.published_at+':'+q.gross_amount+':'+q.destination_amount} origin={o.id} destination={d.id} destinationCountry={d.country_code} destinationChannel={d.channel_code} destinationCurrency={d.currency_code} amount={amount} mode={mode} quote={q}/>}
  <a href={support} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center rounded-xl bg-[#D4AF37] px-4 text-center font-bold text-black">Consultar envío por WhatsApp</a>
  </section></div>
 }
