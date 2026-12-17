@@ -62,10 +62,10 @@ supabase
   .eq('user_id', user.id)
   .maybeSingle(),
     supabase.rpc('fivip_customer_benefits_summary'),
-    supabase.rpc('fivip_customer_published_rates'),
+    supabase.rpc('fivip_customer_compare_rates'),
   ])
 
-  const rates = publishedRates.error ? [] : orderedRates((publishedRates.data??[]) as CustomerRate[])
+  const rates = publishedRates.error ? [] : orderedRates((publishedRates.data??[]) as CustomerRate[]) as (CustomerRate & {standard_rate?:number|string|null;premium_rate?:number|string|null})[]
   const name = profile.data?.full_name || 'Cliente FIVIP'
 
   const premium =
@@ -159,7 +159,7 @@ const remainingDays = validExpiry
         <section className="mb-5 rounded-2xl border border-[#D4AF37]/50 bg-[#181818] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold text-[#D4AF37]">TASAS DEL DÍA · A BOLÍVARES</h2><span className="text-xs text-zinc-400">{plan}</span></div>
           {rates[0]?.published_at&&<p className="mt-1 text-xs text-zinc-400">Actualizado: {new Date(rates[0].published_at).toLocaleString('es-PE',{timeZone:'America/Lima'})}</p>}
-          {rates.length===0?<p className="mt-3 text-sm text-zinc-400">Tasas no disponibles por el momento.</p>:<div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">{rates.map(r=><div key={rateKey(r)} className="flex flex-wrap items-center justify-between gap-x-2 border-b border-zinc-800 py-2"><span className="text-xs text-zinc-300">{rateLabel(r)}</span><strong className="text-sm tabular-nums text-[#D4AF37]">{formatRate(Number(r.rate_ves))}</strong></div>)}</div>}
+          {rates.length===0?<p className="mt-3 text-sm text-zinc-400">Tasas no disponibles por el momento.</p>:<div className="mt-3"><div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.65fr)_minmax(0,0.65fr)] gap-2 border-b border-zinc-700 pb-2 text-xs font-bold"><span>Moneda</span><span className="text-right text-zinc-300">STANDARD</span><span className="text-right text-[#D4AF37]">PREMIUM</span></div>{rates.map(r=><div key={rateKey(r)} className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.65fr)_minmax(0,0.65fr)] items-center gap-2 border-b border-zinc-800 py-2"><span className="text-xs text-zinc-300">{rateLabel(r)}</span><strong className="break-words text-right text-sm tabular-nums">{Number(r.standard_rate)>0?formatRate(Number(r.standard_rate)):'—'}</strong><strong className="break-words text-right text-sm tabular-nums text-[#D4AF37]">{Number(r.premium_rate)>0?formatRate(Number(r.premium_rate)):'—'}</strong></div>)}</div>}
           <a href="/cliente/remesas" className="mt-4 flex min-h-11 items-center justify-center rounded-lg bg-[#D4AF37] px-3 font-bold text-black">Calcular envío →</a>
         </section>
 
