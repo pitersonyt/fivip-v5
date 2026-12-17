@@ -175,7 +175,7 @@ export default async function AgentRemittancesPage({
 
           {remittances.map(r => (
 
-            <article key={r.remittance_id}
+            <article id={'remesa-'+r.remittance_id} key={r.remittance_id}
               className="space-y-3 rounded-xl border border-zinc-700 bg-[#202020] p-4">
 
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -237,7 +237,7 @@ export default async function AgentRemittancesPage({
 
               <p className="text-xs text-zinc-400">
                 {r.payment_mode === 'full'
-                  ? 'Comision para acumular'
+                  ? 'Comisión para acumular al completar'
                   : 'Comision descontada del deposito'}
               </p>
 
