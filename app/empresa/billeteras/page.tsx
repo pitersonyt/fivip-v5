@@ -41,21 +41,29 @@ async function operate(form: FormData) {
   redirect('/empresa/billeteras?resultado='+encodeURIComponent(result.error?.message ?? 'Operacion registrada'))
 }
 
-export default async function Page({searchParams}:{searchParams:Promise<{resultado?:string}>}) {
+export default async function Page({searchParams}:{searchParams:Promise<{resultado?:string;agente?:string}>}) {
   const db = await access()
-  const {resultado} = await searchParams
+  const {resultado,agente} = await searchParams
+  if(agente&&!/^[0-9a-f-]{36}$/i.test(agente))redirect('/empresa/agentes')
+  let agentQuery=db.from('fivip_agents').select('id,display_name,status').eq('company_id',company)
+  let receiptQuery=db.from('fivip_agent_receipts').select('*').eq('company_id',company)
+  let balanceQuery=db.from('fivip_agent_receipt_balances').select('*').eq('company_id',company)
+  let movementQuery=db.from('fivip_agent_wallet_movements').select('*').eq('company_id',company).neq('movement_type','remittance_commission')
+  let rulesQuery=db.from('fivip_agent_receipt_terms').select('*').eq('company_id',company)
+  if(agente){agentQuery=agentQuery.eq('id',agente);receiptQuery=receiptQuery.eq('agent_id',agente);balanceQuery=balanceQuery.eq('agent_id',agente);movementQuery=movementQuery.eq('agent_id',agente);rulesQuery=rulesQuery.eq('agent_id',agente)}
   const [ar,cr,br,rr,wr,mr,pr] = await Promise.all([
-    db.from('fivip_agents').select('id,display_name,status').eq('company_id',company),
+    agentQuery,
     db.from('fivip_remittance_channels').select('id,display_name,currency_code,channel_code,receive_enabled').eq('company_id',company),
     db.from('fivip_remittance_accounts').select('id,channel_id,account_label,method_name,active,receive_enabled'),
-    db.from('fivip_agent_receipts').select('*').eq('company_id',company).order('created_at',{ascending:false}).limit(100),
-    db.from('fivip_agent_receipt_balances').select('*').eq('company_id',company),
-    db.from('fivip_agent_wallet_movements').select('*').eq('company_id',company).neq('movement_type','remittance_commission').order('created_at',{ascending:false}).limit(100),
-    db.from('fivip_agent_receipt_terms').select('*').eq('company_id',company)
+    receiptQuery.order('created_at',{ascending:false}).limit(100),
+    balanceQuery,
+    movementQuery.order('created_at',{ascending:false}).limit(100),
+    rulesQuery
   ])
   const failure = [ar,cr,br,rr,wr,mr,pr].find(r=>r.error)
   if(failure) throw new Error('No se pudieron cargar las billeteras: '+failure.error?.message)
   const agents=ar.data ?? [], channels=cr.data ?? [], accounts=br.data ?? [], receipts=rr.data ?? [], balances=wr.data ?? [], movements=mr.data ?? [], rules=pr.data ?? []
+  if(agente&&!agents.length)redirect('/empresa/agentes')
   const eligible=channels.filter(c=>c.receive_enabled && accounts.some(a=>a.channel_id===c.id && a.active && a.receive_enabled && (c.currency_code==='EUR' || (c.currency_code==='USD' && ['ZELLE','ZELLE/USD'].includes(a.method_name.trim().toUpperCase())))))
   const proofLinks = new Map<string,string>()
   await Promise.all(receipts.filter(r=>r.proof_path).map(async r=>{
@@ -65,11 +73,12 @@ export default async function Page({searchParams}:{searchParams:Promise<{resulta
   const statuses: Record<string,string> = {pending:'Pendiente',confirmed:'Aprobada',rejected:'Rechazada',voided:'Anulada'}
   const name=(id:string)=>agents.find(a=>a.id===id)?.display_name ?? id
   return <main className="min-h-dvh bg-[#101010] text-white p-4 sm:p-8"><div className="mx-auto max-w-6xl space-y-5">
-    <div className="flex flex-wrap items-center justify-between gap-3"><a href="/empresa" className="text-[#D4AF37]">← Panel empresarial</a><NotificationBell /></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><a href={agente?"/empresa/agentes?agente="+encodeURIComponent(agente):"/empresa/agentes"} className="text-[#D4AF37]">← Panel de agentes</a><NotificationBell /></div>
     <h1 className="text-2xl font-bold text-[#D4AF37]">Recepciones de agentes · Zelle y euros</h1>
+    {agente&&<div className="flex flex-wrap justify-between gap-2 rounded-xl border border-[#D4AF37]/30 p-3"><strong>{name(agente)}</strong><a href="/empresa/billeteras" className="text-sm text-[#D4AF37]">Ver todos</a></div>}
     {resultado && <p role="status" className={panel}>{resultado}</p>}
     <section className={panel}><h2 className="font-bold">Saldos de recepciones</h2><div className="grid gap-2 sm:grid-cols-3">{balances.map(b=><div key={b.agent_id+'-'+b.currency_code} className="rounded-lg bg-[#242424] p-3"><p>{name(b.agent_id)}</p><p className={"text-xl font-bold "+(Number(b.balance)<0?"text-red-400":"text-green-400")}>{money(b.balance)} {b.currency_code}</p><p className="text-xs text-zinc-400">{Number(b.balance)>0?"A favor del agente":Number(b.balance)<0?"A favor de FIVIP":"Sin saldo pendiente"}</p></div>)}</div>{!balances.length && <p>Sin movimientos registrados.</p>}</section>
-    <a href="/empresa/comisiones" className="block text-[#D4AF37] underline">Ir a comisiones de remesas (módulo separado)</a>
+    <a href={"/empresa/comisiones"+(agente?"?agente="+encodeURIComponent(agente):"")} className="block text-[#D4AF37] underline">Ir a comisiones de remesas (módulo separado)</a>
     <details className={panel}><summary className="cursor-pointer font-bold text-[#D4AF37]">Pagos y liquidaciones</summary><SettlementForm agents={agents.map(a=>({id:a.id,display_name:a.display_name}))} balances={balances} accounts={accounts.filter(a=>a.active&&channels.some(c=>c.id===a.channel_id)).map(a=>({id:a.id,account_label:a.account_label,currency_code:channels.find(c=>c.id===a.channel_id)!.currency_code}))}/></details>
     <details className={panel}><summary className="cursor-pointer font-bold text-[#D4AF37]">Estado de cuenta y reportes</summary><AgentStatement agents={agents.map(a=>({id:a.id,display_name:a.display_name}))} currencies={Array.from(new Set<string>([...balances.map(b=>String(b.currency_code)),...channels.map(c=>String(c.currency_code))])).sort()}/></details>
     <section className={panel}><h2 className="font-bold">Registrar y acreditar recepción</h2>{!eligible.length?<p>No hay cuentas receptoras habilitadas.</p>:<ReceiptForm company={company} admin={true} agents={agents.filter(a=>a.status==='active').map(a=>({id:a.id,display_name:a.display_name}))} channels={eligible.map(c=>({id:c.id,currency:c.currency_code}))} accounts={accounts.filter(a=>a.active&&a.receive_enabled&&eligible.some(c=>c.id===a.channel_id&&(c.currency_code==='EUR'||['ZELLE','ZELLE/USD'].includes(a.method_name.trim().toUpperCase())))).map(a=>({id:a.id,channel_id:a.channel_id,account_label:a.account_label,currency:eligible.find(c=>c.id===a.channel_id)!.currency_code}))} terms={rules}/>}</section>
