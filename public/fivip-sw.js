@@ -1,4 +1,4 @@
-const allowedPaths = ['/agente/comisiones','/empresa/comisiones','/cliente/solicitudes','/empresa/remesas/solicitudes','/empresa/deudas','/empresa/billeteras','/agente/billetera','/agente/remesas','/remittances/historial','/empresa','/']
+const allowedPaths = ['/agente/comisiones','/empresa/comisiones','/cliente/solicitudes','/empresa/remesas/solicitudes','/empresa/deudas','/empresa/billeteras','/agente/billetera','/agente/remesas','/remittances/historial','/clientes','/empresa','/']
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()))
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
 self.addEventListener('push',event=>{
