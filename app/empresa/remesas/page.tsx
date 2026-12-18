@@ -22,7 +22,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{desde?:
  {name:'Saldos bancarios',description:'Conciliación y movimientos',href:'/bank-accounts/saldos',icon:Wallet,legacy:true},
  {name:'Tasas de cambio',description:'Publicación y gestión de tasas',href:'/empresa/tasas/'+company,icon:Coins,legacy:false},
  {name:'Recepciones de agentes',description:'Zelle, euros y liquidaciones',href:'/empresa/billeteras',icon:Users,legacy:false},
- {name:'Comisiones de agentes',description:'Cierre mensual en USDT por Binance Pay',href:'/empresa/comisiones',icon:Coins,legacy:false},
+ {name:'Comisiones de agentes',description:'Cierre quincenal automático en USDT',href:'/empresa/comisiones',icon:Coins,legacy:false},
  {name:'Configurar agentes',description:'Alta y configuración comercial',href:'/agents',icon:Contact,legacy:true},
  {name:'Deudas',description:'Préstamos, cobros, pagos e intereses',href:'/empresa/deudas',icon:HandCoins,legacy:false},
  {name:'Gastos',description:'Registro y anulación de gastos',href:'/empresa/gastos',icon:Receipt,legacy:false},
