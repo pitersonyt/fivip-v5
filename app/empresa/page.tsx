@@ -1,3 +1,4 @@
+import RemittanceAnalytics from '@/components/remittance-analytics'
 import NotificationBell from '@/components/notification-bell'
 import { redirect } from 'next/navigation'
 import {
@@ -206,6 +207,7 @@ export default async function EmpresaPage() {
 
             )}
 
+            {company.company_id==='4b3e0add-49d9-4657-9952-2ba6c3ee3c7a'&&company.can_operate&&['owner','admin'].includes(company.company_role)&&<RemittanceAnalytics compact/>}
             <div className="fivip-module-grid grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
 
               {modules.map((module) => {
