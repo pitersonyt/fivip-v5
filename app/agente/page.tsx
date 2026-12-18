@@ -176,7 +176,7 @@ export default async function AgentPage() {
           ? '/agente/tasas'
           : module.name === 'Mis comisiones'
             ? '/agente/comisiones'
-            : null
+            : module.name === 'Mi perfil' ? '/agente/perfil' : null
 
   const content = (
     <>
