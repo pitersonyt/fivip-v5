@@ -1,3 +1,4 @@
+import CompanyOverview from '@/components/company-overview'
 import RemittanceAnalytics from '@/components/remittance-analytics'
 import NotificationBell from '@/components/notification-bell'
 import { redirect } from 'next/navigation'
@@ -49,7 +50,7 @@ const modules = [
   { name: 'Mi suscripcion', icon: CreditCard },
 ]
 
-export default async function EmpresaPage() {
+export default async function EmpresaPage({searchParams}:{searchParams:Promise<{tab?:string;periodo?:string;desde?:string;hasta?:string}>}) {
   const supabase = await createClient()
 
   if (!supabase) {
@@ -75,9 +76,6 @@ export default async function EmpresaPage() {
 
   const companies = (data ?? []) as CompanyAccess[]
 
-  if (companies.length === 0) {
-    redirect('/cliente')
-  }
 
   const { data: isAdmin, error: adminError } =
     await supabase.rpc('fivip_is_super_admin')
@@ -85,6 +83,9 @@ export default async function EmpresaPage() {
   const canReturnToAdmin =
     !adminError && isAdmin === true
 
+  const principal=await supabase.rpc('fivip_can_manage_company',{p_company_id:'4b3e0add-49d9-4657-9952-2ba6c3ee3c7a'})
+  if(!principal.error&&principal.data===true)return <CompanyOverview query={await searchParams} isSuperAdmin={canReturnToAdmin} name={companies.find(c=>c.company_id==='4b3e0add-49d9-4657-9952-2ba6c3ee3c7a')?.commercial_name??'FIVIP PRO'}/>
+  if(companies.length===0)redirect('/cliente')
   return (
     <main className="fivip-responsive min-h-dvh bg-[#101010] text-white">
 
