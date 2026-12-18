@@ -1,3 +1,5 @@
+import {redirect} from 'next/navigation'
+import {createClient} from '@/lib/supabase/server'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight, Building2, Clock, HandCoins, Send, TrendingUp, Wallet } from 'lucide-react'
@@ -23,7 +25,11 @@ const serviceShortcuts = [
   },
 ]
 
-export default function DashboardPage() {
+export default async function DashboardPage({searchParams}:{searchParams:Promise<{legacy?:string}>}) {
+  const q=await searchParams
+  const db=await createClient()
+  if(db&&q.legacy!=='1'){const access=await db.rpc('fivip_can_manage_company',{p_company_id:'4b3e0add-49d9-4657-9952-2ba6c3ee3c7a'});if(!access.error&&access.data===true)redirect('/empresa')}
+
   return (
     <>
       <PageHeader
