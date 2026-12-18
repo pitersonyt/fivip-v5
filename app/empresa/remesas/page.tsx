@@ -31,8 +31,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{desde?:
  return <main className="fivip-responsive min-h-dvh bg-[#101010] p-3 text-white sm:p-8"><div className="mx-auto max-w-6xl space-y-5">
  <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap sm:justify-between"><a href="/empresa" className="col-span-2 text-sm text-[#D4AF37] sm:col-span-1">← Panel empresarial</a><BrandLogo/><NotificationBell/></header>
  <section className="rounded-2xl border border-[#D4AF37]/40 bg-[#181818] p-5"><p className="text-sm font-semibold text-[#D4AF37]">FIVIP PRO · OPERACIONES</p><h1 className="mt-2 text-3xl font-bold">Remesas</h1><p className="mt-2 text-sm text-zinc-400">Gestiona operaciones, agentes, cuentas y finanzas desde un solo lugar.</p></section>
- <RemittanceAnalytics desde={desde} hasta={hasta}/>
  <div className="fivip-module-grid grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">{modules.map(m=>{const Icon=m.icon,enabled=!m.legacy||legacy;const body=<><Icon className="mx-auto mb-3 h-8 w-8 text-[#D4AF37]"/><p className="font-bold">{m.name}</p><p className="mt-2 text-xs text-zinc-400">{m.description}</p><p className={'mt-3 text-xs '+(m.legacy?'text-amber-400':'text-green-400')}>{m.legacy?(enabled?'Acceso anterior · migración pendiente':'Migración pendiente'):'Disponible'}</p></>;const cls='rounded-xl border border-zinc-700 bg-[#181818] p-3 text-center sm:p-4';return enabled?<a key={m.href} href={m.href} className={cls+' hover:border-[#D4AF37]/60'}>{body}</a>:<div key={m.href} className={cls}>{body}</div>})}</div>
+ <RemittanceAnalytics desde={desde} hasta={hasta}/>
  <p className="text-xs text-zinc-500">Las pantallas anteriores conservan sus permisos originales mientras se verifica la migración empresarial. No se ha ampliado el acceso a datos de otras empresas.</p>
  </div></main>
 }
