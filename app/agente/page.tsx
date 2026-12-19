@@ -6,6 +6,7 @@ import { SecureSignOut } from '@/components/secure-sign-out'
 import { BrandLogo } from '@/components/brand-logo'
 import {
   Send,
+  Package,
   Wallet,
   ArrowLeftRight,
   History,
@@ -17,6 +18,7 @@ import {
 
 const modules = [
   { name: 'Nueva remesa', icon: Send },
+  { name: 'Encomiendas', icon: Package },
   { name: 'Tasas', icon: ArrowLeftRight },
   { name: 'Recepciones de dinero', icon: Wallet },
   { name: 'Historial de remesas', icon: History },
@@ -166,7 +168,7 @@ export default async function AgentPage() {
 {modules.map((module) => {
 
   const href =
-    module.name === 'Recepciones de dinero'
+    module.name === 'Encomiendas' ? '/agente/encomiendas' : module.name === 'Recepciones de dinero'
       ? '/agente/billetera'
       : module.name === 'Nueva remesa'
       ? '/agente/remesas'
