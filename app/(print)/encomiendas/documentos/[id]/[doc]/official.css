@@ -32,6 +32,9 @@
 .pair .receiver tbody tr { height:17pt; }
 .pair .receiver tbody tr:nth-child(3) td { text-align:right; }
 .pair .dest td { font-size:10pt; height:20pt; }
+.pair .delivery-address { font-size:9pt; line-height:1.15; overflow-wrap:anywhere; vertical-align:top; }
+.pair .dest .delivery-address { height:auto; padding:4pt; }
+.pair .observ .delivery-address { vertical-align:top; padding:4pt; }
 .pair .measures { text-align:center; }
 .pair .measures th { font-size:7pt; padding:3pt; }
 .pair .measures td { height:35pt; font-size:10pt; font-weight:bold; }
