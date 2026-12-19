@@ -23,7 +23,13 @@ export function demoDoorDeclaration(): ShipmentDocument {
 }
 
 export function demoDoorManifest(): Manifest {
-  const first:ManifestRow={...demoDoorDeclaration().shipment,guias:[]}
-  const second:ManifestRow={...first,id:'ejemplo-agencia',codigo:'LAR-00002',codigo_env:'LAR-00002',destinatario_ciudad:'Barquisimeto',destinatario_estado:'Lara',agencia_zoom:'AGENCIA ZOOM DE EJEMPLO',delivery_mode:'AGENCY',delivery_address:null,valor_fob:100,peso_fisico_total:4.5,peso_volumetrico_total:4.6,peso_facturable_total:5,guias:[]}
-  return {fecha_salida:'2026-12-19',fechas_disponibles:[],rows:[first,second],totales:{encomiendas:2,paquetes:2,peso_fisico:10.7,peso_volumetrico:11,peso_facturable:12,fob:230}}
+  // Sample derived from the first two rows of MAN-000007; personal identifiers are masked.
+  const base={...demoDoorDeclaration().shipment,remitente_nombre:'REMITENTE (K. M.)',remitente_documento:'CE-XXXXXXXXX',destinatario_nombre:'DESTINATARIO (B. M.)',destinatario_documento:'V-XXXXXXXX',destinatario_telefono:'58 0422 XXX XXXX',fecha_salida:'2026-10-28',created_at:'2026-10-28T15:57:00-05:00',agencia_zoom:'ZOOM COSTO SUPERMERCADO',agencia_zoom_direccion:'AV. ARISTIDES ROJAS CON CALLE BERMÚDEZ, CC PERMAGAS, NIVEL PLANTA BAJA, LOCAL I',guias:[]}
+  const first:ManifestRow={...base,id:'ejemplo-puerta',codigo:'ENV-000062',codigo_env:'ENV-000062',delivery_mode:'DOOR',delivery_address:'DIRECCIÓN DE EJEMPLO: SECTOR CENTRO, CALLE DE EJEMPLO, CASA N.º 23',valor_fob:115,peso_fisico_total:4.25,peso_volumetrico_total:6.27,peso_facturable_total:7,
+    paquetes:[{numero:1,largo:40,ancho:28,alto:28,peso_fisico:4.25,peso_volumetrico:6.27,peso_facturable:7}],
+    contenido:[{linea:1,descripcion:'UTENCILIOS',cantidad:7,valor_usd:25},{linea:2,descripcion:'ROPA VARIADA',cantidad:17,valor_usd:40},{linea:3,descripcion:'PIMENTERO',cantidad:1,valor_usd:8},{linea:4,descripcion:'ARTÍCULOS VARIOS',cantidad:18,valor_usd:42}]}
+  const second:ManifestRow={...base,id:'ejemplo-oficina',codigo:'ENV-000063',codigo_env:'ENV-000063',delivery_mode:'AGENCY',delivery_address:null,valor_fob:125,peso_fisico_total:4.4,peso_volumetrico_total:8.32,peso_facturable_total:9,
+    paquetes:[{numero:1,largo:65,ancho:32,alto:20,peso_fisico:4.4,peso_volumetrico:8.32,peso_facturable:9}],
+    contenido:[{linea:1,descripcion:'TRAJES DE BAÑO',cantidad:9,valor_usd:26},{linea:2,descripcion:'BOLSO/CARTERA',cantidad:6,valor_usd:18},{linea:3,descripcion:'ARTÍCULOS VARIOS',cantidad:10,valor_usd:12},{linea:4,descripcion:'SANDALIAS',cantidad:2,valor_usd:20},{linea:5,descripcion:'MANTA',cantidad:1,valor_usd:8},{linea:6,descripcion:'CALITAS',cantidad:6,valor_usd:6},{linea:7,descripcion:'ROPA',cantidad:4,valor_usd:15},{linea:8,descripcion:'FAJA',cantidad:1,valor_usd:12},{linea:9,descripcion:'RALLADOR',cantidad:1,valor_usd:8}]}
+  return {fecha_salida:'2026-10-28',fechas_disponibles:[],rows:[first,second],totales:{encomiendas:2,paquetes:2,peso_fisico:8.65,peso_volumetrico:14.59,peso_facturable:16,fob:240}}
 }
