@@ -358,45 +358,41 @@ export function GuidesDoc({ doc }: { doc: ShipmentDocument }) {
 }
 
 export function ManifestDoc({ manifest, example=false }: { manifest: Manifest; example?: boolean }) {
-  const t = manifest.totales
+  const t=manifest.totales
+  const cellClass='border border-black p-2 align-top break-words'
   return (
-    <Sheet>
-      <Brand subtitle={`Manifiesto de carga · Salida ${formatDate(manifest.fecha_salida)}`} />
+    <article className="manifest-paper mx-auto my-6 bg-white text-black">
+      <header className="grid grid-cols-[1fr_2fr_1fr] items-center gap-3 border-b-2 border-black pb-2">
+        <div className="text-[10px] font-bold leading-tight">SISTEMA DE<br/>ENCOMIENDAS<br/>FIVIP</div>
+        <div className="text-center"><h1 className="text-[17px] font-bold">MANIFIESTO DE ENCOMIENDAS</h1><p className="text-[10px] font-semibold">DECLARACIÓN JURADA DE CONTENIDO</p></div>
+        <div className="text-right text-[10px] leading-tight"><strong>{example?'MANIFIESTO N° MAN-000007 (MUESTRA)':'MANIFIESTO DE CARGA'}</strong><p>FECHA: {formatDate(manifest.fecha_salida)}</p><p>TOTAL: {t.encomiendas}</p></div>
+      </header>
       {example&&<p className="mt-2 text-center text-xs font-bold">MUESTRA · NO VÁLIDA PARA TRANSPORTE</p>}
-      <table className="mt-4 w-full border-collapse text-[11px]">
-        <thead>
-          <tr className="bg-neutral-100">
-            {['#', 'ENV', 'Remitente', 'Destinatario', 'Destino', 'Guías', 'Paq.', 'Fact. kg', 'FOB'].map((h) => (
-              <th key={h} className="border border-black px-1.5 py-1 text-left">{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {manifest.rows.map((r: ManifestRow, i) => (
-            <tr key={r.id}>
-              <td className="border border-black px-1.5 py-1">{i + 1}</td>
-              <td className="border border-black px-1.5 py-1 font-mono">{r.codigo_env ?? r.codigo}</td>
-              <td className="border border-black px-1.5 py-1">{r.remitente_nombre}</td>
-              <td className="border border-black px-1.5 py-1">{r.destinatario_nombre}</td>
-              <td className="border border-black px-1.5 py-1">{joinUp(r.destinatario_ciudad,r.destinatario_estado)}{r.delivery_mode==='DOOR'&&<div className="mt-1 break-words"><strong>PUERTA A PUERTA</strong><div>{up(r.delivery_address)||'DIRECCIÓN PENDIENTE'}</div></div>}</td>
-              <td className="border border-black px-1.5 py-1 font-mono">{r.guias.join(', ') || '—'}</td>
-              <td className="border border-black px-1.5 py-1 text-right">{r.cantidad_paquetes}</td>
-              <td className="border border-black px-1.5 py-1 text-right tabular-nums">{formatKg(r.peso_facturable_total)}</td>
-              <td className="border border-black px-1.5 py-1 text-right tabular-nums">{formatUsd(r.valor_fob)}</td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="font-bold">
-            <td colSpan={6} className="border border-black px-1.5 py-1 text-right">
-              {`Totales · ${t.encomiendas} encomiendas · físico ${formatKg(t.peso_fisico)} kg · volumétrico ${formatKg(t.peso_volumetrico)} kg`}
+      <div className="my-3 flex flex-wrap items-center justify-between gap-2 text-[10px] font-semibold">
+        <span>ORIGEN: LIMA, PERÚ · DESTINO: VENEZUELA</span>
+        <span>PESO FÍSICO TOTAL: {formatKg(t.peso_fisico)} KG · VOLUMEN: {formatKg(t.peso_volumetrico)} KG · TOTAL FOB: {formatUsd(t.fob)}</span>
+      </div>
+      <table className="manifest-table w-full table-fixed border-collapse text-[10px] leading-[1.3]">
+        <colgroup>{[3,9,14,16,20,23,15].map((width,i)=><col key={i} style={{width:width+'%'}}/>)}</colgroup>
+        <thead><tr className="bg-neutral-100">{['N°','ENV','REMITENTE','DESTINATARIO','DESTINO / AGENCIA','CONTENIDO DECLARADO','PESO / MEDIDAS'].map(h=><th key={h} className="border border-black px-1.5 py-1.5 text-left">{h}</th>)}</tr></thead>
+        <tbody>{manifest.rows.map((r:ManifestRow,i)=>{
+          const door=r.delivery_mode==='DOOR'
+          return <tr key={r.id}>
+            <td className={cellClass}>{i+1}</td>
+            <td className={cellClass}><strong>{r.codigo_env??r.codigo}</strong>{r.guias.length>0&&<div className="mt-1 text-[9px]">GUÍA: {r.guias.join(' / ')}</div>}</td>
+            <td className={cellClass}><strong>{up(r.remitente_nombre)}</strong><div>DOC: {up(r.remitente_documento)||'—'}</div></td>
+            <td className={cellClass}><strong>{up(r.destinatario_nombre)}</strong><div>DOC: {up(r.destinatario_documento)||'—'}</div><div>TEL: {r.destinatario_telefono||'—'}</div></td>
+            <td className={cellClass}><strong>{joinUp(r.destinatario_ciudad,r.destinatario_estado)}</strong>
+              {door?<><p className="mt-1 font-bold">PUERTA A PUERTA</p><p>{up(r.delivery_address)||'DIRECCIÓN PENDIENTE'}</p></>:<><p className="mt-1 font-bold">RETIRO EN OFICINA ZOOM</p><p>{up(r.agencia_zoom)||'AGENCIA POR ASIGNAR'}</p><p>{up(r.agencia_zoom_direccion)}</p></>}
             </td>
-            <td className="border border-black px-1.5 py-1 text-right">{t.paquetes}</td>
-            <td className="border border-black px-1.5 py-1 text-right tabular-nums">{formatKg(t.peso_facturable)}</td>
-            <td className="border border-black px-1.5 py-1 text-right tabular-nums">{formatUsd(t.fob)}</td>
+            <td className={cellClass}>{r.contenido?.length?<ul className="space-y-0.5">{r.contenido.map((l,j)=><li key={j} className="flex items-start justify-between gap-2"><span>• {l.cantidad??'—'} {up(l.descripcion)}{l.marca?' · '+up(l.marca):''}</span><span className="shrink-0 tabular-nums">{l.valor_usd==null?'—':Number(l.valor_usd).toFixed(2)}</span></li>)}</ul>:<p className="whitespace-pre-line">{up(r.contenido_declarado)||'SIN DETALLE REGISTRADO'}</p>}<p className="mt-1 border-t border-neutral-300 pt-1 font-bold text-right">FOB: {formatUsd(r.valor_fob)}</p></td>
+            <td className={cellClass}>
+              {r.paquetes?.length?r.paquetes.map(p=><div key={p.numero} className="mb-2 last:mb-0"><strong>{r.paquetes!.length>1?'PAQUETE '+p.numero:''}</strong><p>FÍSICO: {formatKg(p.peso_fisico)} KG</p><p>VOLUMEN: {formatKg(p.peso_volumetrico)} KG</p><p>{[p.largo,p.ancho,p.alto].every(v=>v!=null)?[p.largo,p.ancho,p.alto].join(' × ')+' CM':'MEDIDAS PENDIENTES'}</p><p className="font-bold">FACTURABLE: {formatKg(p.peso_facturable)} KG</p></div>):<><p>FÍSICO: {formatKg(r.peso_fisico_total)} KG</p><p>VOLUMEN: {formatKg(r.peso_volumetrico_total)} KG</p><p>FACTURABLE: {formatKg(r.peso_facturable_total)} KG</p></>}
+            </td>
           </tr>
-        </tfoot>
+        })}</tbody>
+        <tfoot><tr className="font-bold bg-neutral-100"><td colSpan={5} className="border border-black p-2 text-right">TOTALES — {t.encomiendas} ENCOMIENDAS · {t.paquetes} PAQUETES</td><td className="border border-black p-2 text-right">TOTAL FOB: {formatUsd(t.fob)}</td><td className="border border-black p-2 text-right">FÍSICO: {formatKg(t.peso_fisico)} KG<br/>VOLUMEN: {formatKg(t.peso_volumetrico)} KG<br/>FACTURABLE: {formatKg(t.peso_facturable)} KG</td></tr></tfoot>
       </table>
-    </Sheet>
+    </article>
   )
 }
