@@ -40,7 +40,7 @@ export default async function Page() {
             formatDate(p.created_at),
             <div key="r" className="flex flex-col">
               <span className="font-medium text-foreground">{p.remitente_nombre}</span>
-              <span className="text-xs text-muted-foreground">{p.remitente_telefono ?? ''}</span>
+              <span className="text-xs text-muted-foreground">{p.remitente_telefono ?? ''}</span>{p.registered_agent_id&&<span className="text-xs font-semibold text-amber-500">Registro de agente · 50/50</span>}
             </div>,
             p.destinatario_nombre,
             <div key="d" className="grid gap-1"><span>{[p.destinatario_ciudad, p.destinatario_estado].filter(Boolean).join(', ') || '—'}</span>{p.delivery_mode==='DOOR'&&<span className="text-xs font-semibold text-amber-500">Puerta a puerta · Premium</span>}</div>,
