@@ -21,6 +21,8 @@ export type PartyData = {
 }
 
 export type Preregistro = PartyData & {
+  registered_agent_id?: string|null
+  agent_client_id?: string|null
   user_id?: string
   customer_packages?: {peso:number; ancho:number; largo:number; alto:number; fob:number; contenido:string}[] | null
   id: string
