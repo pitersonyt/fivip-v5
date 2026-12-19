@@ -4,7 +4,7 @@ import { ClipboardList } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { PageHeader } from '@/components/page-header'
 import { ShipmentForm } from '@/components/encomiendas/shipment-form'
-import { getPreregistro } from '@/lib/encomiendas-data'
+import { getPreregistro, getShipmentQuoteRate } from '@/lib/encomiendas-data'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
 import { listZoomAgencies } from '@/lib/zoom-agencias-data'
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: 'Nueva encomienda' }
 export default async function Page({ searchParams }: PageProps<'/encomiendas/nueva'>) {
   const { pre } = await searchParams
   const preregistroId = typeof pre === 'string' ? pre : undefined
-  const [preregistro, { data: agencies }] = await Promise.all([getPreregistro(preregistroId), listZoomAgencies()])
+  const [preregistro, { data: agencies }, quoteRate] = await Promise.all([getPreregistro(preregistroId), listZoomAgencies(), getShipmentQuoteRate()])
   const pendingPreregistro = preregistro?.estado === 'Pendiente' ? preregistro : null
 
   return (
@@ -42,6 +42,7 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/nue
         disabled={!isSupabaseConfigured()}
         preregistro={pendingPreregistro}
         agencies={agencies}
+        quoteRate={quoteRate}
       />
     </>
   )

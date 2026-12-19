@@ -103,7 +103,7 @@ export function EnvCodeField({ defaultValue }: { defaultValue?: string | null })
       id="codigo_env"
       label="Código de envío FIVIP"
       value={defaultValue || 'Automático al guardar'}
-      hint={defaultValue ? 'Conserva el código asignado al pre-registro.' : 'Se asigna por estado de destino y número correlativo.'}
+      hint={defaultValue ? 'Conserva el código asignado al pre-registro.' : 'Prefijo del estado y correlativo global de envíos.'}
     />
   )
 }

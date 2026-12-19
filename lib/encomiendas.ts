@@ -73,6 +73,12 @@ export const VENEZUELA_STATES = [
 export const ORIGIN_COUNTRY = 'Perú'
 
 export const VOLUMETRIC_DIVISOR = 5000
+export const SHIPMENT_PRICE_USD_PER_KG = 11
+export const SHIPMENT_PEN_MARGIN = 0.02
+
+export function adjustedShipmentPenRate(reference: number) {
+  return Math.round(reference * (1 + SHIPMENT_PEN_MARGIN) * 1e8) / 1e8
+}
 export const MAX_PACKAGES = 50
 export const MAX_GUIDES = 20
 export const DECLARATION_LINES = 6
@@ -88,7 +94,7 @@ export function volumetricWeight(ancho: number, largo: number, alto: number) {
 
 export function billableWeight(fisico: number | null, volumetrico: number | null) {
   if (fisico === null && volumetrico === null) return null
-  return round2(Math.max(fisico ?? 0, volumetrico ?? 0))
+  return Math.ceil(Math.max(fisico ?? 0, volumetrico ?? 0))
 }
 
 export type PackageMeasures = {
@@ -130,6 +136,14 @@ export function suggestSchedule(fechaRecepcion: string) {
 
 export const formatKg = (n: number | null | undefined) =>
   n === null || n === undefined ? '—' : Number(n).toFixed(2)
+
+export const formatBillableKg = (n: number | null | undefined) =>
+  n === null || n === undefined ? '—' : Number(n).toLocaleString('es-PE', { maximumFractionDigits: 2 })
+
+export const formatPen = (n: number | null | undefined) =>
+  n === null || n === undefined
+    ? '—'
+    : new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n))
 
 export const formatUsd = (n: number | null | undefined) =>
   n === null || n === undefined
@@ -218,6 +232,7 @@ export const listadoPage: ListPageConfig = {
     { label: 'Agencia ZOOM' },
     { label: 'Paquetes', align: 'right' },
     { label: 'Facturable (kg)', align: 'right' },
+    { label: 'Importe a cobrar', align: 'right' },
     { label: 'Estado' },
     { label: 'Documentos', align: 'right' },
   ],

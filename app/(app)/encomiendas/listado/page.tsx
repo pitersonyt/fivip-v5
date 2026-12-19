@@ -5,7 +5,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { PageHeader } from '@/components/page-header'
 import { StatGrid } from '@/components/stat-card'
 import { RecordsTable, StatusBadge } from '@/components/encomiendas/records-table'
-import { formatDate, formatKg, listadoPage } from '@/lib/encomiendas'
+import { formatDate, formatBillableKg, formatUsd, formatPen, listadoPage } from '@/lib/encomiendas'
 import { listShipments } from '@/lib/encomiendas-data'
 
 export const metadata: Metadata = { title: 'Listado de encomiendas' }
@@ -60,7 +60,13 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/lis
             </div>,
             s.agencia_zoom ?? '—',
             s.cantidad_paquetes,
-            <span key="w" className="tabular-nums">{formatKg(s.peso_facturable_total)}</span>,
+            <span key="w" className="tabular-nums">{formatBillableKg(s.peso_facturable_total)}</span>,
+            <div key="amount" className="flex flex-col items-end tabular-nums">
+              {s.importe_cobro_usd == null ? <span className="text-xs text-muted-foreground">Sin cotización</span> : <>
+                <span className="font-medium">{formatUsd(s.importe_cobro_usd)}</span>
+                {s.importe_cobro_pen != null && <span className="text-xs text-muted-foreground">{formatPen(s.importe_cobro_pen)}</span>}
+              </>}
+            </div>,
             <StatusBadge key="s" status={s.estado} />,
             <div key="docs" className="flex flex-wrap justify-end gap-1">
               {DOCS.map((doc) => (

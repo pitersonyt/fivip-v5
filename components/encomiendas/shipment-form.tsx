@@ -15,17 +15,19 @@ import {
 } from '@/components/encomiendas/party-fields'
 import { createShipment } from '@/app/(app)/encomiendas/actions'
 import { declarationDefaults } from '@/lib/preregistro-declaration'
-import type { Preregistro } from '@/lib/encomiendas-data'
+import type { Preregistro, ShipmentQuoteRate } from '@/lib/encomiendas-data'
 import { initialFormState } from '@/lib/form-utils'
 
 export function ShipmentForm({
   disabled,
   preregistro,
   agencies,
+  quoteRate,
 }: {
   disabled: boolean
   preregistro?: Preregistro | null
   agencies: ZoomAgencyOption[]
+  quoteRate?: ShipmentQuoteRate | null
 }) {
   const [state, formAction, pending] = useActionState(createShipment, initialFormState)
   const initialPackages = preregistro?.cantidad_paquetes ?? 1
@@ -44,7 +46,7 @@ export function ShipmentForm({
         />
 
         <FormSection title="Paquetes" description="Medidas en centímetros y pesos en kilogramos.">
-          <PackageList initialCount={initialPackages} onCountChange={setPackageCount} />
+          <PackageList initialCount={initialPackages} onCountChange={setPackageCount} quoteRate={quoteRate} />
         </FormSection>
 
         <FormSection title="Contenido" description="Líneas de mercadería para la declaración jurada.">

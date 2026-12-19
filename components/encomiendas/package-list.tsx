@@ -4,7 +4,8 @@ import { useId, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ComputedField, TextField } from '@/components/forms/form-fields'
-import { MAX_PACKAGES, VOLUMETRIC_DIVISOR, billableWeight, formatKg, volumetricWeight } from '@/lib/encomiendas'
+import { MAX_PACKAGES, VOLUMETRIC_DIVISOR, SHIPMENT_PRICE_USD_PER_KG, SHIPMENT_PEN_MARGIN, adjustedShipmentPenRate, billableWeight, formatKg, formatBillableKg, formatUsd, formatPen, volumetricWeight } from '@/lib/encomiendas'
+import type { ShipmentQuoteRate } from '@/lib/encomiendas-data'
 
 type PackageRow = { key: number; ancho: string; largo: string; alto: string; peso: string }
 type Dimension = Exclude<keyof PackageRow, 'key'>
@@ -20,9 +21,11 @@ function measures(row: PackageRow) {
 export function PackageList({
   initialCount = 1,
   onCountChange,
+  quoteRate = null,
 }: {
   initialCount?: number
   onCountChange?: (count: number) => void
+  quoteRate?: ShipmentQuoteRate | null
 }) {
   const baseId = useId()
   const start = Math.min(Math.max(initialCount, 1), MAX_PACKAGES)
@@ -46,6 +49,12 @@ export function PackageList({
   const computed = rows.map(measures)
   const total = (key: 'fisico' | 'volumetrico' | 'facturable') =>
     computed.some((m) => m[key] !== null) ? computed.reduce((acc, m) => acc + (m[key] ?? 0), 0) : null
+
+  const billedTotal = total('facturable')
+  const usd = billedTotal === null ? null : billedTotal * SHIPMENT_PRICE_USD_PER_KG
+  const rate = quoteRate ? adjustedShipmentPenRate(quoteRate.reference) : null
+  const pen = usd === null || rate === null ? null : usd * rate
+  const rateText = (n: number) => n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 8 })
 
   const serialized = JSON.stringify(rows.map(({ ancho, largo, alto, peso }) => ({ ancho, largo, alto, peso })))
 
@@ -102,7 +111,7 @@ export function PackageList({
                   onChange={update(row.key, 'peso')}
                 />
                 <ComputedField id={id('vol')} label="Peso volumétrico" value={formatKg(m.volumetrico)} />
-                <ComputedField id={id('fact')} label="Peso facturable" value={formatKg(m.facturable)} />
+                <ComputedField id={id('fact')} label="Peso facturable (kg)" value={formatBillableKg(m.facturable)} />
               </div>
             </li>
           )
@@ -115,7 +124,7 @@ export function PackageList({
           Agregar paquete
         </Button>
         <p className="text-xs text-muted-foreground">
-          {`Volumétrico = ancho × largo × alto / ${VOLUMETRIC_DIVISOR} · Facturable = el mayor entre físico y volumétrico`}
+          {`Volumétrico = ancho × largo × alto / ${VOLUMETRIC_DIVISOR} · Facturable = el mayor peso de cada paquete, redondeado hacia arriba`}
         </p>
       </div>
 
@@ -130,9 +139,33 @@ export function PackageList({
         <ComputedField
           id={`${baseId}-facturable`}
           label="Peso facturable total (kg)"
-          value={formatKg(total('facturable'))}
+          value={formatBillableKg(billedTotal)}
         />
       </div>
+      <section className="rounded-lg border border-border bg-muted/30 p-4" aria-label="Importe a cobrar">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold text-foreground">Importe a cobrar</h3>
+          <span className="text-sm text-muted-foreground">{formatUsd(SHIPMENT_PRICE_USD_PER_KG)} / kg</span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <div className="min-w-0 rounded-md border border-border bg-background p-3">
+            <p className="text-xs text-muted-foreground">En dólares</p>
+            <p className="mt-1 break-words text-xl font-semibold tabular-nums text-foreground">{formatUsd(usd)}</p>
+          </div>
+          <div className="min-w-0 rounded-md border border-border bg-background p-3">
+            <p className="text-xs text-muted-foreground">En soles</p>
+            <p className="mt-1 break-words text-xl font-semibold tabular-nums text-foreground">{formatPen(pen)}</p>
+          </div>
+        </div>
+        {quoteRate && rate !== null ? (
+          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+            {quoteRate.source === 'binance_p2p' ? 'Binance P2P' : 'Referencia configurada'}: S/ {rateText(quoteRate.reference)} + {SHIPMENT_PEN_MARGIN * 100}% = S/ {rateText(rate)} por USD.
+            {' '}Referencia del {new Date(quoteRate.referenceAt).toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' })}. Se confirma al guardar.
+          </p>
+        ) : (
+          <p className="mt-3 text-xs text-muted-foreground">Sin referencia PEN configurada. Puedes cotizar en USD.</p>
+        )}
+      </section>
     </div>
   )
 }

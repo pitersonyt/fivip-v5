@@ -45,6 +45,14 @@ export type Shipment = PartyData & {
   peso_fisico_total: number
   peso_volumetrico_total: number
   peso_facturable_total: number
+  tarifa_usd_kg?: number | null
+  importe_cobro_usd?: number | null
+  tipo_cambio_pen_base?: number | null
+  margen_cambio_pct?: number | null
+  tipo_cambio_pen_cobro?: number | null
+  importe_cobro_pen?: number | null
+  tipo_cambio_pen_referencia_at?: string | null
+  tipo_cambio_pen_fuente?: string | null
   revisado: boolean
   agencia_zoom_direccion?: string | null
   created_at: string
@@ -88,6 +96,29 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const isUuid = (value: string | null | undefined): value is string => Boolean(value && UUID.test(value))
 
 const LOAD_ERROR = 'No se pudieron cargar los datos. Verifica que la migración de Encomiendas esté aplicada.'
+
+export type ShipmentQuoteRate = { reference: number; referenceAt: string; source: string | null }
+
+export async function getShipmentQuoteRate(): Promise<ShipmentQuoteRate | null> {
+  const supabase = await createClient()
+  if (!supabase) return null
+  const { data, error } = await supabase
+    .from('fivip_fx_routes')
+    .select('reference_per_usdt,reference_at,reference_source')
+    .eq('company_id', '4b3e0add-49d9-4657-9952-2ba6c3ee3c7a')
+    .eq('country_code', 'PE')
+    .eq('currency_code', 'PEN')
+    .eq('payment_channel', 'general')
+    .eq('active', true)
+    .gt('reference_per_usdt', 0)
+    .not('reference_at', 'is', null)
+    .order('reference_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  const reference = Number(data?.reference_per_usdt)
+  if (error || !data?.reference_at || !Number.isFinite(reference) || reference <= 0) return null
+  return { reference, referenceAt: data.reference_at, source: data.reference_source ?? null }
+}
 
 export async function listPreregistros(): Promise<Result<Preregistro[]>> {
   const supabase = await createClient()

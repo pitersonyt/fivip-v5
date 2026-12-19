@@ -36,7 +36,7 @@ function Destination({ agencies, catalogError }: { agencies: ZoomAgencyOption[];
         {selectedAgency && <><span className="block font-medium text-foreground">Dirección de la agencia ZOOM:</span>{selectedAgency.direccion?.trim() || 'No disponible en el catálogo.'}</>}
       </div>
     </Field>
-    <ComputedField id="codigo_env" label="Código de envío FIVIP" value="Automático al guardar" hint="Se asigna por estado de destino y número correlativo." />
+    <ComputedField id="codigo_env" label="Código de envío FIVIP" value="Automático al guardar" hint="Prefijo del estado y correlativo global de envíos." />
   </>
 }
 
