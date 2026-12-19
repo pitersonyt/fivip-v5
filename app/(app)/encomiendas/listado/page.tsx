@@ -65,7 +65,7 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/lis
             <div key="amount" className="flex flex-col items-end tabular-nums">
               {s.importe_cobro_usd == null ? <span className="text-xs text-muted-foreground">Sin cotización</span> : <>
                 <span className="font-medium">{formatUsd(s.importe_cobro_usd)}</span>
-                {!!s.premium_kg && <span className="text-xs text-amber-500">Premium · −US$ {s.premium_kg}</span> 
+                {!!s.premium_kg && <span className="text-xs text-amber-500">Premium · −US$ {s.premium_kg}</span>}
                 {s.importe_cobro_pen != null && <span className="text-xs text-muted-foreground">{formatPen(s.importe_cobro_pen)}</span>}
               </>}
             </div>,
