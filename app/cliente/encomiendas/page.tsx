@@ -26,12 +26,14 @@ type Shipment = {
 export default async function MyShipments() {
   const db = await createClient()
   if (!db || !(await isCustomer(db))) redirect('/login')
-  const [{ data, error }, demo, auth] = await Promise.all([
+  const [{ data, error }, demo, auth, packageDetails] = await Promise.all([
     db.rpc('fivip_my_shipment_details'),
     db.rpc('fivip_zoom_demo_enabled'),
     db.auth.getUser(),
+    db.rpc('fivip_my_shipment_package_details'),
   ])
   const rows = (data ?? []) as Shipment[]
+  const packages = (packageDetails.data ?? []) as {shipment_id:string;numero:number;peso_fisico:number;peso_facturable:number|null;ancho:number|null;largo:number|null;alto:number|null}[]
   return (
     <main className="min-h-dvh bg-[#111] px-4 py-6 text-white">
       <div className="mx-auto grid max-w-xl gap-4">
@@ -51,7 +53,7 @@ export default async function MyShipments() {
               <p className="text-sm text-zinc-300">{row.destino}{row.agencia?' · '+row.agencia:''}</p>
               <p className="text-sm text-zinc-300">Estado del envío · <strong className="text-white">{row.estado}</strong></p>
               {row.estado_guia&&<p className="text-sm text-zinc-300">Estado del paquete · <strong className="text-white">{row.estado_guia}</strong></p>}
-              {(i===0||rows[i-1].shipment_id!==row.shipment_id)&&<DownloadShipmentReceipt id={row.shipment_id}/>}
+              {(i===0||rows[i-1].shipment_id!==row.shipment_id)&&<><details className="rounded-lg border border-zinc-700 p-3 text-sm"><summary className="cursor-pointer font-semibold text-[#D4AF37]">Peso y medidas de los paquetes</summary><div className="mt-3 grid gap-2">{packages.filter(p=>p.shipment_id===row.shipment_id).map(p=><div key={p.numero} className="rounded-lg bg-[#161616] p-3"><p className="font-semibold">Paquete {p.numero}</p><p className="text-zinc-300">Peso físico: {p.peso_fisico} kg · Facturable: {p.peso_facturable ?? "—"} kg</p><p className="text-zinc-300">Largo × ancho × alto: {p.largo ?? "—"} × {p.ancho ?? "—"} × {p.alto ?? "—"} cm</p></div>)}</div>{packageDetails.error&&<p className="mt-2 text-xs text-zinc-300">Medidas no disponibles ahora.</p>}</details><DownloadShipmentReceipt id={row.shipment_id}/></>}
               {row.foto_retiro&&row.guide_id&&<PickupPhoto guideId={row.guide_id}/>}
               {row.estado_guia==='Entregada'&&!row.foto_retiro&&<p className="text-xs text-zinc-400">Foto de retiro pendiente de adjuntar.</p>}
               {row.guia ? <ZoomTracking guide={row.guia} />
