@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/page-header'
 import { StatGrid } from '@/components/stat-card'
 import { RecordsTable, StatusBadge } from '@/components/encomiendas/records-table'
 import { formatDate, formatBillableKg, formatUsd, formatPen, listadoPage } from '@/lib/encomiendas'
+import { ShipmentStatusForm } from '@/components/encomiendas/shipment-status-form'
 import { listShipments } from '@/lib/encomiendas-data'
 
 export const metadata: Metadata = { title: 'Listado de encomiendas' }
@@ -69,7 +70,7 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/lis
                 {s.importe_cobro_pen != null && <span className="text-xs text-muted-foreground">{formatPen(s.importe_cobro_pen)}</span>}
               </>}
             </div>,
-            <StatusBadge key="s" status={s.estado} />,
+            <div key="s" className="grid gap-2"><StatusBadge status={s.estado}/><ShipmentStatusForm id={s.id} estado={s.estado}/></div>,
             <div key="docs" className="flex flex-wrap justify-end gap-1">
               {DOCS.map((doc) => (
                 <Link
