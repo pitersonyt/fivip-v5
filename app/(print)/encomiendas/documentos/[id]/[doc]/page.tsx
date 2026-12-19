@@ -1,5 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import Link from 'next/link'
+import { createClient } from '@/lib/supabase/server'
+import { ServiceReceiptDraft, demoReceipt } from '@/components/encomiendas/service-receipt-draft'
 import { PrintToolbar } from '@/components/encomiendas/print-toolbar'
 import { GuidesDoc } from '@/components/encomiendas/documents'
 import { DeclarationDoc } from '@/components/encomiendas/official-declaration'
@@ -10,6 +13,7 @@ import { getShipmentDocument } from '@/lib/encomiendas-data'
 const DOCS = {
   declaracion: { label: 'Declaración Jurada', preview: 'Vista previa Declaración Jurada', Component: DeclarationDoc },
   etiqueta: { label: 'Etiqueta + Control', preview: 'Vista previa Etiqueta + Control', Component: LabelDoc },
+  comprobante: { label: 'Comprobante (borrador)', preview: 'Vista previa privada del comprobante', Component: ServiceReceiptDraft },
   guias: { label: 'Guías ZOOM', preview: 'Vista previa Guías ZOOM', Component: GuidesDoc },
 } as const
 
@@ -21,11 +25,23 @@ export async function generateMetadata({ params }: PageProps<'/encomiendas/docum
   return { title: isDoc(doc) ? DOCS[doc].label : 'Documento', robots: { index: false } }
 }
 
-export default async function Page({ params }: PageProps<'/encomiendas/documentos/[id]/[doc]'>) {
+export default async function Page({ params, searchParams }: PageProps<'/encomiendas/documentos/[id]/[doc]'>) {
   const { id, doc } = await params
   if (!isDoc(doc)) notFound()
-  const data = await getShipmentDocument(id)
+  if (doc === 'comprobante') {
+    const db = await createClient()
+    if (!db) notFound()
+    const { data: { user } } = await db.auth.getUser()
+    if (!user) notFound()
+    const role = await db.rpc('fivip_is_super_admin')
+    const access = await db.rpc('fivip_can_manage_company', { p_company_id: '4b3e0add-49d9-4657-9952-2ba6c3ee3c7a' })
+    if (role.error || role.data !== true || access.error || access.data !== true) notFound()
+  }
+  const example = doc === 'comprobante' && id === 'ejemplo'
+  const data = example ? demoReceipt() : await getShipmentDocument(id)
   if (!data) notFound()
+  const query = await searchParams
+  const currency = query.moneda === 'USD' || (query.moneda !== 'PEN' && data.shipment.importe_cobro_pen == null && data.shipment.importe_cobro_usd != null) ? 'USD' : 'PEN'
 
   const { Component, preview } = DOCS[doc]
   return (
@@ -34,14 +50,15 @@ export default async function Page({ params }: PageProps<'/encomiendas/documento
       <PrintToolbar
         backHref="/encomiendas/listado"
         previewTitle={preview}
-        tabs={(Object.keys(DOCS) as DocKey[]).map((key) => ({
+        tabs={(example ? ['comprobante' as DocKey] : Object.keys(DOCS) as DocKey[]).map((key) => ({
           href: `/encomiendas/documentos/${id}/${key}`,
           label: DOCS[key].label,
           active: key === doc,
         }))}
       />
+      {doc === 'comprobante' && <div className="flex flex-wrap items-center justify-center gap-3 border-b border-border bg-card px-4 py-3 text-sm print:hidden"><span>Moneda del comprobante:</span>{(['PEN','USD'] as const).map(m => <Link key={m} href={`/encomiendas/documentos/${id}/comprobante?moneda=${m}`} className={'rounded-lg border px-3 py-2 '+(currency===m?'border-success font-semibold':'border-border')}>{m==='PEN'?'Soles':'Dólares'}</Link>)}</div>}
       <main className={doc === 'guias' ? 'px-4 print:px-0' : 'official-preview'}>
-        <Component doc={data} />
+        {doc === 'comprobante' ? <ServiceReceiptDraft doc={data} currency={currency} /> : <Component doc={data} />}
       </main>
     </>
   )

@@ -109,3 +109,50 @@
   }
   .official + .official { break-before: page; }
 }
+
+/* Commercial receipt draft, responsive on small screens and on A4. */
+.service-receipt { width:100%; max-width:210mm; min-height:0; padding:12mm; font-size:11pt; line-height:1.35; }
+.service-receipt + .service-receipt { border-top:2mm solid #eee; }
+.receipt-header { display:flex; align-items:center; gap:14pt; padding-bottom:12pt; border-bottom:2pt solid #b18e33; }
+.receipt-logo { width:68pt; height:68pt; object-fit:contain; flex:0 0 auto; border-radius:50%; }
+.service-receipt .receipt-header h1 { font-size:17pt; font-weight:800; color:#181818; margin:0 0 4pt; }
+.service-receipt .receipt-header p { color:#434343; font-size:10pt; }
+.receipt-draft { color:#854d0e; background:#fef3c7; border:1px solid #d6a24a; padding:7pt; margin:12pt 0 !important; text-align:center; font-weight:bold; font-size:10pt; }
+.receipt-code,.receipt-total { display:flex; align-items:center; justify-content:space-between; gap:8pt; padding:10pt; background:#f6f3e9; border:1px solid #d7c585; }
+.receipt-code strong { display:block; font-size:14pt; color:#181818; }
+.receipt-parties { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12pt; margin:12pt 0; }
+.service-receipt .receipt-parties section,.receipt-agency { padding:10pt; border:1px solid #d2d2d2; border-radius:4pt; }
+.service-receipt h2 { background:none; color:#181818; font-size:11pt; margin-bottom:5pt; }
+.receipt-agency { margin-bottom:12pt; }
+.service-receipt .receipt-items :is(th,td) { padding:8pt 5pt; font-size:10pt; text-align:right; }
+.service-receipt .receipt-items :is(th,td):first-child { text-align:left; width:42%; }
+.service-receipt .receipt-items th:last-child { width:25%; }
+.receipt-total { margin-top:10pt; color:#181818; }
+.receipt-total strong { font-size:22pt; line-height:1.08; text-align:right; }
+.receipt-total span { font-size:9pt; }
+.receipt-simulation { margin-top:12pt; border:1px dashed #ba9450; padding:9pt; font-size:10pt; background:#fffbeb; }
+.receipt-note { margin-top:14pt !important; font-size:10pt; color:#424242; }
+.receipt-sign { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16pt; margin-top:35pt; text-align:center; }
+.receipt-sign p+p { margin-top:12pt; }
+.service-receipt footer { border-top:1px solid #b89945; margin-top:24pt; padding-top:7pt; color:#444; font-size:9pt; }
+.receipt-terms .receipt-term { margin:0 0 8pt; }
+.receipt-terms .receipt-term h2 { margin:0 0 2pt; font-size:11pt; }
+.receipt-terms .receipt-term p { font-size:11pt; line-height:1.28; }
+.receipt-terms footer { margin-top:12pt; }
+@media screen and (max-width:480px) {
+  .service-receipt { padding:14px; font-size:10pt; }
+  .service-receipt .receipt-header h1 { font-size:13pt; }
+  .receipt-logo { width:55px; height:55px; }
+  .receipt-parties { grid-template-columns:1fr; gap:8pt; }
+  .receipt-total strong { font-size:18pt; }
+  .receipt-code strong { font-size:12pt; }
+  .service-receipt .receipt-items :is(th,td) { font-size:9pt; overflow-wrap:anywhere; }
+}
+@media print {
+  .official-preview > .service-receipt { padding:4mm !important; }
+  .service-receipt + .service-receipt { border-top:0; }
+  .receipt-terms .receipt-header { padding-bottom:7pt; }
+  .receipt-terms .receipt-logo { width:48pt; height:48pt; }
+  .receipt-terms .receipt-term { margin-bottom:6pt; }
+  .receipt-terms .receipt-term p { font-size:11pt; line-height:1.22; }
+}

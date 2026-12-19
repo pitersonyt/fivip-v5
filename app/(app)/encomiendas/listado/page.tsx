@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: 'Listado de encomiendas' }
 const DOCS = [
   { slug: 'declaracion', label: 'Vista previa Declaración Jurada' },
   { slug: 'etiqueta', label: 'Vista previa Etiqueta + Control' },
+  { slug: 'comprobante', label: 'Comprobante (borrador)' },
   { slug: 'guias', label: 'Guías' },
 ] as const
 
@@ -27,10 +28,10 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/lis
         title={config.title}
         description={config.description}
         actions={
-          <Link href="/encomiendas/nueva" className={buttonVariants()}>
+          <div className="flex flex-wrap gap-2"><Link href="/encomiendas/documentos/ejemplo/comprobante" className={buttonVariants({variant:'outline'})}>Ver ejemplo de comprobante</Link><Link href="/encomiendas/nueva" className={buttonVariants()}>
             <PackagePlus aria-hidden="true" />
             Nueva encomienda
-          </Link>
+          </Link></div>
         }
       />
       {typeof creada === 'string' && (
