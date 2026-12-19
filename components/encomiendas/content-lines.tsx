@@ -22,12 +22,12 @@ export function ContentLines({
 }) {
   const baseId = useId()
   const [lines, setLines] = useState<Line[]>(() => {
-    const seeded = initialRows.slice(0, MAX_CONTENT_LINES).map((row) => ({ ...blank(), ...row }))
+    const seeded = initialRows.slice(0, MAX_CONTENT_LINES).map((row) => ({ ...blank(), ...row, descripcion: row.descripcion.toLocaleUpperCase('es') }))
     return [...seeded, ...Array.from({ length: Math.max(DECLARATION_LINES - seeded.length, 0) }, blank)]
   })
 
   const update = (index: number, field: keyof Line) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setLines((list) => list.map((l, i) => (i === index ? { ...l, [field]: e.target.value } : l)))
+    setLines((list) => list.map((l, i) => (i === index ? { ...l, [field]: field === 'descripcion' || field === 'marca' ? e.target.value.toLocaleUpperCase('es') : e.target.value } : l)))
 
   const linesTotal = lines.reduce((sum, l) => sum + (Number(l.valor) > 0 ? Number(l.valor) : 0), 0)
 
