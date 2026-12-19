@@ -4,11 +4,18 @@ import { createClient } from '@/lib/supabase/server'
 import { isCustomer } from '@/lib/customer-access'
 import { ZoomDemo } from '@/components/cliente/zoom-demo'
 import CustomerNotices from '@/components/cliente/customer-notices'
+import { PickupPhoto } from '@/components/encomiendas/pickup-photo'
+import { DownloadShipmentReceipt } from '@/components/cliente/download-shipment-receipt'
 import { ZoomTracking } from '@/components/cliente/zoom-tracking'
 
 export const dynamic = 'force-dynamic'
 
 type Shipment = {
+  shipment_id: string
+  guide_id: string | null
+  destino: string
+  agencia: string | null
+  foto_retiro: boolean
   codigo: string
   estado: string
   paquete: number | null
@@ -20,7 +27,7 @@ export default async function MyShipments() {
   const db = await createClient()
   if (!db || !(await isCustomer(db))) redirect('/login')
   const [{ data, error }, demo, auth] = await Promise.all([
-    db.rpc('fivip_my_shipment_tracking'),
+    db.rpc('fivip_my_shipment_details'),
     db.rpc('fivip_zoom_demo_enabled'),
     db.auth.getUser(),
   ])
@@ -39,9 +46,14 @@ export default async function MyShipments() {
             <p className="font-semibold">Aún no tienes envíos vinculados</p>
             <p className="mt-2 text-sm text-zinc-300">Si ya enviaste un paquete, pide a tu agente que verifique el correo de tu cuenta FIVIP en los datos del remitente.</p>
           </div> : rows.map((row, i) => (
-            <article key={i} className="grid gap-3 rounded-2xl border border-zinc-800 bg-[#202020] p-4">
+            <article key={row.guide_id ?? row.shipment_id} className="grid gap-3 rounded-2xl border border-zinc-800 bg-[#202020] p-4">
               <h2 className="font-bold">{row.codigo}{row.paquete != null && ' · Paquete ' + row.paquete}</h2>
-              <p className="text-sm text-zinc-300">Último estado en FIVIP · <strong className="text-white">{row.estado_guia || row.estado}</strong></p>
+              <p className="text-sm text-zinc-300">{row.destino}{row.agencia?' · '+row.agencia:''}</p>
+              <p className="text-sm text-zinc-300">Estado del envío · <strong className="text-white">{row.estado}</strong></p>
+              {row.estado_guia&&<p className="text-sm text-zinc-300">Estado del paquete · <strong className="text-white">{row.estado_guia}</strong></p>}
+              {(i===0||rows[i-1].shipment_id!==row.shipment_id)&&<DownloadShipmentReceipt id={row.shipment_id}/>}
+              {row.foto_retiro&&row.guide_id&&<PickupPhoto guideId={row.guide_id}/>}
+              {row.estado_guia==='Entregada'&&!row.foto_retiro&&<p className="text-xs text-zinc-400">Foto de retiro pendiente de adjuntar.</p>}
               {row.guia ? <ZoomTracking guide={row.guia} />
                 : <p className="text-sm text-[#D4AF37]">Podrás consultar ZOOM cuando se asigne la guía.</p>}
             </article>
