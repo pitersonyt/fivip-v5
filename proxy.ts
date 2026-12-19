@@ -122,7 +122,7 @@ if (isAuthConfirm || isRegister || isRecovery) {
 
     if (
       agent.agent_status === 'active' &&
-      pathname.startsWith('/agente/')
+      (pathname.startsWith('/agente/') || /^\/encomiendas\/documentos\/[0-9a-f-]{36}\/(declaracion|etiqueta|comprobante|guias)$/i.test(pathname))
     ) {
       return response
     }
