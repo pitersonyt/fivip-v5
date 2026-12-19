@@ -29,7 +29,7 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/lis
         title={config.title}
         description={config.description}
         actions={
-          <div className="flex flex-wrap gap-2"><Link href="/encomiendas/documentos/ejemplo/comprobante" className={buttonVariants({variant:'outline'})}>Ver ejemplo de comprobante</Link><Link href="/encomiendas/nueva" className={buttonVariants()}>
+          <div className="flex flex-wrap gap-2"><Link href="/encomiendas/documentos/ejemplo-puerta/declaracion" className={buttonVariants({variant:'outline'})}>Ver ejemplo declaración</Link><Link href="/encomiendas/documentos/ejemplo/comprobante" className={buttonVariants({variant:'outline'})}>Ver ejemplo de comprobante</Link><Link href="/encomiendas/nueva" className={buttonVariants()}>
             <PackagePlus aria-hidden="true" />
             Nueva encomienda
           </Link></div>
