@@ -290,7 +290,7 @@ export async function createShipment(_prev: FormState, formData: FormData): Prom
   }
 
   const { data: createdId, error } = await supabase.rpc('fivip_create_shipment_v6', {
-    p_shipment: { ...shipment, premium_cliente: formData.get('premium_cliente') || null, kg_previstos: Number(formData.get('kg_previstos') || 0) }, p_packages: packages, p_content: content, p_guides: guides,
+    p_shipment: { ...shipment, premium_cliente: formData.get('premium_cliente') || null, kg_previstos: Number(formData.get('kg_previstos') || 0), door_confirmed: formData.get('door_confirmed') === 'on' }, p_packages: packages, p_content: content, p_guides: guides,
   })
   if (error || !createdId) return shipmentFailure('encomiendas', 'guardando encomienda y documentos', error ?? { message: 'El registro no devolvió un ID.' })
 
