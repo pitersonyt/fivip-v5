@@ -1,4 +1,4 @@
-const allowedPaths = ['/agente/comisiones','/empresa/comisiones','/cliente/solicitudes','/empresa/remesas/solicitudes','/empresa/deudas','/empresa/billeteras','/agente/billetera','/agente/remesas','/remittances/historial','/clientes','/empresa','/']
+const allowedPaths = ['/agente/comisiones','/empresa/comisiones','/cliente/solicitudes','/cliente/encomiendas','/empresa/remesas/solicitudes','/empresa/deudas','/empresa/billeteras','/agente/billetera','/agente/remesas','/remittances/historial','/clientes','/empresa','/']
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()))
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
 self.addEventListener('push',event=>{
@@ -7,6 +7,7 @@ self.addEventListener('push',event=>{
  const body=typeof data.body==='string'&&data.body?data.body:'Tienes un nuevo aviso. Abre FIVIP para consultarlo.'
  event.waitUntil(self.registration.showNotification(title,{
  body,icon:'/fivip-icon-192.png',tag:typeof data.id==='string'&&data.id?data.id:undefined,
+ renotify:Boolean(typeof data.id==='string'&&data.id&&title.includes('PRUEBA')),
  data:{url:allowedPaths.includes(data.url)?data.url:'/'}
  }))
 })
