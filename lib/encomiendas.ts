@@ -37,7 +37,7 @@ export const SHIPMENT_STATUSES = [
   'Devuelta',
 ] as const
 
-export const ZOOM_GUIDE_FLOW = ['Asignada', 'En tránsito', 'En agencia ZOOM', 'Disponible para retirar', 'Entregada'] as const
+export const ZOOM_GUIDE_FLOW = ['Asignada', 'En tránsito', 'Registrada en Caracas', 'En agencia ZOOM', 'Disponible para retirar', 'Entregada'] as const
 
 export const PREREGISTRO_STATUSES = ['Pendiente', 'Convertido', 'Anulado'] as const
 
@@ -45,6 +45,7 @@ export const GUIDE_STATUSES = [
   'Asignada',
   'Despachada',
   'En tránsito',
+  'Registrada en Caracas',
   'En agencia ZOOM',
   'Disponible para retirar',
   'Entregada',
