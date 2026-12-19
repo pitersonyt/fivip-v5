@@ -13,7 +13,7 @@ export function demoDoorDeclaration(): ShipmentDocument {
       delivery_mode:'DOOR',delivery_address:'SECTOR CENTRO, CALLE DE EJEMPLO, CASA N.º 23, REFERENCIA: PARQUE CENTRAL.',
       revisado:false,created_at:'2026-12-19T00:00:00-05:00',
     },
-    paquetes:[],guias:[],
+    paquetes:[{numero:1,peso_fisico:6.2,peso_volumetrico:6.4,peso_facturable:7,largo:40,ancho:40,alto:20}],guias:[],
     contenido:[
       {linea:1,descripcion:'CAMISAS',cantidad:5,valor_usd:50},
       {linea:2,descripcion:'PANTALONES',cantidad:3,valor_usd:45},
