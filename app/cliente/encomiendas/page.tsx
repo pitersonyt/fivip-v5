@@ -36,6 +36,7 @@ export default async function MyShipments({searchParams}:{searchParams:Promise<{
   ])
   const sent = (await searchParams).solicitud === 'enviada'
   const rows = (data ?? []) as Shipment[]
+  const doorstep = (shipping.data as ShippingContext | null)?.door_shipments ?? []
   const packages = (packageDetails.data ?? []) as {shipment_id:string;numero:number;peso_fisico:number;peso_facturable:number|null;ancho:number|null;largo:number|null;alto:number|null}[]
   return (
     <main className="min-h-dvh bg-[#111] px-4 py-6 text-white">
@@ -54,12 +55,13 @@ export default async function MyShipments({searchParams}:{searchParams:Promise<{
           </div> : rows.map((row, i) => (
             <article key={row.guide_id ?? row.shipment_id} className="grid gap-3 rounded-2xl border border-zinc-800 bg-[#202020] p-4">
               <h2 className="font-bold">{row.codigo}{row.paquete != null && ' · Paquete ' + row.paquete}</h2>
-              <p className="text-sm text-zinc-300">{row.destino}{row.agencia?' · '+row.agencia:''}</p>
+              <p className="text-sm text-zinc-300">{row.destino}{row.agencia&&!doorstep.some(d=>d.shipment_id===row.shipment_id)?' · '+row.agencia:''}</p>
+              {doorstep.some(d=>d.shipment_id===row.shipment_id)&&<div className="rounded-lg border border-[#D4AF37]/40 p-3 text-sm"><strong className="text-[#D4AF37]">Entrega puerta a puerta · Premium</strong><p className="mt-1 break-words text-zinc-300">{doorstep.find(d=>d.shipment_id===row.shipment_id)?.address}</p></div>}
               <p className="text-sm text-zinc-300">Estado del envío · <strong className="text-white">{row.estado}</strong></p>
-              {row.estado_guia&&<p className="text-sm text-zinc-300">Estado del paquete · <strong className="text-white">{row.estado_guia}</strong></p>}
+              {row.estado_guia&&<p className="text-sm text-zinc-300">Estado del paquete · <strong className="text-white">{row.estado_guia==='Disponible para retirar'&&doorstep.some(d=>d.shipment_id===row.shipment_id)?'En destino · pendiente de reparto':row.estado_guia}</strong></p>}
               {(i===0||rows[i-1].shipment_id!==row.shipment_id)&&<><details className="rounded-lg border border-zinc-700 p-3 text-sm"><summary className="cursor-pointer font-semibold text-[#D4AF37]">Peso y medidas de los paquetes</summary><div className="mt-3 grid gap-2">{packages.filter(p=>p.shipment_id===row.shipment_id).map(p=><div key={p.numero} className="rounded-lg bg-[#161616] p-3"><p className="font-semibold">Paquete {p.numero}</p><p className="text-zinc-300">Peso físico: {p.peso_fisico} kg · Facturable: {p.peso_facturable ?? "—"} kg</p><p className="text-zinc-300">Largo × ancho × alto: {p.largo ?? "—"} × {p.ancho ?? "—"} × {p.alto ?? "—"} cm</p></div>)}</div>{packageDetails.error&&<p className="mt-2 text-xs text-zinc-300">Medidas no disponibles ahora.</p>}</details><DownloadShipmentReceipt id={row.shipment_id}/></>}
               {row.foto_retiro&&row.guide_id&&<PickupPhoto guideId={row.guide_id}/>}
-              {row.estado_guia==='Entregada'&&!row.foto_retiro&&<p className="text-xs text-zinc-400">Foto de retiro pendiente de adjuntar.</p>}
+              {row.estado_guia==='Entregada'&&!row.foto_retiro&&<p className="text-xs text-zinc-400">{doorstep.some(d=>d.shipment_id===row.shipment_id)?'Evidencia de entrega pendiente de adjuntar.':'Foto de retiro pendiente de adjuntar.'}</p>}
               {row.guia ? <ZoomTracking guide={row.guia} />
                 : <p className="text-sm text-[#D4AF37]">Podrás consultar ZOOM cuando se asigne la guía.</p>}
             </article>
