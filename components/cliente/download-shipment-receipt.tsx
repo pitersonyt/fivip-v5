@@ -42,7 +42,7 @@ async function receiptImage(r:Receipt){
  const logo=new Image();logo.src='/fivip-logo.webp';try{await logo.decode();g.drawImage(logo,72,65,140,140)}catch{text('FIVIP PRO',72,130,'bold 28px Arial',gold)}
  text('COMPROBANTE DE SERVICIO',240,109,'bold 39px Arial')
  text('Corporativo Fivip SAC · Perú → Venezuela',240,150,'26px Arial',muted)
- text('Documento comercial no tributario',240,187,'23px Arial',muted)
+ text(r.demo?'DEMOSTRACIÓN · SIN VALIDEZ':'Documento comercial no tributario',240,187,'23px Arial',r.demo?'#a30d0d':muted)
  g.fillStyle=gold;g.fillRect(72,231,1096,4)
  g.fillStyle='#f6f2e7';g.fillRect(72,270,1096,106)
  text('CÓDIGO DE ENVÍO',96,308,'bold 21px Arial',gold);wrap(val('codigo'),96,350,660,'bold 32px Arial',ink,1)
@@ -72,19 +72,25 @@ async function receiptImage(r:Receipt){
  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No se pudo crear el documento.')),'image/jpeg',0.94))
  return jpegPdf(new Uint8Array(await blob.arrayBuffer()),canvas.width,canvas.height)
 }
-export function DownloadShipmentReceipt({id}:{id:string}){
+export function DownloadShipmentReceipt({id,demo=false}:{id?:string;demo?:boolean}){
  const [busy,setBusy]=useState(false),[message,setMessage]=useState('')
  async function download(){
   setBusy(true);setMessage('')
   try{
-   const {data,error}=await createClient().rpc('fivip_my_shipment_receipt',{p_id:id})
-   if(error||!data)throw Error('Comprobante no disponible.')
-   const pdf=await receiptImage(data as Receipt)
+   let data:Receipt
+   if(demo){
+    data={demo:1,codigo:'SUC-DEMO-00001',remitente:'Remitente de demostración',destinatario:'Destinatario de demostración',destino:'Cumaná, Sucre, Venezuela',agencia:'Agencia ZOOM de ejemplo',paquetes:1,peso:3,fob:100,usd:33,pen:117.81}
+   }else{
+    const result=await createClient().rpc('fivip_my_shipment_receipt',{p_id:id})
+    if(result.error||!result.data)throw Error('Comprobante no disponible.')
+    data=result.data as Receipt
+   }
+   const pdf=await receiptImage(data)
    const url=URL.createObjectURL(pdf)
    const a=document.createElement('a');a.href=url;a.download='FIVIP-'+String(data.codigo??'encomienda').replace(/[^a-z0-9-]/gi,'-')+'.pdf';document.body.appendChild(a);a.click();a.remove()
    setTimeout(()=>URL.revokeObjectURL(url),30000)
    setMessage('Comprobante preparado en PDF.')
   }catch{setMessage('No se pudo descargar. Inténtalo nuevamente.')}finally{setBusy(false)}
  }
- return <div className="grid gap-1"><button type="button" onClick={()=>void download()} disabled={busy} className="min-h-11 rounded-xl border border-[#D4AF37]/60 px-4 text-sm font-bold text-[#D4AF37]">{busy?'Preparando PDF…':'Descargar comprobante PDF'}</button>{message&&<p role="status" className="text-xs">{message}</p>}</div>
+ return <div className="grid gap-1"><button type="button" onClick={()=>void download()} disabled={busy} className="min-h-11 rounded-xl border border-[#D4AF37]/60 px-4 text-sm font-bold text-[#D4AF37]">{busy?'Preparando PDF…':demo?'Descargar comprobante de prueba':'Descargar comprobante PDF'}</button>{message&&<p role="status" className="text-xs">{message}</p>}</div>
 }
