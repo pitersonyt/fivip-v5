@@ -44,7 +44,8 @@ export function SenderFields({ defaults = {} }: { defaults?: PartyDefaults }) {
       <TextField id="remitente_pais" label="País" defaultValue={defaults.remitente_pais ?? ORIGIN_COUNTRY} />
       <TextField
         id="remitente_email"
-        label="Email (opcional)"
+        label="Correo de la cuenta FIVIP (opcional)"
+        hint="Verifica el correo con el remitente. La cuenta vinculada podrá consultar las guías de este envío."
         type="email"
         autoComplete="off"
         defaultValue={v(defaults.remitente_email)}
