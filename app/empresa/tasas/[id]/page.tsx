@@ -329,6 +329,18 @@ async function updateBinance(
 
 
 
+async function updateColombiaProviderMarkup(id: string, form: FormData) {
+  'use server'
+  const { supabase, canManage } = await requireCompany(id)
+  const path = `/empresa/tasas/${id}`
+  if (!canManage) redirect(`${path}?resultado=permiso`)
+  const pct = decimal(form.get('binance_markup_pct'))
+  if (!Number.isFinite(pct) || pct < 0 || pct > 100 || Math.round(pct*10000)/10000 !== pct) redirect(`${path}?resultado=invalido`)
+  const {data,error} = await supabase.from('fivip_fx_routes').update({binance_markup_pct:pct})
+    .eq('company_id',id).eq('country_code','CO').eq('currency_code','COP').eq('payment_channel','general').eq('active',true).select('id')
+  redirect(`${path}?resultado=${error||data?.length!==1?'error':'guardado'}`)
+}
+
 async function publishRates(id: string) {
   'use server'
 
@@ -382,7 +394,12 @@ export default async function RatesPage({
       .eq('company_id', id)
       .order('country_code')
 
-  if (settingsError || routesError) {
+  const {data:colombiaProvider,error:colombiaProviderError} = await supabase.from('fivip_fx_routes')
+    .select('id,binance_markup_pct,binance_raw_reference')
+    .eq('company_id',id).eq('country_code','CO').eq('currency_code','COP')
+    .eq('payment_channel','general').eq('active',true).maybeSingle()
+
+  if (settingsError || routesError || colombiaProviderError) {
     throw new Error('No se pudieron cargar las tasas')
   }
 const { data: publicationData, error: publicationError } =
@@ -511,12 +528,26 @@ publicacion_error: 'No se pudieron publicar las tasas. Revisa que todas sean val
 
     <p className="mt-3 text-center text-xs text-zinc-400">
       Actualiza las referencias disponibles de Binance P2P.
-      PayPal y USDT conservan su configuracion independiente.
+      PayPal y USDT conservan su configuración independiente. El ajuste de Colombia se aplica automáticamente al consultar Binance.
     </p>
   </section>
 )}
        
 
+{canManage && colombiaProvider && (
+  <section className="rounded-2xl border border-[#D4AF37]/30 bg-[#181818] p-4 sm:p-5">
+    <h2 className="text-base font-bold text-[#D4AF37]">Ajuste del proveedor de Colombia</h2>
+    <p className="mt-1 text-sm text-zinc-300">Se suma a la referencia de Binance al actualizar las tasas. No cambia los márgenes comerciales. Configura 0% cuando recuperes tu cuenta.</p>
+    <form action={updateColombiaProviderMarkup.bind(null,id)} className="mt-3 flex flex-wrap items-end gap-3">
+      <label className="grid gap-1 text-sm font-semibold">Recargo sobre Binance (%)
+        <input name="binance_markup_pct" type="number" min="0" max="100" step="0.0001" required defaultValue={colombiaProvider.binance_markup_pct} className="w-32 rounded-xl border border-zinc-700 bg-[#101010] px-3 py-2 text-white"/>
+      </label>
+      <SubmitButton label="Guardar ajuste" pendingLabel="Guardando..." className="min-h-11 rounded-xl bg-[#D4AF37] px-4 font-bold text-black"/>
+    </form>
+    {colombiaProvider.binance_raw_reference!=null&&<p className="mt-2 text-xs text-zinc-400">Última referencia Binance sin ajuste: {format(colombiaProvider.binance_raw_reference)} COP/USDT.</p>}
+    <p className="mt-2 text-xs text-zinc-400">El nuevo porcentaje se aplica en la siguiente actualización de Binance.</p>
+  </section>
+)}
 {!!routes?.length && (
   <section className="rounded-2xl border border-zinc-800 bg-[#181818] p-4">
 
@@ -628,7 +659,7 @@ publicacion_error: 'No se pudieron publicar las tasas. Revisa que todas sean val
                       {fixed
                         ? 'Fija'
                         : route.reference_source === 'binance_p2p'
-                          ? 'Binance'
+                          ? (route.id===colombiaProvider?.id&&Number(colombiaProvider.binance_markup_pct)>0 ? 'Binance + '+format(colombiaProvider.binance_markup_pct)+'%' : 'Binance')
                           : 'Manual'}
                     </p>
 
