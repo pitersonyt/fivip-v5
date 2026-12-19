@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Bell, ChevronDown } from 'lucide-react'
+import { DownloadShipmentReceipt } from '@/components/cliente/download-shipment-receipt'
 import { createClient } from '@/lib/supabase/client'
 
 export function ZoomDemo() {
@@ -35,6 +36,7 @@ export function ZoomDemo() {
         <li>Guía creada</li>
       </ol>
     </div>}
+    <DownloadShipmentReceipt demo />
     <div className="grid gap-2 border-t border-zinc-700 pt-3">
       <p className="flex items-center gap-2 text-sm font-semibold"><Bell size={16}/> Probar notificaciones</p>
       <button type="button" disabled={busy} onClick={()=>void notify('zoom_demo_pickup')} className="min-h-11 rounded-lg border border-zinc-600 px-3 text-sm disabled:opacity-50">Simular disponible para retirar</button>
