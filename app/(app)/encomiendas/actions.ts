@@ -1,6 +1,5 @@
 'use server'
 
-import { randomBytes } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
@@ -25,16 +24,6 @@ function limited(formData: FormData, key: string, opts?: { required?: boolean; l
   const value = text(formData, key, opts)
   if (value && value.length > MAX_TEXT) throw new ValidationError(`"${opts?.label ?? key}" es demasiado largo.`)
   return value
-}
-
-function envCode(formData?: FormData) {
-  const raw = formData && text(formData, 'codigo_env')?.toUpperCase().replace(/\s+/g, '')
-  if (raw && !/^[A-Z0-9-]{3,30}$/.test(raw)) {
-    throw new ValidationError('El código ENV solo admite letras, números y guiones (3 a 30 caracteres).')
-  }
-  if (raw) return raw
-  const today = new Date().toISOString().slice(2, 10).replace(/-/g, '')
-  return `ENV-V6-${today}-${randomBytes(3).toString('hex').toUpperCase()}`
 }
 
 function email(formData: FormData, key: string) {
@@ -219,7 +208,6 @@ export async function createPreregistro(_prev: FormState, formData: FormData): P
       ...dest,
       agencia_zoom_direccion: direccion,
       ...declaration,
-      codigo_env: envCode(),
     }
   } catch (error) {
     if (error instanceof ValidationError) return { error: error.message }
@@ -227,7 +215,8 @@ export async function createPreregistro(_prev: FormState, formData: FormData): P
   }
 
   const { error } = await supabase.from('encomienda_preregistros').insert({ ...record, user_id: user.id })
-  if (isUniqueViolation(error)) return { error: `El código ENV ${record.codigo_env} ya está registrado.` }
+  if (isUniqueViolation(error)) return { error: 'No se pudo asignar un código único. Intenta nuevamente.' }
+  if (error?.code === '22023') return { error: error.message }
   if (error) return { error: 'No se pudo guardar el pre-registro. Intenta nuevamente.' }
 
   revalidatePath('/encomiendas', 'layout')
@@ -278,7 +267,6 @@ export async function createShipment(_prev: FormState, formData: FormData): Prom
       ...parties(formData),
       ...dest,
       agencia_zoom_direccion: direccion,
-      codigo_env: envCode(formData),
       preregistro_id: preregistroId || null,
       contenido_declarado: content.map((l) => (l.cantidad ? `${l.cantidad} x ${l.descripcion}` : l.descripcion)).join('\n') || null,
       codigo_guia: guides.map((g) => g.numero_guia).join(', ') || null,
