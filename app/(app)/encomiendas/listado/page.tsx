@@ -60,7 +60,7 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/lis
                 {[s.destinatario_ciudad, s.destinatario_estado].filter(Boolean).join(', ')}
               </span>
             </div>,
-            s.agencia_zoom ?? '—',
+            s.delivery_mode==='DOOR'?<div key="door" className="grid gap-1 max-w-64"><strong className="text-amber-500">Puerta a puerta · Premium</strong><span className="text-xs break-words">{s.delivery_address}</span><span className="text-xs text-muted-foreground">Agencia logística: {s.agencia_zoom??'—'}</span></div>:s.agencia_zoom ?? '—',
             s.cantidad_paquetes,
             <span key="w" className="tabular-nums">{formatBillableKg(s.peso_facturable_total)}</span>,
             <div key="amount" className="flex flex-col items-end tabular-nums">
