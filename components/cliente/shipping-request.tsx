@@ -11,7 +11,8 @@ const money=(v:number)=>v.toFixed(2)
 const input='min-w-0 w-full rounded-xl border border-zinc-700 bg-[#111] px-3 py-3 text-base text-white'
 const section='grid gap-3 rounded-xl border border-zinc-800 bg-[#191919] p-4'
 const fields=[['peso','Peso (kg)'],['largo','Largo (cm)'],['ancho','Ancho (cm)'],['alto','Alto (cm)'],['fob','Valor declarado USD']] as const
-const contacts=[['nombre','Nombre completo'],['documento','Documento'],['telefono','Teléfono / WhatsApp']] as const
+const contacts=[['nombre','Nombre y apellido'],['documento','Cédula / documento'],['telefono','Celular / WhatsApp']] as const
+const caps=(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>{e.target.value=e.target.value.toLocaleUpperCase('es')}
 
 export function ShippingRequest({context,sent}:{context:ShippingContext;sent:boolean}) {
  const [state,action,pending]=useActionState(submitShipping,{error:null})
@@ -46,7 +47,7 @@ export function ShippingRequest({context,sent}:{context:ShippingContext;sent:boo
  <div className="grid grid-cols-2 gap-3">
  {fields.map(([k,label])=><label className="grid gap-1 text-xs text-zinc-300" key={k}>{label}<input className={input} type="number" min="0.01" max={k==='fob'?100000:500} step="0.01" inputMode="decimal" required value={r[k]} onChange={e=>update(i,k,e.target.value)}/></label>)}
  </div>
- <label className="grid gap-1 text-sm">Contenido <textarea className={input} required maxLength={200} rows={2} value={r.contenido} onChange={e=>update(i,'contenido',e.target.value)} placeholder="Ej. 3 camisas, 2 pantalones"/></label>
+ <label className="grid gap-1 text-sm">Contenido <textarea className={input} required maxLength={200} rows={2} value={r.contenido} autoCapitalize="characters" onChange={e=>update(i,'contenido',e.target.value.toLocaleUpperCase('es'))} placeholder="EJ. 3 CAMISAS, 2 PANTALONES"/></label>
  {packages[i].peso>0&&packages[i].largo>0&&packages[i].ancho>0&&packages[i].alto>0&&<p className="text-sm text-zinc-300">Peso facturable estimado: <strong className="text-white">{kg[i]} kg</strong></p>}
  </div>)}
  <button type="button" className="rounded-xl border border-[#D4AF37] p-3 font-semibold text-[#D4AF37]" disabled={rows.length>=10} onClick={()=>setRows(old=>[...old,blank()])}>＋ Agregar paquete</button>
@@ -56,26 +57,28 @@ export function ShippingRequest({context,sent}:{context:ShippingContext;sent:boo
  {weighed&&discount>0&&<p className="mt-2 text-sm text-[#D4AF37]">Ahorras US$ {money(discount)} con Premium.</p>}
  <p className="mt-2 text-xs leading-relaxed text-zinc-300">No incluye seguro ni otros cargos pendientes de confirmación. El importe final se confirma al recibir y medir los paquetes. No se efectúa ningún cobro al solicitar.</p>
  </div></div>
- {(['remitente','destinatario'] as const).map(p=><section className={section} key={p}><h2 className="font-bold text-lg">{p==='remitente'?'Remitente en Perú':'Destinatario en Venezuela'}</h2>
- {contacts.map(([key,label])=><label className="grid gap-1 text-sm" key={key}>{label}<input name={p+'_'+key} required maxLength={300} type={key==='telefono'?'tel':'text'} className={input}/></label>)}
- {p==='remitente'&&<label className="grid gap-1 text-sm">Dirección<input name="remitente_direccion" required maxLength={300} className={input}/></label>}
- </section>)}
- <section className={section}><h2 className="font-bold text-lg">Modalidad de entrega</h2>
+ <section className={section}><h2 className="font-bold text-lg">Remitente en Perú</h2>
+ {contacts.map(([key,label])=><label className="grid gap-1 text-sm" key={key}>{label}<input name={'remitente_'+key} required maxLength={300} type={key==='telefono'?'tel':'text'} autoCapitalize="characters" onChange={caps} className={input}/></label>)}
+ <label className="grid gap-1 text-sm">Dirección<input name="remitente_direccion" required maxLength={300} autoCapitalize="characters" onChange={caps} className={input}/></label>
+ </section>
+ <section className={section}><h2 className="font-bold text-lg">Destinatario en Venezuela</h2>
+ {contacts.map(([key,label])=><label className="grid gap-1 text-sm" key={key}>{label}<input name={'destinatario_'+key} required maxLength={300} type={key==='telefono'?'tel':'text'} autoCapitalize="characters" onChange={caps} className={input}/></label>)}
+ <h3 className="font-semibold">Modalidad de entrega</h3>
  <input type="hidden" name="delivery_mode" value={door?'DOOR':'AGENCY'}/>
  <label className={'flex items-center gap-3 rounded-xl border p-3 '+(!door?'border-[#D4AF37] bg-[#292318]':'border-zinc-700')}><input type="radio" name="delivery_choice" checked={!door} onChange={()=>setMode('AGENCY')} className="accent-[#D4AF37]"/><span><strong>Retiro en agencia ZOOM</strong><span className="block text-xs text-zinc-400">Disponible para todos</span></span></label>
  <label className={'flex items-center gap-3 rounded-xl border p-3 '+(door?'border-[#D4AF37] bg-[#292318]':'border-zinc-700')}><input type="radio" name="delivery_choice" checked={door} disabled={!context.premium} onChange={()=>setMode('DOOR')} className="accent-[#D4AF37]"/><span><strong>Entrega puerta a puerta</strong><span className="block text-xs text-[#D4AF37]">Exclusivo Premium{!context.premium?' · Bloqueado':''}</span></span></label>
  {!context.premium&&<a className="text-sm text-[#D4AF37] underline" href="/cliente/membresia">Ver membresía Premium</a>}
  {door&&<p className="text-xs text-zinc-300">FIVIP confirmará cobertura, disponibilidad y cualquier cargo de entrega antes de registrar el envío.</p>}
  <h3 className="font-semibold">{door?'Dirección de entrega en Venezuela':'Agencia ZOOM de retiro'}</h3>
- <label className="grid gap-1 text-sm">Estado<select name="destinatario_estado" className={input} required value={region} onChange={e=>{setRegion(e.target.value);setCity('');setAgency('')}}><option value="">Seleccionar estado</option>{distinct(context.agencies.map(a=>a.estado)).map(v=><option key={v}>{v}</option>)}</select></label>
- <label className="grid gap-1 text-sm">Ciudad<select name="destinatario_ciudad" className={input} required disabled={!region} value={city} onChange={e=>{setCity(e.target.value);setAgency('')}}><option value="">Seleccionar ciudad</option>{distinct(context.agencies.filter(a=>a.estado===region).map(a=>a.ciudad)).map(v=><option key={v}>{v}</option>)}</select></label>
- {!door&&<><label className="grid gap-1 text-sm">Agencia<select name="agencia_zoom_id" required className={input} disabled={!city} value={agency} onChange={e=>setAgency(e.target.value)}><option value="">Seleccionar agencia</option>{agencies.map(a=><option value={a.id} key={a.id}>{a.nombre_agencia}</option>)}</select></label>
- {selected&&<p className="text-sm text-zinc-300">{selected.direccion||'Dirección pendiente de confirmar.'}</p>}</>}
- {door&&<label className="grid gap-1 text-sm">Dirección completa y referencia<textarea name="delivery_address" className={input} required minLength={5} maxLength={300} rows={3} placeholder="Sector, calle, número de casa o edificio, piso y referencia"/></label>}
+ <label className="grid gap-1 text-sm">Estado<select name="destinatario_estado" className={input} required value={region} onChange={e=>{setRegion(e.target.value);setCity('');setAgency('')}}><option value="">Seleccionar estado</option>{distinct(context.agencies.map(a=>a.estado)).map(v=><option key={v} value={v}>{v.toLocaleUpperCase('es')}</option>)}</select></label>
+ <label className="grid gap-1 text-sm">Ciudad<select name="destinatario_ciudad" className={input} required disabled={!region} value={city} onChange={e=>{setCity(e.target.value);setAgency('')}}><option value="">Seleccionar ciudad</option>{distinct(context.agencies.filter(a=>a.estado===region).map(a=>a.ciudad)).map(v=><option key={v} value={v}>{v.toLocaleUpperCase('es')}</option>)}</select></label>
+ {!door&&<><label className="grid gap-1 text-sm">Agencia<select name="agencia_zoom_id" required className={input} disabled={!city} value={agency} onChange={e=>setAgency(e.target.value)}><option value="">Seleccionar agencia</option>{agencies.map(a=><option value={a.id} key={a.id}>{a.nombre_agencia.toLocaleUpperCase('es')}</option>)}</select></label>
+ {selected&&<p className="text-sm text-zinc-300">{selected.direccion?.toLocaleUpperCase('es')||'Dirección pendiente de confirmar.'}</p>}</>}
+ {door&&<label className="grid gap-1 text-sm">Dirección exacta de entrega<textarea name="delivery_address" className={input} required minLength={5} maxLength={300} rows={3} autoCapitalize="characters" onChange={caps} placeholder="SECTOR, CALLE, NÚMERO DE CASA O EDIFICIO, PISO Y APARTAMENTO"/><span className="text-xs text-zinc-400">Incluye cualquier referencia que ayude a localizar el domicilio.</span></label>}
  </section>
  {state.error&&<p role="alert" className="text-red-300">{state.error}</p>}
  <button disabled={pending||!weighed||(door?(!region||!city):!agency)} className="rounded-xl bg-[#D4AF37] px-4 py-4 font-bold text-black disabled:opacity-50">{pending?'Enviando…':'Enviar solicitud a FIVIP'}</button>
  </form>}
- {context.requests.filter(r=>r.estado!=='Convertido').length>0&&<section className="grid gap-2"><h2 className="font-bold text-lg">Mis solicitudes</h2>{context.requests.filter(r=>r.estado!=='Convertido').map(r=><article key={r.id} className={section}><div className="flex flex-wrap justify-between gap-2"><strong>{r.codigo_env||'Solicitud recibida'}</strong><span className="text-sm text-[#D4AF37]">{r.estado==='Pendiente'?'Pendiente de recepción':r.estado}</span></div><p className="text-sm text-zinc-300">{r.destinatario_ciudad}, {r.destinatario_estado} · {r.cantidad_paquetes} paquete(s)</p><p className="text-xs text-zinc-400">{r.delivery_mode==='DOOR'?'Puerta a puerta · Premium · '+(r.delivery_address??''):r.agencia_zoom}</p></article>)}</section>}
+ {context.requests.filter(r=>r.estado!=='Convertido').length>0&&<section className="grid gap-2"><h2 className="font-bold text-lg">Mis solicitudes</h2>{context.requests.filter(r=>r.estado!=='Convertido').map(r=><article key={r.id} className={section}><div className="flex flex-wrap justify-between gap-2"><strong>{r.codigo_env||'Solicitud recibida'}</strong><span className="text-sm text-[#D4AF37]">{r.estado==='Pendiente'?'Pendiente de recepción':r.estado}</span></div><p className="text-sm text-zinc-300">{r.destinatario_ciudad?.toLocaleUpperCase('es')}, {r.destinatario_estado?.toLocaleUpperCase('es')} · {r.cantidad_paquetes} paquete(s)</p><p className="text-xs text-zinc-400">{r.delivery_mode==='DOOR'?'Puerta a puerta · Premium · '+(r.delivery_address??''):r.agencia_zoom}</p></article>)}</section>}
  </div>
 }
