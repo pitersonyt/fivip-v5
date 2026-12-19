@@ -6,6 +6,7 @@ import { ZoomDemo } from '@/components/cliente/zoom-demo'
 import CustomerNotices from '@/components/cliente/customer-notices'
 import { PickupPhoto } from '@/components/encomiendas/pickup-photo'
 import { DownloadShipmentReceipt } from '@/components/cliente/download-shipment-receipt'
+import { ShippingRequest, type ShippingContext } from '@/components/cliente/shipping-request'
 import { ZoomTracking } from '@/components/cliente/zoom-tracking'
 
 export const dynamic = 'force-dynamic'
@@ -23,15 +24,17 @@ type Shipment = {
   estado_guia: string | null
 }
 
-export default async function MyShipments() {
+export default async function MyShipments({searchParams}:{searchParams:Promise<{solicitud?:string}>}) {
   const db = await createClient()
   if (!db || !(await isCustomer(db))) redirect('/login')
-  const [{ data, error }, demo, auth, packageDetails] = await Promise.all([
+  const [{ data, error }, demo, auth, packageDetails, shipping] = await Promise.all([
     db.rpc('fivip_my_shipment_details'),
     db.rpc('fivip_zoom_demo_enabled'),
     db.auth.getUser(),
     db.rpc('fivip_my_shipment_package_details'),
+    db.rpc('fivip_customer_shipping_context'),
   ])
+  const sent = (await searchParams).solicitud === 'enviada'
   const rows = (data ?? []) as Shipment[]
   const packages = (packageDetails.data ?? []) as {shipment_id:string;numero:number;peso_fisico:number;peso_facturable:number|null;ancho:number|null;largo:number|null;alto:number|null}[]
   return (
@@ -42,6 +45,7 @@ export default async function MyShipments() {
           <h1 className="flex items-center gap-3 text-2xl font-bold"><Package className="text-[#D4AF37]" /> Mis encomiendas</h1>
           {auth.data.user && <CustomerNotices userId={auth.data.user.id} />}
         </div>
+        {shipping.data && !shipping.error ? <ShippingRequest context={shipping.data as ShippingContext} sent={sent}/> : <p className="text-sm text-zinc-300">El cotizador no está disponible ahora.</p>}
         {!demo.error && demo.data === true && <ZoomDemo />}
         {error ? <p role="alert">No pudimos cargar tus envíos. <a className="underline" href="/cliente/encomiendas">Reintentar</a></p>
           : !rows.length ? <div className="rounded-2xl border border-zinc-800 bg-[#202020] p-5">
