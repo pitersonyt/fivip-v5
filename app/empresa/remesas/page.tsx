@@ -20,6 +20,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{desde?:
  {name:'Historial de remesas',description:'Revisar, enviar y gestionar operaciones',href:'/empresa/remesas/historial',icon:History,legacy:false},
  {name:'Cuentas bancarias',description:'Cuentas, canales y referencias',href:'/bank-accounts',icon:Landmark,legacy:true},
  {name:'Liquidez bancaria',description:'Saldos por país y conciliación',href:'/empresa/liquidez',icon:Wallet,legacy:false},
+ {name:'Cierre diario de caja',description:'Resumen e historial por moneda',href:'/empresa/cierre-caja',icon:History,legacy:false},
  {name:'Tasas de cambio',description:'Publicación y gestión de tasas',href:'/empresa/tasas/'+company,icon:Coins,legacy:false},
  {name:'Recepciones de agentes',description:'Zelle, euros y liquidaciones',href:'/empresa/billeteras',icon:Users,legacy:false},
  {name:'Comisiones de agentes',description:'Cierre quincenal automático en USDT',href:'/empresa/comisiones',icon:Coins,legacy:false},
