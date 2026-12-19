@@ -229,6 +229,12 @@ const remainingDays = validExpiry
                 <span className="text-center text-sm font-semibold">{name}</span>
                 <span className="text-xs text-[#D4AF37]">Mis beneficios →</span>
               </a>
+            ) : name === 'Encomiendas' ? (
+              <a key={name} href="/cliente/encomiendas" className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-[#D4AF37]/50 bg-[#292216] p-3 sm:p-4 md:min-h-36">
+                <Icon className="h-8 w-8 text-[#D4AF37]" />
+                <span className="text-center text-sm font-semibold">{name}</span>
+                <span className="text-xs text-[#D4AF37]">Mis encomiendas →</span>
+              </a>
             ) : name === 'Remesas' ? (
               <a key={name} href="/cliente/remesas" className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-[#D4AF37]/50 bg-[#292216] p-3 sm:p-4 md:min-h-36 focus-visible:outline-2 focus-visible:outline-[#D4AF37]">
                 <Icon className="h-8 w-8 text-[#D4AF37]" />
