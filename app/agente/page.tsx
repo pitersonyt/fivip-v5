@@ -156,7 +156,7 @@ export default async function AgentPage() {
             </section>
 
             <section className="grid gap-3 sm:grid-cols-2">
- <a href="/agente/comisiones" className="rounded-xl border border-[#D4AF37]/50 bg-[#181818] p-5"><p className="text-sm text-[#D4AF37]">Comisiones de remesas · quincena actual</p><p className="mt-2 text-2xl font-bold text-green-400">{periods.error?'No disponible':amount(current?.amounts?.USDT)+' USDT'}</p><p className="text-xs text-zinc-400">Liquidación automática quincenal por Binance Pay</p></a>
+ <a href="/agente/comisiones" className="rounded-xl border border-[#D4AF37]/50 bg-[#181818] p-5"><p className="text-sm text-[#D4AF37]">Comisiones · quincena actual</p><p className="mt-2 text-2xl font-bold text-green-400">{periods.error?'No disponible':amount(current?.amounts?.USDT)+' USDT'}</p><p className="text-xs text-zinc-400">Liquidación automática quincenal por Binance Pay</p></a>
  <a href="/agente/billetera" className="rounded-xl border border-zinc-700 bg-[#181818] p-5"><p className="text-sm text-[#D4AF37]">Saldo de recepciones</p>{receipts.error?<p>No disponible</p>:['USD','USDT'].map(currency=><p key={currency} className="mt-2 font-bold text-white">{amount((receipts.data??[]).find((r:{currency_code:string})=>r.currency_code===currency)?.balance)} {currency}</p>)}<p className="text-xs text-zinc-400">Zelle y euros · liquidaciones independientes</p></a>
  </section>
 
