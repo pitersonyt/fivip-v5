@@ -41,6 +41,10 @@ export function ServiceReceiptDraft({ doc: { shipment: s }, currency = 'PEN' }: 
   const money = currency === 'PEN' ? formatPen : formatUsd
   const code = s.codigo_env ?? s.codigo
   const isDemo = s.id === 'ejemplo'
+  const demoFob = [300, 800]
+  const demoFees = demoFob.map(value => Math.max(5, value * 0.01))
+  const demoMoney = (usd: number) => money(currency === 'PEN' ? Math.round(usd * 357) / 100 : usd)
+  const demoFee = demoFees.reduce((sum, fee) => sum + fee, 0)
   return <>
     <article className="official service-receipt">
       <header className="receipt-header">
@@ -56,7 +60,12 @@ export function ServiceReceiptDraft({ doc: { shipment: s }, currency = 'PEN' }: 
       <section className="receipt-agency"><h2>Entrega en agencia</h2><p><strong>{s.agencia_zoom || 'Por asignar'}</strong></p>{s.agencia_zoom_direccion && <p>{s.agencia_zoom_direccion}</p>}<p>Salida: {formatDate(s.fecha_salida)} · Llegada estimada: {formatDate(s.fecha_llegada_estimada)}</p></section>
       <table className="receipt-items"><thead><tr><th>Descripción del servicio</th><th>Paquetes</th><th>Peso facturable</th><th>Importe</th></tr></thead><tbody><tr><td>Encomienda internacional</td><td>{s.cantidad_paquetes}</td><td>{formatBillableKg(s.peso_facturable_total)} kg</td><td>{amount == null ? 'Sin cotización' : money(amount)}</td></tr></tbody></table>
       <section className="receipt-total"><div><p>Total cotizado</p><span>{currency === 'PEN' ? 'Soles (PEN)' : 'Dólares (USD)'}</span></div><strong>{amount == null ? 'Por confirmar' : money(amount)}</strong></section>
-      {isDemo && <section className="receipt-simulation"><strong>Simulación interna — propuesta por definir</strong><p>Protección adicional propuesta: S/ 12.00 × 2 paquetes = S/ 24.00. No contratada, no cobrada y no incluida en el total.</p></section>}
+      {isDemo && <section className="receipt-simulation">
+        <strong>Simulación interna · Protección obligatoria por paquete</strong>
+        {demoFob.map((value, i) => <p key={i}>Paquete {i+1} · FOB {formatUsd(value)} · Protección {demoMoney(demoFees[i])}</p>)}
+        <p>Protección total {demoMoney(demoFee)} · <strong>Total simulado con flete {demoMoney(Number(s.importe_cobro_usd) + demoFee)}</strong></p>
+        <p>Propuesta sin cobertura activa ni cobro real.</p>
+      </section>}
       <p className="receipt-note">El importe es una cotización; este documento no acredita el pago. Consulta los términos de servicio en la página siguiente.</p>
       <div className="receipt-sign"><section><p>Firma del remitente</p><p>________________________</p></section><section><p>Responsable FIVIP</p><p>________________________</p></section></div>
       <footer>Documento comercial no tributario · No sustituye una factura o boleta electrónica de SUNAT.</footer>
@@ -65,7 +74,7 @@ export function ServiceReceiptDraft({ doc: { shipment: s }, currency = 'PEN' }: 
       <header className="receipt-header"><Logo/><div><h1>TÉRMINOS Y CONDICIONES</h1><p>Propuesta para revisión · {code}</p></div></header>
       <p className="receipt-draft">BORRADOR PRIVADO · CONDICIONES NO APROBADAS</p>
       {terms.map((t,i)=><section className="receipt-term" key={t.title}><h2>{i+1}. {t.title}</h2><p>{t.body}</p></section>)}
-      <section className="receipt-term"><h2>9. Protección adicional (pendiente)</h2><p>La modalidad, cobertura, exclusiones, límite y respaldo de la protección propuesta por paquete están por definir y validar. No se ofrece ni contrata en este borrador.</p></section>
+      <section className="receipt-term"><h2>9. Protección por paquete · Propuesta interna</h2><p>Se propone incluir obligatoriamente en cada paquete el mayor importe entre el 1 % de su valor FOB y US$5. Pendiente de validación legal, respaldo y condiciones de cobertura. Este borrador no genera cargos ni otorga cobertura.</p></section>
       <footer>Propuesta interna. La emisión definitiva requerirá aprobar los términos y registrar la aceptación del remitente.</footer>
     </article>
   </>
