@@ -232,7 +232,7 @@ export async function getGuidesOverview(): Promise<Result<GuidesOverview>> {
   return { data: { guides: guideList, shipments: shipmentList }, error: null }
 }
 
-export type ManifestRow = Shipment & { guias: string[] }
+export type ManifestRow = Shipment & { guias: string[]; paquetes?: ShipmentPackage[]; contenido?: ContentLine[] }
 
 export type Manifest = {
   fecha_salida: string | null
@@ -282,13 +282,22 @@ export async function getManifest(requestedDate?: string): Promise<Result<Manife
 
   const list = (shipments as Shipment[] | null) ?? []
   const ids = list.map((s) => s.id)
-  const { data: guias } = ids.length
-    ? await supabase.from('encomienda_guias').select('encomienda_id, numero_guia').in('encomienda_id', ids)
-    : { data: [] as { encomienda_id: string; numero_guia: string }[] }
-
+  const batches: string[][]=[]
+  for(let i=0;i<ids.length;i+=15) batches.push(ids.slice(i,i+15))
+  const details=await Promise.all(batches.map(batch=>Promise.all([
+    supabase.from('encomienda_guias').select('encomienda_id,numero_guia').in('encomienda_id',batch),
+    supabase.from('encomienda_paquetes').select('encomienda_id,numero,ancho,largo,alto,peso_fisico,peso_volumetrico,peso_facturable').in('encomienda_id',batch).order('numero'),
+    supabase.from('encomienda_contenido').select('encomienda_id,linea,descripcion,marca,cantidad,valor_usd').in('encomienda_id',batch).order('linea'),
+  ])))
+  if(details.some(group=>group.some(result=>result.error)))return {data:empty,error:LOAD_ERROR}
+  const guias=details.flatMap(group=>group[0].data??[])
+  const paquetes=details.flatMap(group=>group[1].data??[])
+  const contenido=details.flatMap(group=>group[2].data??[])
   const rows: ManifestRow[] = list.map((s) => ({
     ...s,
-    guias: (guias ?? []).filter((g) => g.encomienda_id === s.id).map((g) => g.numero_guia),
+    guias: guias.filter(g=>g.encomienda_id===s.id).map(g=>g.numero_guia),
+    paquetes: paquetes.filter(g=>g.encomienda_id===s.id) as ShipmentPackage[],
+    contenido: contenido.filter(g=>g.encomienda_id===s.id) as ContentLine[],
   }))
   const sum = (pick: (r: ManifestRow) => number | null) => round2(rows.reduce((acc, r) => acc + Number(pick(r) ?? 0), 0))
 
