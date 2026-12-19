@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 
 export type PartyData = {
+  delivery_mode?: string
+  delivery_address?: string | null
   remitente_nombre: string
   remitente_documento: string | null
   remitente_telefono: string | null
