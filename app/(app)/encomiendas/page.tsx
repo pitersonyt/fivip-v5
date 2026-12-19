@@ -14,10 +14,12 @@ export default function Page() {
       config={encomiendasPanel}
       section={encomiendasNav}
       actions={
-        <Link href="/encomiendas/nueva" className={buttonVariants()}>
-          <PackagePlus aria-hidden="true" />
-          Nueva encomienda
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/empresa/encomiendas" className={buttonVariants({variant:'outline'})}>Panel V6 y ganancias</Link>
+          <Link href="/encomiendas/nueva" className={buttonVariants()}>
+            <PackagePlus aria-hidden="true" /> Nueva encomienda
+          </Link>
+        </div>
       }
     />
   )
