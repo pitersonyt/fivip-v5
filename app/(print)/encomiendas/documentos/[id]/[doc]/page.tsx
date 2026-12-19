@@ -8,6 +8,7 @@ import { GuidesDoc } from '@/components/encomiendas/documents'
 import { DeclarationDoc } from '@/components/encomiendas/official-declaration'
 import { LabelDoc } from '@/components/encomiendas/official-label'
 import './official.css'
+import { demoDoorDeclaration } from '@/lib/encomiendas-document-preview'
 import { getShipmentDocument } from '@/lib/encomiendas-data'
 
 const DOCS = {
@@ -28,7 +29,8 @@ export async function generateMetadata({ params }: PageProps<'/encomiendas/docum
 export default async function Page({ params, searchParams }: PageProps<'/encomiendas/documentos/[id]/[doc]'>) {
   const { id, doc } = await params
   if (!isDoc(doc)) notFound()
-  if (doc === 'comprobante') {
+  const doorExample = id === 'ejemplo-puerta' && doc === 'declaracion'
+  if (doc === 'comprobante' || doorExample) {
     const db = await createClient()
     if (!db) notFound()
     const { data: { user } } = await db.auth.getUser()
@@ -38,7 +40,7 @@ export default async function Page({ params, searchParams }: PageProps<'/encomie
     if (role.error || role.data !== true || access.error || access.data !== true) notFound()
   }
   const example = doc === 'comprobante' && id === 'ejemplo'
-  const data = example ? demoReceipt() : await getShipmentDocument(id)
+  const data = doorExample ? demoDoorDeclaration() : example ? demoReceipt() : await getShipmentDocument(id)
   if (!data) notFound()
   const query = await searchParams
   const currency = query.moneda === 'USD' || (query.moneda !== 'PEN' && data.shipment.importe_cobro_pen == null && data.shipment.importe_cobro_usd != null) ? 'USD' : 'PEN'
@@ -50,7 +52,7 @@ export default async function Page({ params, searchParams }: PageProps<'/encomie
       <PrintToolbar
         backHref="/encomiendas/listado"
         previewTitle={preview}
-        tabs={(example ? ['comprobante' as DocKey] : Object.keys(DOCS) as DocKey[]).map((key) => ({
+        tabs={(doorExample ? ['declaracion' as DocKey] : example ? ['comprobante' as DocKey] : Object.keys(DOCS) as DocKey[]).map((key) => ({
           href: `/encomiendas/documentos/${id}/${key}`,
           label: DOCS[key].label,
           active: key === doc,
