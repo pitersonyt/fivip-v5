@@ -24,17 +24,19 @@ function Measures({ p }: { p: ShipmentDocument['paquetes'][number] }) {
   return <table className="measures"><colgroup>{[28.5,28.5,14.3,14.3,14.4].map((w,i) => <col key={i} style={{width:`${w}%`}} />)}</colgroup><thead><tr>{['PESO FÍSICO','PESO VOLUMEN','LARGO','ANCHO','ALTO'].map((v,i) => <th key={v}>{v}<br/>{i < 2 ? '(KG)' : '(CM)'}</th>)}</tr></thead><tbody><tr>{[p.peso_fisico,p.peso_volumetrico,p.largo,p.ancho,p.alto].map((v,i) => <td key={i}>{v != null ? Number(v).toLocaleString('es') : ''}</td>)}</tr></tbody></table>
 }
 export function LabelDoc({ doc: { shipment: s, paquetes } }: { doc: ShipmentDocument }) {
+  const door=s.delivery_mode==='DOOR'
+  const example=s.id==='ejemplo-puerta'
   const code = (s.codigo_env ?? s.codigo).toUpperCase()
   const destination = [s.destinatario_ciudad,s.destinatario_estado].filter(Boolean).join(' / ')
   if (!paquetes.length) return <article className="official pair">Esta encomienda no tiene paquetes registrados.</article>
   return <>{paquetes.map(p => <article className="official pair" key={p.numero} aria-label={`Paquete ${p.numero}`}>
     {[false,true].map(control => <section key={String(control)}>
-      <h2>{control ? 'CONTROL DEL ENVÍO' : 'ETIQUETA DEL PAQUETE'}</h2>
+      <h2>{example ? (control?'CONTROL DEL ENVÍO · MUESTRA':'ETIQUETA DEL PAQUETE · MUESTRA') : control ? 'CONTROL DEL ENVÍO' : 'ETIQUETA DEL PAQUETE'}</h2>
       <table className="ident"><tbody><tr><td>CÓDIGO<strong>{code}</strong></td><td>FECHA<strong>{formatDate(s.fecha_recepcion ?? s.created_at)}</strong></td></tr></tbody></table>
-      <table className="receiver"><colgroup><col style={{width:'43%'}}/><col/></colgroup>{!control && <thead><tr><th colSpan={2}>DESTINATARIO</th></tr></thead>}<tbody>{[[control?'DESTINATARIO':'NOMBRE',s.destinatario_nombre],['CÉDULA / DOCUMENTO',s.destinatario_documento],['TELÉFONO / WHATSAPP',s.destinatario_telefono],...(control ? [['DESTINO',destination],['AGENCIA',s.agencia_zoom]] : [])].map(([k,v]) => <tr key={k}><th scope="row">{k}:</th><td>{v}</td></tr>)}</tbody></table>
-      {!control && <table className="dest"><colgroup><col style={{width:'43%'}}/><col/></colgroup><thead><tr><th>DESTINO</th><th>AGENCIA</th></tr></thead><tbody><tr><td>{destination}</td><td>{s.agencia_zoom}</td></tr></tbody></table>}
+      <table className="receiver"><colgroup><col style={{width:'43%'}}/><col/></colgroup>{!control && <thead><tr><th colSpan={2}>DESTINATARIO</th></tr></thead>}<tbody>{[[control?'DESTINATARIO':'NOMBRE',s.destinatario_nombre],['CÉDULA / DOCUMENTO',s.destinatario_documento],['TELÉFONO / WHATSAPP',s.destinatario_telefono],...(control ? [['DESTINO',destination],[door?'MODALIDAD':'AGENCIA',door?'PUERTA A PUERTA':s.agencia_zoom]] : [])].map(([k,v]) => <tr key={k}><th scope="row">{k}:</th><td>{v}</td></tr>)}</tbody></table>
+      {!control && <table className="dest"><colgroup><col style={{width:'43%'}}/><col/></colgroup><thead><tr><th>DESTINO</th><th>{door?'MODALIDAD':'AGENCIA'}</th></tr></thead><tbody><tr><td>{destination}</td><td>{door?'PUERTA A PUERTA':s.agencia_zoom}</td></tr>{door&&<tr><td colSpan={2} className="delivery-address"><strong>DIRECCIÓN EXACTA:</strong> {s.delivery_address||'PENDIENTE DE CONFIRMAR'}</td></tr>}</tbody></table>}
       <Measures p={p}/>
-      {control ? <><table className="observ"><thead><tr><th>OBSERVACIONES</th></tr></thead><tbody><tr><td/></tr></tbody></table><table className="receipt"><tbody><tr><th>RECIBIDO POR:</th><th>FECHA DE RECEPCIÓN:</th></tr><tr><td>________________________</td><td>____ / ____ / ______</td></tr><tr><th>NOMBRE:</th><th>FIRMA:</th></tr><tr><td>________________________</td><td>________________________</td></tr></tbody></table><footer>FIVIP · ETIQUETA V4.42</footer></> : <Barcode code={code}/>}
+      {control ? <><table className="observ"><thead><tr><th>OBSERVACIONES</th></tr></thead><tbody><tr><td className={door?'delivery-address':undefined}>{door&&<><strong>DIRECCIÓN EXACTA:</strong> {s.delivery_address||'PENDIENTE DE CONFIRMAR'}</>}</td></tr></tbody></table><table className="receipt"><tbody><tr><th>RECIBIDO POR:</th><th>FECHA DE RECEPCIÓN:</th></tr><tr><td>________________________</td><td>____ / ____ / ______</td></tr><tr><th>NOMBRE:</th><th>FIRMA:</th></tr><tr><td>________________________</td><td>________________________</td></tr></tbody></table><footer>FIVIP · ETIQUETA V4.42</footer></> : example?<p className="env-bar">MUESTRA · NO VÁLIDA</p>:<Barcode code={code}/>}
     </section>)}
   </article>)}</>
 }
