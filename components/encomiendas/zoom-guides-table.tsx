@@ -7,6 +7,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { Column } from '@/components/data-table-shell'
 import { RecordsTable, StatusBadge, type RecordRow } from '@/components/encomiendas/records-table'
+import { PickupPhoto } from '@/components/encomiendas/pickup-photo'
 import { GuideStatusForm } from '@/components/encomiendas/zoom-guide-forms'
 import { formatKg } from '@/lib/encomiendas'
 import type { AssignableShipment, GuideRecord } from '@/lib/encomiendas-data'
@@ -70,6 +71,7 @@ export function ZoomGuidesTable({
             <StatusBadge key="e" status={g.estado} />,
             <div key="a" className="flex flex-wrap items-center gap-2">
               <GuideStatusForm guide={g} disabled={disabled} />
+              <PickupPhoto guideId={g.id} admin disabled={disabled} />
               <Link href={`/encomiendas/guias-zoom?editar=${g.id}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
                 Editar
               </Link>
