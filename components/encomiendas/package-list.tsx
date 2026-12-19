@@ -20,19 +20,23 @@ function measures(row: PackageRow) {
 
 export function PackageList({
   initialCount = 1,
+  initialMeasures,
+  initialCustomer,
   onCountChange,
   quoteRate = null,
   members,
 }: {
   members: {cliente:string; nombre:string; disponibles:number}[] | null
   initialCount?: number
+  initialMeasures?: {peso:number;ancho:number;largo:number;alto:number}[] | null
+  initialCustomer?: string
   onCountChange?: (count: number) => void
   quoteRate?: ShipmentQuoteRate | null
 }) {
   const baseId = useId()
   const start = Math.min(Math.max(initialCount, 1), MAX_PACKAGES)
   const [nextKey, setNextKey] = useState(start)
-  const [rows, setRows] = useState<PackageRow[]>(() => Array.from({ length: start }, (_, i) => emptyRow(i)))
+  const [rows, setRows] = useState<PackageRow[]>(() => Array.from({ length: start }, (_, i) => { const r=initialMeasures?.[i]; return r ? {key:i,peso:String(r.peso),ancho:String(r.ancho),largo:String(r.largo),alto:String(r.alto)} : emptyRow(i) }))
 
   const update = (key: number, field: Dimension) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setRows((list) => list.map((row) => (row.key === key ? { ...row, [field]: e.target.value } : row)))
@@ -53,7 +57,7 @@ export function PackageList({
     computed.some((m) => m[key] !== null) ? computed.reduce((acc, m) => acc + (m[key] ?? 0), 0) : null
 
   const billedTotal = total('facturable')
-  const [customer, setCustomer] = useState('')
+  const [customer, setCustomer] = useState(initialCustomer && members?.some(m=>m.cliente===initialCustomer) ? initialCustomer : '')
   const member = members?.find(m => m.cliente === customer)
   const discount = Math.min(billedTotal ?? 0, member?.disponibles ?? 0)
   const usd = billedTotal === null ? null : billedTotal * SHIPMENT_PRICE_USD_PER_KG - discount
