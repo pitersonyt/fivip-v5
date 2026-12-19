@@ -48,7 +48,8 @@ export function ShipmentForm({
         />
 
         <FormSection title="Paquetes" description="Medidas en centímetros y pesos en kilogramos.">
-          <PackageList members={members} initialCount={initialPackages} onCountChange={setPackageCount} quoteRate={quoteRate} />
+          {preregistro?.customer_packages && <p className="text-sm text-amber-500 sm:col-span-2 lg:col-span-3">Solicitud del cliente. Comprueba cada peso, medida y valor declarado antes de confirmar.</p>}
+          <PackageList initialMeasures={preregistro?.customer_packages} initialCustomer={preregistro?.customer_packages ? preregistro.user_id : undefined} members={members} initialCount={initialPackages} onCountChange={setPackageCount} quoteRate={quoteRate} />
         </FormSection>
 
         <FormSection title="Contenido" description="Líneas de mercadería para la declaración jurada.">
