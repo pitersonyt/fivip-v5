@@ -24,8 +24,19 @@ export default async function Page({ params }: PageProps<'/encomiendas/manifiest
 
   return (
     <>
+      <style>{`
+        @page { size:A4 landscape; margin:7mm; }
+        .manifest-paper { width:297mm; min-height:210mm; box-sizing:border-box; padding:7mm; font-family:Arial,Helvetica,sans-serif; }
+        .manifest-table { overflow-wrap:anywhere; }
+        @media print {
+          .manifest-paper { width:100%; min-height:0; margin:0; padding:0; print-color-adjust:exact; }
+          .manifest-table thead { display:table-header-group; }
+          .manifest-table tfoot { display:table-row-group; }
+          .manifest-table tr { break-inside:avoid; page-break-inside:avoid; }
+        }
+      `}</style>
       <PrintToolbar backHref={example?'/encomiendas/manifiestos':`/encomiendas/manifiestos?fecha=${fecha}`} />
-      <main className="px-4 print:px-0">
+      <main className="overflow-x-auto px-4 print:overflow-visible print:px-0">
         <ManifestDoc manifest={data} example={example} />
       </main>
     </>
