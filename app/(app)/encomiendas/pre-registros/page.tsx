@@ -43,7 +43,7 @@ export default async function Page() {
               <span className="text-xs text-muted-foreground">{p.remitente_telefono ?? ''}</span>
             </div>,
             p.destinatario_nombre,
-            [p.destinatario_ciudad, p.destinatario_estado].filter(Boolean).join(', ') || '—',
+            <div key="d" className="grid gap-1"><span>{[p.destinatario_ciudad, p.destinatario_estado].filter(Boolean).join(', ') || '—'}</span>{p.delivery_mode==='DOOR'&&<span className="text-xs font-semibold text-amber-500">Puerta a puerta · Premium</span>}</div>,
             p.cantidad_paquetes ?? '—',
             <StatusBadge key="s" status={p.estado} />,
             p.estado === 'Pendiente' ? (
