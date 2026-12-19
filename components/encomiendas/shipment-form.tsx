@@ -41,6 +41,13 @@ export function ShipmentForm({
       {preregistro && <input type="hidden" name="preregistro_id" value={preregistro.id} />}
       <fieldset disabled={disabled || pending} className="flex flex-col gap-6">
         <SenderFields defaults={preregistro ?? undefined} />
+        {preregistro?.delivery_mode==='DOOR' && <section className="grid gap-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-4">
+          <h2 className="font-bold text-amber-500">Entrega puerta a puerta · Premium</h2>
+          <p className="text-sm">{preregistro.destinatario_ciudad}, {preregistro.destinatario_estado}</p>
+          <p className="text-sm font-semibold break-words">{preregistro.delivery_address}</p>
+          <p className="text-xs text-muted-foreground">Selecciona la agencia ZOOM que gestionará la entrega en la ciudad solicitada. Confirma cobertura, dirección y precio con el cliente antes de convertir.</p>
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="door_confirmed" required className="mt-1 accent-amber-500"/> He confirmado la cobertura, dirección y condiciones de entrega a domicilio.</label>
+        </section>}
         <RecipientFields
           agencies={agencies}
           defaults={preregistro ?? undefined}
