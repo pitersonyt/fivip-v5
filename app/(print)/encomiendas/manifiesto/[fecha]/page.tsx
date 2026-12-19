@@ -2,21 +2,31 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PrintToolbar } from '@/components/encomiendas/print-toolbar'
 import { ManifestDoc } from '@/components/encomiendas/documents'
+import { createClient } from '@/lib/supabase/server'
+import { demoDoorManifest } from '@/lib/encomiendas-document-preview'
 import { getManifest } from '@/lib/encomiendas-data'
 
 export const metadata: Metadata = { title: 'Manifiesto de carga', robots: { index: false } }
 
 export default async function Page({ params }: PageProps<'/encomiendas/manifiesto/[fecha]'>) {
   const { fecha } = await params
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) notFound()
-  const { data, error } = await getManifest(fecha)
+  const example=fecha==='ejemplo-puerta'
+  if (example) {
+    const db=await createClient()
+    if(!db) notFound()
+    const {data:{user}}=await db.auth.getUser()
+    if(!user) notFound()
+    const [role,access]=await Promise.all([db.rpc('fivip_is_super_admin'),db.rpc('fivip_can_manage_company',{p_company_id:'4b3e0add-49d9-4657-9952-2ba6c3ee3c7a'})])
+    if(role.error||role.data!==true||access.error||access.data!==true) notFound()
+  } else if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) notFound()
+  const { data, error } = example?{data:demoDoorManifest(),error:null}:await getManifest(fecha)
   if (error || data.rows.length === 0) notFound()
 
   return (
     <>
-      <PrintToolbar backHref={`/encomiendas/manifiestos?fecha=${fecha}`} />
+      <PrintToolbar backHref={example?'/encomiendas/manifiestos':`/encomiendas/manifiestos?fecha=${fecha}`} />
       <main className="px-4 print:px-0">
-        <ManifestDoc manifest={data} />
+        <ManifestDoc manifest={data} example={example} />
       </main>
     </>
   )
