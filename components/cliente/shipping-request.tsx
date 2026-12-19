@@ -3,7 +3,7 @@ import { useActionState, useState } from 'react'
 import { submitAgentShipping } from '@/app/agente/encomiendas/actions'
 import { submitShipping } from '@/app/cliente/encomiendas/actions'
 type Agency={id:string; estado:string; ciudad:string; nombre_agencia:string; direccion:string|null}
-type Request={id:string;codigo_env:string|null;estado:string;destinatario_estado:string;destinatario_ciudad:string;agencia_zoom:string;cantidad_paquetes:number;created_at:string;delivery_mode?:string;delivery_address?:string|null}
+type Request={remitente_nombre?:string;destinatario_nombre?:string;id:string;codigo_env:string|null;estado:string;destinatario_estado:string;destinatario_ciudad:string;agencia_zoom:string;cantidad_paquetes:number;created_at:string;delivery_mode?:string;delivery_address?:string|null}
 export type ShippingContext={standard_pen:number|null;premium_pen:number|null;premium_kg:number;premium:boolean;agencies:Agency[];requests:Request[];door_shipments?:{shipment_id:string;address:string}[]}
 type Parcel={peso:string;ancho:string;largo:string;alto:string;fob:string;contenido:string}
 const blank=():Parcel=>({peso:'',ancho:'',largo:'',alto:'',fob:'',contenido:''})
@@ -81,6 +81,6 @@ export function ShippingRequest({context,sent,agentMode=false}:{context:Shipping
  {state.error&&<p role="alert" className="text-red-300">{state.error}</p>}
  <button disabled={pending||!weighed||(door?(!region||!city):!agency)} className="rounded-xl bg-[#D4AF37] px-4 py-4 font-bold text-black disabled:opacity-50">{pending?'Enviando…':'Enviar solicitud a FIVIP'}</button>
  </form>}
- {context.requests.filter(r=>r.estado!=='Convertido').length>0&&<section className="grid gap-2"><h2 className="font-bold text-lg">Mis solicitudes</h2>{context.requests.filter(r=>r.estado!=='Convertido').map(r=><article key={r.id} className={section}><div className="flex flex-wrap justify-between gap-2"><strong>{r.codigo_env||'Solicitud recibida'}</strong><span className="text-sm text-[#D4AF37]">{r.estado==='Pendiente'?'Pendiente de recepción':r.estado}</span></div><p className="text-sm text-zinc-300">{r.destinatario_ciudad?.toLocaleUpperCase('es')}, {r.destinatario_estado?.toLocaleUpperCase('es')} · {r.cantidad_paquetes} paquete(s)</p><p className="text-xs text-zinc-400">{r.delivery_mode==='DOOR'?'Puerta a puerta · Premium · '+(r.delivery_address??''):r.agencia_zoom}</p></article>)}</section>}
+ {context.requests.filter(r=>r.estado!=='Convertido').length>0&&<section className="grid gap-2"><h2 className="font-bold text-lg">Mis solicitudes</h2>{context.requests.filter(r=>r.estado!=='Convertido').map(r=><article key={r.id} className={section}><div className="flex flex-wrap justify-between gap-2"><strong>{r.codigo_env||'Solicitud recibida'}</strong><span className="text-sm text-[#D4AF37]">{r.estado==='Pendiente'?'Pendiente de recepción':r.estado}</span></div>{agentMode&&<p className="text-sm font-medium">{r.remitente_nombre} → {r.destinatario_nombre}</p>}<p className="text-sm text-zinc-300">{r.destinatario_ciudad?.toLocaleUpperCase('es')}, {r.destinatario_estado?.toLocaleUpperCase('es')} · {r.cantidad_paquetes} paquete(s)</p><p className="text-xs text-zinc-400">{r.delivery_mode==='DOOR'?'Puerta a puerta · Premium · '+(r.delivery_address??''):r.agencia_zoom}</p></article>)}</section>}
  </div>
 }
