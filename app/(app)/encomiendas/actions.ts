@@ -306,6 +306,11 @@ export async function updateShipmentStatus(_prev: FormState, formData: FormData)
   const id=String(formData.get('id')??'')
   const estado=String(formData.get('estado')??'')
   if(!isUuid(id)||!(SHIPMENT_STATUSES as readonly string[]).includes(estado)) return {error:'Estado inválido.'}
+  if(estado==='Entregada'){
+    const {data:guides,error:guideError}=await db.from('encomienda_guias').select('estado').eq('encomienda_id',id)
+    if(guideError) return {error:'No se pudieron verificar las guías.'}
+    if(guides?.some(g=>g.estado!=='Entregada')) return {error:'Primero confirma la entrega de cada guía.'}
+  }
   const {data,error}=await db.from('encomiendas').update({estado}).eq('id',id).eq('company_id','4b3e0add-49d9-4657-9952-2ba6c3ee3c7a').select('id')
   if(error||!data?.length) return {error:'No se pudo actualizar el estado o no tienes permiso.'}
   revalidatePath('/encomiendas/listado')
