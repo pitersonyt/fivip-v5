@@ -1,4 +1,4 @@
-import { FormSection, TextAreaField, TextField } from '@/components/forms/form-fields'
+import { ComputedField, FormSection, TextAreaField, TextField } from '@/components/forms/form-fields'
 import { ZoomDestination } from '@/components/encomiendas/zoom-destination'
 import { ORIGIN_COUNTRY } from '@/lib/encomiendas'
 import type { PartyData } from '@/lib/encomiendas-data'
@@ -99,16 +99,11 @@ export function RecipientFields({
 
 export function EnvCodeField({ defaultValue }: { defaultValue?: string | null }) {
   return (
-    <TextField
+    <ComputedField
       id="codigo_env"
-      label="Código ENV (FIVIP)"
-      placeholder="ENV-..."
-      autoCapitalize="characters"
-      maxLength={30}
-      pattern="[A-Za-z0-9-]{3,30}"
-      hint="Déjalo vacío para generarlo automáticamente."
-      defaultValue={defaultValue ?? undefined}
-      className="font-mono"
+      label="Código de envío FIVIP"
+      value={defaultValue || 'Automático al guardar'}
+      hint={defaultValue ? 'Conserva el código asignado al pre-registro.' : 'Se asigna por estado de destino y número correlativo.'}
     />
   )
 }
