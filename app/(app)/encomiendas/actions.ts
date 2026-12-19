@@ -297,3 +297,18 @@ export async function createShipment(_prev: FormState, formData: FormData): Prom
   revalidatePath('/encomiendas', 'layout')
   redirect(`/encomiendas/listado?creada=${createdId}`)
 }
+
+export async function updateShipmentStatus(_prev: FormState, formData: FormData): Promise<FormState> {
+  const db=await createClient()
+  if(!db) return {error:'Servicio no disponible.'}
+  const {data:{user}}=await db.auth.getUser()
+  if(!user) return {error:'Inicia sesión nuevamente.'}
+  const id=String(formData.get('id')??'')
+  const estado=String(formData.get('estado')??'')
+  if(!isUuid(id)||!(SHIPMENT_STATUSES as readonly string[]).includes(estado)) return {error:'Estado inválido.'}
+  const {data,error}=await db.from('encomiendas').update({estado}).eq('id',id).eq('company_id','4b3e0add-49d9-4657-9952-2ba6c3ee3c7a').select('id')
+  if(error||!data?.length) return {error:'No se pudo actualizar el estado o no tienes permiso.'}
+  revalidatePath('/encomiendas/listado')
+  revalidatePath('/cliente/encomiendas')
+  return {error:null}
+}
