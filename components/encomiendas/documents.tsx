@@ -357,11 +357,12 @@ export function GuidesDoc({ doc }: { doc: ShipmentDocument }) {
   )
 }
 
-export function ManifestDoc({ manifest }: { manifest: Manifest }) {
+export function ManifestDoc({ manifest, example=false }: { manifest: Manifest; example?: boolean }) {
   const t = manifest.totales
   return (
     <Sheet>
       <Brand subtitle={`Manifiesto de carga · Salida ${formatDate(manifest.fecha_salida)}`} />
+      {example&&<p className="mt-2 text-center text-xs font-bold">MUESTRA · NO VÁLIDA PARA TRANSPORTE</p>}
       <table className="mt-4 w-full border-collapse text-[11px]">
         <thead>
           <tr className="bg-neutral-100">
@@ -377,7 +378,7 @@ export function ManifestDoc({ manifest }: { manifest: Manifest }) {
               <td className="border border-black px-1.5 py-1 font-mono">{r.codigo_env ?? r.codigo}</td>
               <td className="border border-black px-1.5 py-1">{r.remitente_nombre}</td>
               <td className="border border-black px-1.5 py-1">{r.destinatario_nombre}</td>
-              <td className="border border-black px-1.5 py-1">{[r.destinatario_ciudad, r.destinatario_estado].filter(Boolean).join(', ')}</td>
+              <td className="border border-black px-1.5 py-1">{joinUp(r.destinatario_ciudad,r.destinatario_estado)}{r.delivery_mode==='DOOR'&&<div className="mt-1 break-words"><strong>PUERTA A PUERTA</strong><div>{up(r.delivery_address)||'DIRECCIÓN PENDIENTE'}</div></div>}</td>
               <td className="border border-black px-1.5 py-1 font-mono">{r.guias.join(', ') || '—'}</td>
               <td className="border border-black px-1.5 py-1 text-right">{r.cantidad_paquetes}</td>
               <td className="border border-black px-1.5 py-1 text-right tabular-nums">{formatKg(r.peso_facturable_total)}</td>
