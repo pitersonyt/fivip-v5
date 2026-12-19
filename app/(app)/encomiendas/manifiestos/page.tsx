@@ -44,8 +44,9 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/man
         title={config.title}
         description={current ? `${config.description} Salida del ${formatDate(current)}.` : config.description}
         actions={
-          current && data.rows.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Link href="/encomiendas/manifiesto/ejemplo-puerta" className={buttonVariants({variant:'outline'})}>Ver ejemplo puerta a puerta</Link>
+            {current && data.rows.length > 0 && <>
               <Link
                 href={`/encomiendas/manifiesto/${current}`}
                 className={buttonVariants({ variant: 'outline' })}
@@ -57,8 +58,8 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/man
                 <Download aria-hidden="true" />
                 Exportar CSV
               </a>
-            </div>
-          ) : undefined
+            </>}
+          </div>
         }
       />
       <StatGrid stats={config.stats} />
@@ -76,7 +77,7 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/man
             <span key="c" className="font-mono text-xs">{r.codigo_env ?? r.codigo}</span>,
             r.remitente_nombre,
             r.destinatario_nombre,
-            [r.destinatario_ciudad, r.destinatario_estado].filter(Boolean).join(', ') || '—',
+            <div key="d" className="grid gap-1"><span>{[r.destinatario_ciudad, r.destinatario_estado].filter(Boolean).join(', ').toLocaleUpperCase('es') || '—'}</span>{r.delivery_mode==='DOOR'&&<><strong className="text-xs text-amber-500">PUERTA A PUERTA</strong><span className="text-xs break-words">{r.delivery_address}</span></>}</div>,
             <span key="g" className="font-mono text-xs">{r.guias.join(', ') || '—'}</span>,
             r.cantidad_paquetes,
             formatKg(r.peso_facturable_total),
