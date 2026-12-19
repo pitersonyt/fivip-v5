@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: PageProps<'/encomiendas/docum
 export default async function Page({ params, searchParams }: PageProps<'/encomiendas/documentos/[id]/[doc]'>) {
   const { id, doc } = await params
   if (!isDoc(doc)) notFound()
-  const doorExample = id === 'ejemplo-puerta' && doc === 'declaracion'
+  const doorExample = id === 'ejemplo-puerta' && (doc === 'declaracion' || doc === 'etiqueta' || doc === 'comprobante')
   if (doc === 'comprobante' || doorExample) {
     const db = await createClient()
     if (!db) notFound()
@@ -52,7 +52,7 @@ export default async function Page({ params, searchParams }: PageProps<'/encomie
       <PrintToolbar
         backHref="/encomiendas/listado"
         previewTitle={preview}
-        tabs={(doorExample ? ['declaracion' as DocKey] : example ? ['comprobante' as DocKey] : Object.keys(DOCS) as DocKey[]).map((key) => ({
+        tabs={(doorExample ? ['declaracion','etiqueta','comprobante'] as DocKey[] : example ? ['comprobante' as DocKey] : Object.keys(DOCS) as DocKey[]).map((key) => ({
           href: `/encomiendas/documentos/${id}/${key}`,
           label: DOCS[key].label,
           active: key === doc,
