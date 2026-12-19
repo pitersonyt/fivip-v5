@@ -61,7 +61,7 @@ export function ZoomDestination({
           </option>
           {estados.map((e) => (
             <option key={e.value} value={e.value}>
-              {e.hasAgencies ? e.value : `${e.value} (sin agencias en catálogo)`}
+              {e.hasAgencies ? e.value.toLocaleUpperCase('es') : `${e.value.toLocaleUpperCase('es')} (SIN AGENCIAS EN CATÁLOGO)`}
             </option>
           ))}
         </select>
@@ -87,7 +87,7 @@ export function ZoomDestination({
             </option>
             {ciudades.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {c.toLocaleUpperCase('es')}
               </option>
             ))}
           </select>
@@ -106,7 +106,7 @@ export function ZoomDestination({
       <Field
         id="agencia_zoom_id"
         label="Agencia ZOOM"
-        hint={selected?.direccion ?? undefined}
+        hint={selected?.direccion?.toLocaleUpperCase('es') ?? undefined}
         className={cn(!catalogCoversState && estado && 'sm:col-span-2 lg:col-span-1')}
       >
         <select
@@ -130,7 +130,7 @@ export function ZoomDestination({
           </option>
           {inCity.map((a) => (
             <option key={a.id} value={a.id}>
-              {a.nombre_agencia}
+              {a.nombre_agencia.toLocaleUpperCase('es')}
             </option>
           ))}
         </select>
