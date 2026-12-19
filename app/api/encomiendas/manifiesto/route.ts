@@ -26,16 +26,16 @@ export async function GET(request: Request) {
   const header = [
     '#', 'Código ENV', 'Remitente', 'Documento remitente', 'Destinatario', 'Cédula destinatario',
     'Teléfono destinatario', 'Estado', 'Ciudad', 'Agencia ZOOM', 'Guías ZOOM', 'Paquetes',
-    'Peso físico (kg)', 'Peso volumétrico (kg)', 'Peso facturable (kg)', 'FOB (USD)', 'Estado encomienda',
+    'Peso físico (kg)', 'Peso volumétrico (kg)', 'Peso facturable (kg)', 'FOB (USD)', 'Estado encomienda', 'Modalidad de entrega', 'Dirección exacta de entrega',
   ]
   const rows = data.rows.map((r, i) => [
     i + 1, r.codigo_env ?? r.codigo, r.remitente_nombre, r.remitente_documento, r.destinatario_nombre,
     r.destinatario_documento, r.destinatario_telefono, r.destinatario_estado, r.destinatario_ciudad,
     r.agencia_zoom, r.guias.join(' / '), r.cantidad_paquetes, r.peso_fisico_total, r.peso_volumetrico_total,
-    r.peso_facturable_total, r.valor_fob, r.estado,
+    r.peso_facturable_total, r.valor_fob, r.estado, r.delivery_mode==='DOOR'?'PUERTA A PUERTA':'RETIRO EN AGENCIA', r.delivery_mode==='DOOR'?r.delivery_address?.toLocaleUpperCase('es'):'',
   ])
   const t = data.totales
-  rows.push(['', 'TOTALES', '', '', '', '', '', '', '', '', '', t.paquetes, t.peso_fisico, t.peso_volumetrico, t.peso_facturable, t.fob, ''])
+  rows.push(['', 'TOTALES', '', '', '', '', '', '', '', '', '', t.paquetes, t.peso_fisico, t.peso_volumetrico, t.peso_facturable, t.fob, '', '', ''])
 
   const csv = '\uFEFF' + [header, ...rows].map((r) => r.map(cell).join(',')).join('\r\n')
   return new Response(csv, {
