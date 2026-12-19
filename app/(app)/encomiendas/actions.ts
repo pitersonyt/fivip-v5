@@ -34,7 +34,7 @@ function envCode(formData?: FormData) {
   }
   if (raw) return raw
   const today = new Date().toISOString().slice(2, 10).replace(/-/g, '')
-  return `ENV-${today}-${randomBytes(3).toString('hex').toUpperCase()}`
+  return `ENV-V6-${today}-${randomBytes(3).toString('hex').toUpperCase()}`
 }
 
 function email(formData: FormData, key: string) {
@@ -301,56 +301,11 @@ export async function createShipment(_prev: FormState, formData: FormData): Prom
     throw error
   }
 
-  const { data: created, error } = await supabase
-    .from('encomiendas')
-    .insert({ ...shipment, user_id: user.id })
-    .select('id')
-    .single()
-  if (error || !created?.id) return shipmentFailure('encomiendas', 'creando encomienda', error ?? { message: 'El INSERT no devolvió un ID.' })
-
-  const withParent = <T extends object>(rows: T[]) =>
-    rows.map((row) => ({ ...row, encomienda_id: created.id, user_id: user.id }))
-
-  const undoShipment = async (table: string, stage: string, cause: ShipmentDbError) => {
-    const failure = shipmentFailure(table, stage, cause)
-    const { error: undoError } = await supabase.from('encomiendas').delete().eq('id', created.id).select('id').single()
-    if (!undoError) return failure
-    const undo = shipmentFailure('encomiendas', 'revirtiendo encomienda', undoError)
-    return { error: `${failure.error}. ${undo.error}. Revisa el listado antes de reintentar.` }
-  }
-
-  const { error: packageError } = await supabase.from('encomienda_paquetes').insert(withParent(packages))
-  if (packageError) return undoShipment('encomienda_paquetes', 'guardando paquetes', packageError)
-  if (content.length) {
-    const { error } = await supabase.from('encomienda_contenido').insert(withParent(content))
-    if (error) return undoShipment('encomienda_contenido', 'guardando mercancía', error)
-  }
-  if (guides.length) {
-    const { error } = await supabase.from('encomienda_guias').insert(withParent(guides))
-    if (error) return undoShipment('encomienda_guias', 'guardando guías', error)
-  }
-  const { error: eventError } = await supabase.from('encomienda_eventos').insert({
-    encomienda_id: created.id,
-    user_id: user.id,
-    evento: preregistroId ? 'Encomienda registrada desde pre-registro' : 'Encomienda registrada',
-    estado_nuevo: shipment.estado,
+  const { data: createdId, error } = await supabase.rpc('fivip_create_shipment_v6', {
+    p_shipment: shipment, p_packages: packages, p_content: content, p_guides: guides,
   })
-  if (eventError) return undoShipment('encomienda_eventos', 'creando evento', eventError)
-
-  if (preregistroId) {
-    const { error } = await supabase
-      .from('encomienda_preregistros')
-      .update({ estado: 'Convertido', encomienda_id: created.id, updated_at: new Date().toISOString() })
-      .eq('id', preregistroId)
-      .eq('estado', 'Pendiente')
-      .select('id')
-      .single()
-    if (error) {
-      const failure = shipmentFailure('encomienda_preregistros', 'actualizando pre-registro', error)
-      return { error: `${failure.error}. La encomienda ${shipment.codigo_env} ya se creó; revisa el listado antes de reintentar.` }
-    }
-  }
+  if (error || !createdId) return shipmentFailure('encomiendas', 'guardando encomienda y documentos', error ?? { message: 'El registro no devolvió un ID.' })
 
   revalidatePath('/encomiendas', 'layout')
-  redirect(`/encomiendas/listado?creada=${created.id}`)
+  redirect(`/encomiendas/listado?creada=${createdId}`)
 }
