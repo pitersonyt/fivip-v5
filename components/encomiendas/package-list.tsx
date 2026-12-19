@@ -22,7 +22,9 @@ export function PackageList({
   initialCount = 1,
   onCountChange,
   quoteRate = null,
+  members,
 }: {
+  members: {cliente:string; nombre:string; disponibles:number}[] | null
   initialCount?: number
   onCountChange?: (count: number) => void
   quoteRate?: ShipmentQuoteRate | null
@@ -51,7 +53,10 @@ export function PackageList({
     computed.some((m) => m[key] !== null) ? computed.reduce((acc, m) => acc + (m[key] ?? 0), 0) : null
 
   const billedTotal = total('facturable')
-  const usd = billedTotal === null ? null : billedTotal * SHIPMENT_PRICE_USD_PER_KG
+  const [customer, setCustomer] = useState('')
+  const member = members?.find(m => m.cliente === customer)
+  const discount = Math.min(billedTotal ?? 0, member?.disponibles ?? 0)
+  const usd = billedTotal === null ? null : billedTotal * SHIPMENT_PRICE_USD_PER_KG - discount
   const rate = quoteRate ? adjustedShipmentPenRate(quoteRate.reference) : null
   const pen = usd === null || rate === null ? null : usd * rate
   const rateText = (n: number) => n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 8 })
@@ -62,6 +67,14 @@ export function PackageList({
     <div className="flex flex-col gap-4 sm:col-span-2 lg:col-span-3">
       <input type="hidden" name="paquetes" value={serialized} />
 
+      <label className="flex min-w-0 flex-col gap-2 text-sm">Cuenta del remitente
+        <select name="premium_cliente" value={customer} onChange={e=>setCustomer(e.target.value)} className="w-full min-w-0 rounded-lg border border-border bg-background px-3 py-3">
+          <option value="">Estándar · Sin descuento</option>
+          {members?.map(m=><option value={m.cliente} key={m.cliente}>{m.nombre} · Premium · {m.disponibles} kg disponibles</option>)}
+        </select>
+        <span className="text-xs text-muted-foreground">{members === null ? 'No se pudo cargar Premium. Actualiza la página antes de registrar un envío Premium.' : 'Verifica la identidad del remitente antes de elegir su cuenta Premium.'}</span>
+      </label>
+      <input type="hidden" name="kg_previstos" value={discount} />
       <ol className="flex flex-col gap-3">
         {rows.map((row, index) => {
           const id = (field: string) => `${baseId}-${row.key}-${field}`
@@ -147,6 +160,11 @@ export function PackageList({
           <h3 className="font-semibold text-foreground">Importe a cobrar</h3>
           <span className="text-sm text-muted-foreground">{formatUsd(SHIPMENT_PRICE_USD_PER_KG)} / kg</span>
         </div>
+        {member && <div aria-live="polite" className="mt-3 rounded-lg border border-amber-700/50 p-3 text-sm">
+          <p className="font-semibold">Premium · {member.disponibles} de 10 kg disponibles este ciclo</p>
+          <p>Descuento de {formatUsd(discount)} por {discount} kg · Quedan {member.disponibles-discount} kg al guardar</p>
+          <p className="text-xs text-muted-foreground">{discount} kg a US$10 y {(billedTotal ?? 0)-discount} kg a US$11</p>
+        </div>}
         <div className="mt-3 grid grid-cols-2 gap-3">
           <div className="min-w-0 rounded-md border border-border bg-background p-3">
             <p className="text-xs text-muted-foreground">En dólares</p>

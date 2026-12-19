@@ -20,6 +20,8 @@ export default async function MembershipPage() {
   const db = await createClient()
   if (!db || !(await isCustomer(db))) redirect('/login')
   const { data, error } = await db.rpc('fivip_customer_benefits_summary')
+  const quota = await db.rpc('fivip_envio_cupos')
+  const balance = quota.data?.[0] as { disponibles: number; ciclo: string } | undefined
   const s = data as Summary | null
   const premium = s?.plan_code === 'PREMIUM'
   const month = Number(premium ? s?.real_month : s?.potential_month)
@@ -30,6 +32,14 @@ export default async function MembershipPage() {
         <h1 className="flex items-center gap-2 text-xl font-bold text-[#D4AF37]"><Crown/> Centro de beneficios</h1>
         {s && !error && <p className="mt-2">Tu membresía: {s.plan_code}</p>}
         <p className="mt-2 text-sm text-zinc-300">Premium · US$10 al mes</p>
+      </section>
+      <section className="rounded-2xl border border-zinc-800 bg-[#181818] p-5">
+        <h2 className="font-semibold text-[#D4AF37]">Encomiendas Premium</h2>
+        <p className="mt-2 text-sm text-zinc-300">US$1 de descuento por kilo facturable hasta 10 kg por ciclo mensual. Los kilos sin usar no se acumulan.</p>
+        {premium && (balance ? <>
+          <p className="mt-3 text-xl font-bold">{balance.disponibles} de 10 kg disponibles</p>
+          <p className="text-sm text-zinc-400">{10-balance.disponibles} kg usados · Ciclo desde el {new Date(balance.ciclo).toLocaleDateString('es-PE',{timeZone:'America/Lima'})}</p>
+        </> : <p>Saldo no disponible</p>)}
       </section>
       {error || !s ? <p role="alert" className="rounded-xl border border-zinc-700 p-4">No se pudo consultar tu historial. Intenta nuevamente.</p> : <>
         <section className="space-y-3 rounded-2xl border border-[#D4AF37]/40 bg-[#181818] p-5">

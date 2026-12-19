@@ -22,11 +22,13 @@ export function ShipmentForm({
   disabled,
   preregistro,
   agencies,
+  members,
   quoteRate,
 }: {
   disabled: boolean
   preregistro?: Preregistro | null
   agencies: ZoomAgencyOption[]
+  members: {cliente:string; nombre:string; disponibles:number}[] | null
   quoteRate?: ShipmentQuoteRate | null
 }) {
   const [state, formAction, pending] = useActionState(createShipment, initialFormState)
@@ -46,7 +48,7 @@ export function ShipmentForm({
         />
 
         <FormSection title="Paquetes" description="Medidas en centímetros y pesos en kilogramos.">
-          <PackageList initialCount={initialPackages} onCountChange={setPackageCount} quoteRate={quoteRate} />
+          <PackageList members={members} initialCount={initialPackages} onCountChange={setPackageCount} quoteRate={quoteRate} />
         </FormSection>
 
         <FormSection title="Contenido" description="Líneas de mercadería para la declaración jurada.">

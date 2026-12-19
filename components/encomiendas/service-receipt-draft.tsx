@@ -59,6 +59,7 @@ export function ServiceReceiptDraft({ doc: { shipment: s }, currency = 'PEN' }: 
       </div>
       <section className="receipt-agency"><h2>Entrega en agencia</h2><p><strong>{s.agencia_zoom || 'Por asignar'}</strong></p>{s.agencia_zoom_direccion && <p>{s.agencia_zoom_direccion}</p>}<p>Salida: {formatDate(s.fecha_salida)} · Llegada estimada: {formatDate(s.fecha_llegada_estimada)}</p></section>
       <table className="receipt-items"><thead><tr><th>Descripción del servicio</th><th>Paquetes</th><th>Peso facturable</th><th>Importe</th></tr></thead><tbody><tr><td>Encomienda internacional</td><td>{s.cantidad_paquetes}</td><td>{formatBillableKg(s.peso_facturable_total)} kg</td><td>{amount == null ? 'Sin cotización' : money(amount)}</td></tr></tbody></table>
+      {!!s.premium_kg && <p className="receipt-note">Descuento Premium incluido · {s.premium_kg} kg × US$1 = US$ {s.premium_kg}.00 de ahorro</p>}
       <section className="receipt-total"><div><p>Total cotizado</p><span>{currency === 'PEN' ? 'Soles (PEN)' : 'Dólares (USD)'}</span></div><strong>{amount == null ? 'Por confirmar' : money(amount)}</strong></section>
       {isDemo && <section className="receipt-simulation">
         <strong>Simulación interna · Protección obligatoria por paquete</strong>

@@ -45,6 +45,7 @@ export type Shipment = PartyData & {
   peso_fisico_total: number
   peso_volumetrico_total: number
   peso_facturable_total: number
+  premium_kg?: number
   tarifa_usd_kg?: number | null
   importe_cobro_usd?: number | null
   tipo_cambio_pen_base?: number | null

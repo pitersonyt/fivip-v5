@@ -1,3 +1,4 @@
+import { createClient } from '@/lib/supabase/server'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ClipboardList } from 'lucide-react'
@@ -14,6 +15,8 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/nue
   const { pre } = await searchParams
   const preregistroId = typeof pre === 'string' ? pre : undefined
   const [preregistro, { data: agencies }, quoteRate] = await Promise.all([getPreregistro(preregistroId), listZoomAgencies(), getShipmentQuoteRate()])
+  const db = await createClient()
+  const quotas = await db?.rpc('fivip_envio_cupos')
   const pendingPreregistro = preregistro?.estado === 'Pendiente' ? preregistro : null
 
   return (
@@ -42,6 +45,7 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/nue
         disabled={!isSupabaseConfigured()}
         preregistro={pendingPreregistro}
         agencies={agencies}
+        members={quotas?.data ?? null}
         quoteRate={quoteRate}
       />
     </>
