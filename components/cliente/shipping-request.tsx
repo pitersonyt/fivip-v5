@@ -1,5 +1,6 @@
 'use client'
 import { useActionState, useState } from 'react'
+import { submitAgentShipping } from '@/app/agente/encomiendas/actions'
 import { submitShipping } from '@/app/cliente/encomiendas/actions'
 type Agency={id:string; estado:string; ciudad:string; nombre_agencia:string; direccion:string|null}
 type Request={id:string;codigo_env:string|null;estado:string;destinatario_estado:string;destinatario_ciudad:string;agencia_zoom:string;cantidad_paquetes:number;created_at:string;delivery_mode?:string;delivery_address?:string|null}
@@ -14,12 +15,12 @@ const fields=[['peso','Peso (kg)'],['largo','Largo (cm)'],['ancho','Ancho (cm)']
 const contacts=[['nombre','Nombre y apellido'],['documento','Cédula / documento'],['telefono','Celular / WhatsApp']] as const
 const caps=(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>{e.target.value=e.target.value.toLocaleUpperCase('es')}
 
-export function ShippingRequest({context,sent}:{context:ShippingContext;sent:boolean}) {
- const [state,action,pending]=useActionState(submitShipping,{error:null})
+export function ShippingRequest({context,sent,agentMode=false}:{context:ShippingContext;sent:boolean;agentMode?:boolean}) {
+ const [state,action,pending]=useActionState(agentMode?submitAgentShipping:submitShipping,{error:null})
  const [opened,setOpened]=useState(false)
  const [rows,setRows]=useState<Parcel[]>([blank()])
  const [mode,setMode]=useState<'AGENCY'|'DOOR'>('AGENCY')
- const door=mode==='DOOR'&&context.premium
+ const door=mode==='DOOR'&&(context.premium||agentMode)
  const [region,setRegion]=useState('')
  const [city,setCity]=useState('')
  const [agency,setAgency]=useState('')
@@ -55,10 +56,11 @@ export function ShippingRequest({context,sent}:{context:ShippingContext;sent:boo
  <p className="text-sm text-[#D4AF37]">Flete estimado {weighed?'· '+billed+' kg':''}</p>
  <div className="mt-2 grid grid-cols-2 gap-2"><div><p className="text-xs text-zinc-300">Dólares</p><strong className="text-2xl">{weighed?'US$ '+money(usd):'—'}</strong></div><div><p className="text-xs text-zinc-300">Soles</p><strong className="text-2xl">{weighed&&pen!==null?'S/ '+money(pen):'—'}</strong></div></div>
  {weighed&&discount>0&&<p className="mt-2 text-sm text-[#D4AF37]">Ahorras US$ {money(discount)} con Premium.</p>}
- <p className="mt-2 text-xs leading-relaxed text-zinc-300">No incluye seguro ni otros cargos pendientes de confirmación. El importe final se confirma al recibir y medir los paquetes. No se efectúa ningún cobro al solicitar.</p>
+ <p className="mt-2 text-xs leading-relaxed text-zinc-300">{agentMode?'Cotización estándar. El descuento Premium se verificará al confirmar. ':''}No incluye seguro ni otros cargos pendientes de confirmación. El importe final se confirma al recibir y medir los paquetes. No se efectúa ningún cobro al solicitar.</p>
  </div></div>
  <section className={section}><h2 className="font-bold text-lg">Remitente en Perú</h2>
  {contacts.map(([key,label])=><label className="grid gap-1 text-sm" key={key}>{label}<input name={'remitente_'+key} required maxLength={300} type={key==='telefono'?'tel':'text'} autoCapitalize="characters" onChange={caps} className={input}/></label>)}
+ {agentMode&&<label className="grid gap-1 text-sm">Correo del cliente (necesario para Premium)<input name="remitente_email" type="email" maxLength={254} className={input}/><span className="text-xs text-zinc-400">Usa el correo de su propia cuenta FIVIP. Administración validará los beneficios.</span></label>}
  <label className="grid gap-1 text-sm">Dirección<input name="remitente_direccion" required maxLength={300} autoCapitalize="characters" onChange={caps} className={input}/></label>
  </section>
  <section className={section}><h2 className="font-bold text-lg">Destinatario en Venezuela</h2>
@@ -66,8 +68,8 @@ export function ShippingRequest({context,sent}:{context:ShippingContext;sent:boo
  <h3 className="font-semibold">Modalidad de entrega</h3>
  <input type="hidden" name="delivery_mode" value={door?'DOOR':'AGENCY'}/>
  <label className={'flex items-center gap-3 rounded-xl border p-3 '+(!door?'border-[#D4AF37] bg-[#292318]':'border-zinc-700')}><input type="radio" name="delivery_choice" checked={!door} onChange={()=>setMode('AGENCY')} className="accent-[#D4AF37]"/><span><strong>Retiro en agencia ZOOM</strong><span className="block text-xs text-zinc-400">Disponible para todos</span></span></label>
- <label className={'flex items-center gap-3 rounded-xl border p-3 '+(door?'border-[#D4AF37] bg-[#292318]':'border-zinc-700')}><input type="radio" name="delivery_choice" checked={door} disabled={!context.premium} onChange={()=>setMode('DOOR')} className="accent-[#D4AF37]"/><span><strong>Entrega puerta a puerta</strong><span className="block text-xs text-[#D4AF37]">Exclusivo Premium{!context.premium?' · Bloqueado':''}</span></span></label>
- {!context.premium&&<a className="text-sm text-[#D4AF37] underline" href="/cliente/membresia">Ver membresía Premium</a>}
+ <label className={'flex items-center gap-3 rounded-xl border p-3 '+(door?'border-[#D4AF37] bg-[#292318]':'border-zinc-700')}><input type="radio" name="delivery_choice" checked={door} disabled={!context.premium&&!agentMode} onChange={()=>setMode('DOOR')} className="accent-[#D4AF37]"/><span><strong>Entrega puerta a puerta</strong><span className="block text-xs text-[#D4AF37]">Exclusivo Premium{!context.premium&&!agentMode?' · Bloqueado':''}</span></span></label>
+ {!context.premium&&!agentMode&&<a className="text-sm text-[#D4AF37] underline" href="/cliente/membresia">Ver membresía Premium</a>}
  {door&&<p className="text-xs text-zinc-300">FIVIP confirmará cobertura, disponibilidad y cualquier cargo de entrega antes de registrar el envío.</p>}
  <h3 className="font-semibold">{door?'Dirección de entrega en Venezuela':'Agencia ZOOM de retiro'}</h3>
  <label className="grid gap-1 text-sm">Estado<select name="destinatario_estado" className={input} required value={region} onChange={e=>{setRegion(e.target.value);setCity('');setAgency('')}}><option value="">Seleccionar estado</option>{distinct(context.agencies.map(a=>a.estado)).map(v=><option key={v} value={v}>{v.toLocaleUpperCase('es')}</option>)}</select></label>
