@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useState, type ReactNode } from 'react'
-import { SelectField, TextField, Field } from '@/components/forms/form-fields'
+import { ComputedField, SelectField, TextField, Field } from '@/components/forms/form-fields'
 import { FormActions } from '@/components/forms/form-actions'
 import type { ZoomAgencyOption } from '@/components/encomiendas/party-fields'
 import { PreregistroDeclaration } from '@/components/encomiendas/preregistro-declaration'
@@ -36,6 +36,7 @@ function Destination({ agencies, catalogError }: { agencies: ZoomAgencyOption[];
         {selectedAgency && <><span className="block font-medium text-foreground">Dirección de la agencia ZOOM:</span>{selectedAgency.direccion?.trim() || 'No disponible en el catálogo.'}</>}
       </div>
     </Field>
+    <ComputedField id="codigo_env" label="Código de envío FIVIP" value="Automático al guardar" hint="Se asigna por estado de destino y número correlativo." />
   </>
 }
 
