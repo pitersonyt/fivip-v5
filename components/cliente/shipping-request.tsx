@@ -2,8 +2,8 @@
 import { useActionState, useState } from 'react'
 import { submitShipping } from '@/app/cliente/encomiendas/actions'
 type Agency={id:string; estado:string; ciudad:string; nombre_agencia:string; direccion:string|null}
-type Request={id:string;codigo_env:string|null;estado:string;destinatario_estado:string;destinatario_ciudad:string;agencia_zoom:string;cantidad_paquetes:number;created_at:string}
-export type ShippingContext={standard_pen:number|null;premium_pen:number|null;premium_kg:number;premium:boolean;agencies:Agency[];requests:Request[]}
+type Request={id:string;codigo_env:string|null;estado:string;destinatario_estado:string;destinatario_ciudad:string;agencia_zoom:string;cantidad_paquetes:number;created_at:string;delivery_mode?:string;delivery_address?:string|null}
+export type ShippingContext={standard_pen:number|null;premium_pen:number|null;premium_kg:number;premium:boolean;agencies:Agency[];requests:Request[];door_shipments?:{shipment_id:string;address:string}[]}
 type Parcel={peso:string;ancho:string;largo:string;alto:string;fob:string;contenido:string}
 const blank=():Parcel=>({peso:'',ancho:'',largo:'',alto:'',fob:'',contenido:''})
 const distinct=(v:string[])=>Array.from(new Set(v))
@@ -17,6 +17,8 @@ export function ShippingRequest({context,sent}:{context:ShippingContext;sent:boo
  const [state,action,pending]=useActionState(submitShipping,{error:null})
  const [opened,setOpened]=useState(false)
  const [rows,setRows]=useState<Parcel[]>([blank()])
+ const [mode,setMode]=useState<'AGENCY'|'DOOR'>('AGENCY')
+ const door=mode==='DOOR'&&context.premium
  const [region,setRegion]=useState('')
  const [city,setCity]=useState('')
  const [agency,setAgency]=useState('')
@@ -58,15 +60,22 @@ export function ShippingRequest({context,sent}:{context:ShippingContext;sent:boo
  {contacts.map(([key,label])=><label className="grid gap-1 text-sm" key={key}>{label}<input name={p+'_'+key} required maxLength={300} type={key==='telefono'?'tel':'text'} className={input}/></label>)}
  {p==='remitente'&&<label className="grid gap-1 text-sm">Dirección<input name="remitente_direccion" required maxLength={300} className={input}/></label>}
  </section>)}
- <section className={section}><h2 className="font-bold text-lg">Agencia ZOOM de retiro</h2>
- <label className="grid gap-1 text-sm">Estado<select className={input} required value={region} onChange={e=>{setRegion(e.target.value);setCity('');setAgency('')}}><option value="">Seleccionar estado</option>{distinct(context.agencies.map(a=>a.estado)).map(v=><option key={v}>{v}</option>)}</select></label>
- <label className="grid gap-1 text-sm">Ciudad<select className={input} required disabled={!region} value={city} onChange={e=>{setCity(e.target.value);setAgency('')}}><option value="">Seleccionar ciudad</option>{distinct(context.agencies.filter(a=>a.estado===region).map(a=>a.ciudad)).map(v=><option key={v}>{v}</option>)}</select></label>
- <label className="grid gap-1 text-sm">Agencia<select name="agencia_zoom_id" required className={input} disabled={!city} value={agency} onChange={e=>setAgency(e.target.value)}><option value="">Seleccionar agencia</option>{agencies.map(a=><option value={a.id} key={a.id}>{a.nombre_agencia}</option>)}</select></label>
- {selected&&<p className="text-sm text-zinc-300">{selected.direccion||'Dirección pendiente de confirmar.'}</p>}
+ <section className={section}><h2 className="font-bold text-lg">Modalidad de entrega</h2>
+ <input type="hidden" name="delivery_mode" value={door?'DOOR':'AGENCY'}/>
+ <label className={'flex items-center gap-3 rounded-xl border p-3 '+(!door?'border-[#D4AF37] bg-[#292318]':'border-zinc-700')}><input type="radio" name="delivery_choice" checked={!door} onChange={()=>setMode('AGENCY')} className="accent-[#D4AF37]"/><span><strong>Retiro en agencia ZOOM</strong><span className="block text-xs text-zinc-400">Disponible para todos</span></span></label>
+ <label className={'flex items-center gap-3 rounded-xl border p-3 '+(door?'border-[#D4AF37] bg-[#292318]':'border-zinc-700')}><input type="radio" name="delivery_choice" checked={door} disabled={!context.premium} onChange={()=>setMode('DOOR')} className="accent-[#D4AF37]"/><span><strong>Entrega puerta a puerta</strong><span className="block text-xs text-[#D4AF37]">Exclusivo Premium{!context.premium?' · Bloqueado':''}</span></span></label>
+ {!context.premium&&<a className="text-sm text-[#D4AF37] underline" href="/cliente/membresia">Ver membresía Premium</a>}
+ {door&&<p className="text-xs text-zinc-300">FIVIP confirmará cobertura, disponibilidad y cualquier cargo de entrega antes de registrar el envío.</p>}
+ <h3 className="font-semibold">{door?'Dirección de entrega en Venezuela':'Agencia ZOOM de retiro'}</h3>
+ <label className="grid gap-1 text-sm">Estado<select name="destinatario_estado" className={input} required value={region} onChange={e=>{setRegion(e.target.value);setCity('');setAgency('')}}><option value="">Seleccionar estado</option>{distinct(context.agencies.map(a=>a.estado)).map(v=><option key={v}>{v}</option>)}</select></label>
+ <label className="grid gap-1 text-sm">Ciudad<select name="destinatario_ciudad" className={input} required disabled={!region} value={city} onChange={e=>{setCity(e.target.value);setAgency('')}}><option value="">Seleccionar ciudad</option>{distinct(context.agencies.filter(a=>a.estado===region).map(a=>a.ciudad)).map(v=><option key={v}>{v}</option>)}</select></label>
+ {!door&&<><label className="grid gap-1 text-sm">Agencia<select name="agencia_zoom_id" required className={input} disabled={!city} value={agency} onChange={e=>setAgency(e.target.value)}><option value="">Seleccionar agencia</option>{agencies.map(a=><option value={a.id} key={a.id}>{a.nombre_agencia}</option>)}</select></label>
+ {selected&&<p className="text-sm text-zinc-300">{selected.direccion||'Dirección pendiente de confirmar.'}</p>}</>}
+ {door&&<label className="grid gap-1 text-sm">Dirección completa y referencia<textarea name="delivery_address" className={input} required minLength={5} maxLength={300} rows={3} placeholder="Sector, calle, número de casa o edificio, piso y referencia"/></label>}
  </section>
  {state.error&&<p role="alert" className="text-red-300">{state.error}</p>}
- <button disabled={pending||!agency||!weighed} className="rounded-xl bg-[#D4AF37] px-4 py-4 font-bold text-black disabled:opacity-50">{pending?'Enviando…':'Enviar solicitud a FIVIP'}</button>
+ <button disabled={pending||!weighed||(door?(!region||!city):!agency)} className="rounded-xl bg-[#D4AF37] px-4 py-4 font-bold text-black disabled:opacity-50">{pending?'Enviando…':'Enviar solicitud a FIVIP'}</button>
  </form>}
- {context.requests.filter(r=>r.estado!=='Convertido').length>0&&<section className="grid gap-2"><h2 className="font-bold text-lg">Mis solicitudes</h2>{context.requests.filter(r=>r.estado!=='Convertido').map(r=><article key={r.id} className={section}><div className="flex flex-wrap justify-between gap-2"><strong>{r.codigo_env||'Solicitud recibida'}</strong><span className="text-sm text-[#D4AF37]">{r.estado==='Pendiente'?'Pendiente de recepción':r.estado}</span></div><p className="text-sm text-zinc-300">{r.destinatario_ciudad}, {r.destinatario_estado} · {r.cantidad_paquetes} paquete(s)</p><p className="text-xs text-zinc-400">{r.agencia_zoom}</p></article>)}</section>}
+ {context.requests.filter(r=>r.estado!=='Convertido').length>0&&<section className="grid gap-2"><h2 className="font-bold text-lg">Mis solicitudes</h2>{context.requests.filter(r=>r.estado!=='Convertido').map(r=><article key={r.id} className={section}><div className="flex flex-wrap justify-between gap-2"><strong>{r.codigo_env||'Solicitud recibida'}</strong><span className="text-sm text-[#D4AF37]">{r.estado==='Pendiente'?'Pendiente de recepción':r.estado}</span></div><p className="text-sm text-zinc-300">{r.destinatario_ciudad}, {r.destinatario_estado} · {r.cantidad_paquetes} paquete(s)</p><p className="text-xs text-zinc-400">{r.delivery_mode==='DOOR'?'Puerta a puerta · Premium · '+(r.delivery_address??''):r.agencia_zoom}</p></article>)}</section>}
  </div>
 }
