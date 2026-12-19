@@ -70,6 +70,7 @@ export function SelectField({
   label,
   options,
   placeholder = 'Seleccionar',
+  uppercaseOptions = false,
   className,
   ...props
 }: {
@@ -77,6 +78,7 @@ export function SelectField({
   label: string
   options: readonly string[]
   placeholder?: string
+  uppercaseOptions?: boolean
   className?: string
 } & React.ComponentProps<'select'>) {
   return (
@@ -93,7 +95,7 @@ export function SelectField({
         </option>
         {options.map((option) => (
           <option key={option} value={option}>
-            {option}
+            {uppercaseOptions ? option.toLocaleUpperCase('es') : option}
           </option>
         ))}
       </select>
