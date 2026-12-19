@@ -11,7 +11,7 @@ export function PreregistroDeclaration() {
       name: `${key}_${i}`, 'aria-label': `${label}, fila ${i + 1}`, value: rows[i][key],
       required: Object.values(rows[i]).some(Boolean),
       onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value
+        const value = key === 'descripcion' ? e.target.value.toLocaleUpperCase('es') : e.target.value
         setRows(previous => previous.map((row, n) => n === i ? { ...row, [key]: value } : row))
       },
     }
