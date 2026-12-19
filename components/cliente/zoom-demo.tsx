@@ -16,7 +16,9 @@ export function ZoomDemo() {
       const {data,error}=await createClient().rpc('fivip_zoom_demo_notice',{p_event:event})
       if(error) throw error
       setStatus(event==='zoom_demo_pickup'?'Disponible para retirar':'Entregada')
-      setMessage(data?'Aviso de prueba generado. Revisa la campana y las notificaciones de tu celular.':'Este aviso de prueba ya está en tu campana. No se envía nuevamente.')
+      setExpanded(true)
+      window.dispatchEvent(new Event('fivip:notifications-refresh'))
+      setMessage(data?'Aviso de prueba solicitado. Revisa la campana y este dispositivo.':'El aviso ya está en tu campana. Activa las notificaciones del dispositivo o espera 10 segundos para repetir la prueba.')
     } catch {setMessage('No se pudo generar el aviso. Inténtalo de nuevo.')}
     finally {setBusy(false)}
   }
