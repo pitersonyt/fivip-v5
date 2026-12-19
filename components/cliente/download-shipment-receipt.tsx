@@ -39,6 +39,25 @@ async function receiptImage(r:Receipt){
   if(lines.length>max){lines=lines.slice(0,max);lines[max-1]=lines[max-1].slice(0,Math.max(1,lines[max-1].length-2))+'…'}
   lines.forEach((l,i)=>text(l,x,y+i*35,font,color));return y+lines.length*35
  }
+ const door=r.delivery_mode==='DOOR'
+ // Wrap the complete destination address without clipping or adding ellipses.
+ const addressText='DIRECCIÓN EXACTA: '+val('delivery_address').replace(/\s+/g,' ')
+ let addressFont=22
+ const addressLayout=(font:number)=>{
+  g.font=font+'px Arial'
+  const lines:string[]=[];let line=''
+  for(const word of addressText.split(' ')){
+   const next=line?line+' '+word:word
+   if(g.measureText(next).width<=1048){line=next;continue}
+   if(line){lines.push(line);line=''}
+   for(const ch of word){if(g.measureText(line+ch).width>1048&&line){lines.push(line);line=''}line+=ch}
+  }
+  if(line)lines.push(line)
+  return lines
+ }
+ let addressLines=door?addressLayout(addressFont):[]
+ while(door&&addressLines.length>7&&addressFont>17){addressFont--;addressLines=addressLayout(addressFont)}
+ const doorOffset=door?Math.max(0,824+Math.max(0,addressLines.length-1)*24+25-903):0
  const logo=new Image();logo.src='/fivip-logo.webp';try{await logo.decode();g.drawImage(logo,72,65,140,140)}catch{text('FIVIP PRO',72,130,'bold 28px Arial',gold)}
  text('COMPROBANTE DE SERVICIO',240,109,'bold 39px Arial')
  text('Corporativo Fivip SAC · Perú → Venezuela',240,150,'26px Arial',muted)
@@ -49,24 +68,31 @@ async function receiptImage(r:Receipt){
  text('Recepción: '+val('fecha_recepcion'),770,337,'22px Arial')
  text('REMITENTE',72,435,'bold 23px Arial',gold);wrap(val('remitente'),72,475,520,'bold 29px Arial',ink,2)
  wrap('Documento: '+val('remitente_documento'),72,555,520,'24px Arial',muted,2)
+ if(r.remitente_telefono)wrap('Celular: '+val('remitente_telefono'),72,625,520,'21px Arial',muted,1)
  text('DESTINATARIO',650,435,'bold 23px Arial',gold);wrap(val('destinatario'),650,475,518,'bold 29px Arial',ink,2)
  wrap('Documento: '+val('destinatario_documento'),650,555,518,'24px Arial',muted,2)
- g.fillStyle='#f6f6f6';g.fillRect(72,645,1096,258)
+ if(r.destinatario_telefono)wrap('Celular: '+val('destinatario_telefono'),650,625,518,'21px Arial',muted,1)
+ g.fillStyle='#f6f6f6';g.fillRect(72,645,1096,258+doorOffset)
  text('DESTINO Y ENTREGA',96,687,'bold 23px Arial',gold);wrap(val('destino'),96,728,1048,'bold 29px Arial',ink,2)
- let y=wrap('Agencia: '+val('agencia'),96,800,1048,'25px Arial',ink,2)
- if(r.direccion)wrap(val('direccion'),96,y,1048,'22px Arial',muted,2)
- text('SERVICIO INTERNACIONAL',72,965,'bold 23px Arial',gold)
- text('Paquetes: '+val('paquetes'),72,1014,'28px Arial')
- text('Peso facturable: '+val('peso')+' kg',570,1014,'28px Arial')
- text('FOB declarado: '+money('fob','US$'),72,1061,'26px Arial',muted)
- if(Number(r.premium_kg)>0)text('Beneficio Premium incluido: '+r.premium_kg+' kg',72,1106,'24px Arial',muted)
- g.fillStyle='#f6f2e7';g.fillRect(72,1150,1096,185)
- text('IMPORTE REGISTRADO DEL SERVICIO',96,1195,'bold 22px Arial',gold)
- text(money('usd','US$'),96,1260,'bold 42px Arial')
- text(money('pen','S/'),670,1260,'bold 42px Arial')
- text('USD',96,1300,'22px Arial',muted);text('PEN',670,1300,'22px Arial',muted)
- wrap('Salida: '+val('fecha_salida')+' · Llegada estimada: '+val('fecha_llegada'),72,1390,1096,'25px Arial',ink,2)
- wrap('Importes según el registro del servicio. Este documento no acredita el pago ni sustituye una factura o boleta electrónica de SUNAT.',72,1465,1096,'25px Arial',muted,3)
+ if(door){
+  text('PUERTA A PUERTA',96,795,'bold 25px Arial')
+  addressLines.forEach((line,i)=>text(line,96,824+i*24,addressFont+'px Arial',muted))
+ }else{
+  let y=wrap('Agencia: '+val('agencia'),96,800,1048,'25px Arial',ink,2)
+  if(r.direccion)wrap(val('direccion'),96,y,1048,'22px Arial',muted,2)
+ }
+ text('SERVICIO INTERNACIONAL',72,965+doorOffset,'bold 23px Arial',gold)
+ text('Paquetes: '+val('paquetes'),72,1014+doorOffset,'28px Arial')
+ text('Peso facturable: '+val('peso')+' kg',570,1014+doorOffset,'28px Arial')
+ text('FOB declarado: '+money('fob','US$'),72,1061+doorOffset,'26px Arial',muted)
+ if(Number(r.premium_kg)>0)text('Beneficio Premium incluido: '+r.premium_kg+' kg',72,1106+doorOffset,'24px Arial',muted)
+ g.fillStyle='#f6f2e7';g.fillRect(72,1150+doorOffset,1096,185)
+ text('IMPORTE REGISTRADO DEL SERVICIO',96,1195+doorOffset,'bold 22px Arial',gold)
+ text(money('usd','US$'),96,1260+doorOffset,'bold 42px Arial')
+ text(money('pen','S/'),670,1260+doorOffset,'bold 42px Arial')
+ text('USD',96,1300+doorOffset,'22px Arial',muted);text('PEN',670,1300+doorOffset,'22px Arial',muted)
+ wrap('Salida: '+val('fecha_salida')+' · Llegada estimada: '+val('fecha_llegada'),72,1390+doorOffset,1096,'25px Arial',ink,2)
+ wrap('Importes según el registro del servicio. Este documento no acredita el pago ni sustituye una factura o boleta electrónica de SUNAT.',72,1465+doorOffset,1096,'25px Arial',muted,3)
  g.fillStyle=gold;g.fillRect(72,1630,1096,3)
  text('FIVIP PRO · Atención: +51 903 471 428',72,1680,'25px Arial',muted)
  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No se pudo crear el documento.')),'image/jpeg',0.94))
