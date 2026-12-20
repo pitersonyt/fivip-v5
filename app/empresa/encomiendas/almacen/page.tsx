@@ -1,3 +1,4 @@
+import {ReceptionScanner} from '@/components/encomiendas/reception-scanner'
 import type {Metadata} from 'next'
 import Link from 'next/link'
 import {redirect} from 'next/navigation'
@@ -67,6 +68,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{salida?
  const dateList=(dates.data??[]) as string[]
  return <main className="min-h-dvh bg-[#101010] p-3 text-white sm:p-8"><div className="mx-auto max-w-6xl space-y-4">
  <Link href="/empresa/encomiendas" className="inline-flex min-h-10 items-center gap-2 text-sm text-[#D4AF37]"><ArrowLeft size={17}/> Encomiendas</Link>
+ <ReceptionScanner/>
  <header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-2xl font-bold sm:text-3xl">Almacén y despachos</h1><p className="mt-1 text-sm text-zinc-400">Perú → Venezuela · Control de salida semanal</p></div><Link href="/encomiendas/nueva" className={primary}>+ Registrar encomienda</Link></header>
  <section className={panel+' space-y-3'}><div className="flex items-center gap-3"><CalendarDays size={25} className="shrink-0 text-[#D4AF37]"/><div><p className="text-xs text-zinc-400">Salida seleccionada</p><h2 className="text-lg font-bold capitalize">{dateLabel(date)}</h2><p className="text-xs text-zinc-400">{new Date(date+'T12:00:00Z').getUTCDay()===4?'Recepción habitual hasta '+dateLabel(previousDay(date))+' · 12:00 p. m.':'Fecha especial de salida'} · hora de Lima</p></div></div>
  <form method="GET" action={path} className="grid gap-2 sm:grid-cols-[1fr_auto]"><label className="text-sm"><span className="sr-only">Fecha de salida</span><input name="salida" type="date" required defaultValue={date} className={field}/></label><button className={secondary}>Consultar salida</button></form>

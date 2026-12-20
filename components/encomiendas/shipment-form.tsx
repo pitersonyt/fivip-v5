@@ -24,12 +24,14 @@ export function ShipmentForm({
   agencies,
   members,
   quoteRate,
+  receptionDate,
 }: {
   disabled: boolean
   preregistro?: Preregistro | null
   agencies: ZoomAgencyOption[]
   members: {cliente:string; nombre:string; disponibles:number}[] | null
   quoteRate?: ShipmentQuoteRate | null
+  receptionDate?: string
 }) {
   const [state, formAction, pending] = useActionState(createShipment, initialFormState)
   const initialPackages = preregistro?.cantidad_paquetes ?? 1
@@ -40,6 +42,7 @@ export function ShipmentForm({
   return (
     <form action={formAction} className="flex flex-col gap-6 [&_input:not([type=email])]:uppercase [&_textarea]:uppercase [&_select]:uppercase" aria-label="Nueva encomienda">
       {preregistro && <input type="hidden" name="preregistro_id" value={preregistro.id} />}
+      {receptionDate&&<input type="hidden" name="reception_qr" value="1"/>}
       <fieldset disabled={disabled || pending} className="flex flex-col gap-6">
         {metadata&&<div className="grid gap-2 rounded-xl border border-amber-500/50 p-4 text-sm"><p className="font-semibold text-amber-500">{metadata.kind==='electronic'?'Electrónico · Pendiente de aprobación':metadata.review==='normal'?'Declaración inteligente': 'FOB · Revisión requerida'}</p>{metadata.reasons.map(r=><p key={r}>{r}</p>)}{metadata.electronic&&Object.entries(metadata.electronic).map(([k,v])=><p key={k}>{k.toUpperCase()}: {v}</p>)}<details><summary>Detalle original del cliente</summary>{metadata.detail.map((r,i)=><p key={i}>{r.cantidad} × {r.descripcion} — USD {r.valor}</p>)}</details>{metadata.kind==='general'&&metadata.review==='review'&&<label className="flex gap-2"><input type="checkbox" name="fob_reviewed" required/> Confirmé con el cliente el contenido, la admisión y el valor FOB.</label>}</div>}
         <SenderFields defaults={preregistro ?? undefined} />
@@ -70,7 +73,7 @@ export function ShipmentForm({
         </FormSection>
 
         <FormSection title="Logística">
-          <LogisticsFields />
+          <LogisticsFields receptionDate={receptionDate} />
         </FormSection>
       </fieldset>
 

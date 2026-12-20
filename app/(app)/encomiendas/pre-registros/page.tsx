@@ -1,3 +1,5 @@
+import {ReceptionQR} from '@/components/encomiendas/reception-qr'
+import {accountReceptionToken} from '@/lib/reception-token'
 import {cancelShipping} from '@/app/cliente/encomiendas/cancel'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -109,7 +111,7 @@ export default async function Page({searchParams}:PageProps<'/encomiendas/pre-re
               >
                 <ArrowRightLeft aria-hidden="true" />
                 Convertir
-              </Link><form action={cancelShipping} className="grid gap-1"><input name="id" type="hidden" value={p.id}/><input name="mode" type="hidden" value="admin"/><label className="text-xs"><input name="confirm" type="checkbox" required/> Confirmar cancelación</label><button className="rounded border px-2 py-1 text-xs text-red-500">Cancelar</button></form></div>
+              </Link><ReceptionQR token={accountReceptionToken(p.id)}/><form action={cancelShipping} className="grid gap-1"><input name="id" type="hidden" value={p.id}/><input name="mode" type="hidden" value="admin"/><label className="text-xs"><input name="confirm" type="checkbox" required/> Confirmar cancelación</label><button className="rounded border px-2 py-1 text-xs text-red-500">Cancelar</button></form></div>
             ) : p.encomienda_id ? (
               <Link
                 key="a"

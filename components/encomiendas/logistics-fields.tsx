@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button'
 import { SelectField, TextAreaField, TextField } from '@/components/forms/form-fields'
 import { SHIPMENT_STATUSES, TRANSIT_DAYS, suggestSchedule } from '@/lib/encomiendas'
 
-export function LogisticsFields() {
-  const [recepcion, setRecepcion] = useState('')
+export function LogisticsFields({receptionDate}:{receptionDate?:string}={}) {
+  const [recepcion, setRecepcion] = useState(receptionDate??'')
   const [salida, setSalida] = useState('')
   const [llegada, setLlegada] = useState('')
 
@@ -25,6 +25,7 @@ export function LogisticsFields() {
         label="Fecha de recepción"
         type="date"
         value={recepcion}
+        required={!!receptionDate}
         onChange={(e) => {
           setRecepcion(e.target.value)
           applySuggestion(e.target.value, false)

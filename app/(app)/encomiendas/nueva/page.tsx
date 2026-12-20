@@ -12,13 +12,14 @@ import { listZoomAgencies } from '@/lib/zoom-agencias-data'
 export const metadata: Metadata = { title: 'Nueva encomienda' }
 
 export default async function Page({ searchParams }: PageProps<'/encomiendas/nueva'>) {
-  const { pre } = await searchParams
+  const { pre, recepcion } = await searchParams
   const preregistroId = typeof pre === 'string' ? pre : undefined
   const [preregistro, { data: agencies }, quoteRate] = await Promise.all([getPreregistro(preregistroId), listZoomAgencies(), getShipmentQuoteRate()])
   const db = await createClient()
   const quotas = await db?.rpc('fivip_envio_cupos')
-  const pendingPreregistro = preregistro?.estado === 'Pendiente' ? preregistro : null
+  const pendingPreregistro = preregistro?.estado === 'Pendiente' && (!preregistro.expires_at || Date.parse(preregistro.expires_at)>Date.now()) ? preregistro : null
 
+  const receptionDate = recepcion==='qr' && pendingPreregistro ? new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()) : undefined
   return (
     <>
       <PageHeader
@@ -37,17 +38,18 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/nue
       />
       {preregistroId && !pendingPreregistro && (
         <p role="status" className="rounded-md border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
-          El pre-registro indicado no está disponible o ya fue convertido. Puedes registrar la encomienda manualmente.
+          El pre-registro indicado no está disponible, venció o ya fue convertido. Vuelve al almacén para buscar el registro original.
         </p>
       )}
-      <ShipmentForm
+      {(!preregistroId || pendingPreregistro) && <ShipmentForm
         key={pendingPreregistro?.id ?? 'manual'}
         disabled={!isSupabaseConfigured()}
         preregistro={pendingPreregistro}
         agencies={agencies}
         members={quotas?.data ?? null}
         quoteRate={quoteRate}
-      />
+        receptionDate={receptionDate}
+      />}
     </>
   )
 }
