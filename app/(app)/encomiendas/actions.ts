@@ -13,7 +13,8 @@ import {
   shipmentTotals,
   volumetricWeight,
 } from '@/lib/encomiendas'
-import { collectDeclaration, declarationMeta } from '@/lib/preregistro-declaration'
+import { declarationMeta } from '@/lib/preregistro-declaration'
+import {collectIntakeDeclaration} from '@/lib/fob-intake'
 import { isUuid } from '@/lib/encomiendas-data'
 import { ValidationError, amount, date, oneOf, text, type FormState } from '@/lib/form-utils'
 
@@ -192,7 +193,9 @@ export async function createPreregistro(_prev: FormState, formData: FormData): P
 
   let record
   try {
-    const declaration = collectDeclaration(formData)
+    const declaration = await collectIntakeDeclaration(formData)
+    const count=Number(formData.get('cantidad_paquetes')||1)
+    if(!Number.isInteger(count)||count<1||count>50||formData.get('declaration_mode')==='electronic'&&count!==1)throw new ValidationError('Revisa la cantidad de paquetes.')
     if (!formData.get('agencia_zoom_id')) throw new ValidationError('Selecciona una agencia ZOOM del catálogo.')
     const contact = (key: string, label: string) => limited(formData, key, { required: true, label })!
     const { direccion, ...dest } = await destination(supabase, formData)
@@ -206,6 +209,7 @@ export async function createPreregistro(_prev: FormState, formData: FormData): P
       destinatario_telefono: contact('destinatario_telefono', 'Teléfono del destinatario'),
       ...dest,
       agencia_zoom_direccion: direccion,
+      cantidad_paquetes:count,
       ...declaration,
     }
   } catch (error) {
