@@ -9,6 +9,8 @@ import { ZoomGuidesTable } from '@/components/encomiendas/zoom-guides-table'
 import { encomiendasSections } from '@/lib/encomiendas'
 import { getGuidesOverview, isUuid } from '@/lib/encomiendas-data'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
+import { getZoomTrackingConfig } from '@/lib/zoom/official-tracking'
+import { ZoomApiCheck } from '@/components/encomiendas/zoom-api-check'
 
 export const metadata: Metadata = { title: 'Guías ZOOM' }
 
@@ -70,6 +72,8 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/gui
       )}
 
       <StatGrid stats={config.stats.map((s, i) => ({ ...s, value: error ? undefined : values[i] }))} />
+
+      <ZoomApiCheck configured={!!getZoomTrackingConfig(process.env)} guides={guides.map(g=>({id:g.id,numero_guia:g.numero_guia}))} />
 
       {assigning && (
         <AssignGuidesForm
