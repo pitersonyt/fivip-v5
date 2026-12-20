@@ -7,12 +7,22 @@ import { StatGrid } from '@/components/stat-card'
 import { RecordsTable, StatusBadge } from '@/components/encomiendas/records-table'
 import { formatDate, preregistrosPage } from '@/lib/encomiendas'
 import { listPreregistros } from '@/lib/encomiendas-data'
+import { createClient } from '@/lib/supabase/server'
+import { acceptGuestPreregistro } from '@/app/pre-registro/actions'
+import { declarationDefaults } from '@/lib/preregistro-declaration'
 
 export const metadata: Metadata = { title: 'Pre-registros' }
 
-export default async function Page() {
+type GuestRow = { id:string; created_at:string; payload:Record<string, string|number|null> }
+const publicUrl='https://fivip-pro-gestion.vercel.app/pre-registro'
+
+export default async function Page({searchParams}:PageProps<'/encomiendas/pre-registros'>) {
   const { data, error } = await listPreregistros()
   const config = preregistrosPage
+  const db=await createClient()
+  const guests=db?await db.from('fivip_guest_preregistros').select('id,created_at,payload').is('accepted_id',null).order('created_at',{ascending:false}).limit(100):null
+  const incoming=(guests?.data??[]) as GuestRow[]
+  const guestError=(await searchParams).errorguest==='1'
 
   return (
     <>
@@ -20,13 +30,27 @@ export default async function Page() {
         title={config.title}
         description={config.description}
         actions={
-          <Link href="/encomiendas/pre-registros/nuevo" className={buttonVariants()}>
+          <div className="flex flex-wrap gap-2"><a href={publicUrl} target="_blank" rel="noopener noreferrer" className={buttonVariants({variant:"outline"})}>Abrir enlace público</a><a href={"https://wa.me/?text="+encodeURIComponent("Completa tu pre-registro de encomienda FIVIP PRO: "+publicUrl)} target="_blank" rel="noopener noreferrer" className={buttonVariants({variant:"outline"})}>Compartir por WhatsApp</a><Link href="/encomiendas/pre-registros/nuevo" className={buttonVariants()}>
             <Plus aria-hidden="true" />
             Nuevo pre-registro
-          </Link>
+          </Link></div>
         }
       />
       <StatGrid stats={config.stats} />
+      <section className="grid gap-3 rounded-xl border border-border bg-card p-4">
+        <h2 className="font-semibold">Solicitudes del enlace público <span className="text-muted-foreground">({incoming.length})</span></h2>
+        <p className="text-sm text-muted-foreground break-all">{publicUrl}</p>
+        {guestError&&<p role="alert" className="text-sm text-destructive">No se pudo aceptar la solicitud. Comprueba que la agencia esté disponible.</p>}
+        {guests?.error ? <p role="alert" className="text-sm text-destructive">No pudimos cargar las solicitudes públicas.</p> : !incoming.length ? <p className="text-sm text-muted-foreground">No hay solicitudes públicas pendientes.</p> : incoming.map(g=>{
+          const p=g.payload
+          return <article key={g.id} className="grid gap-2 rounded-lg border border-border p-3 text-sm sm:grid-cols-[1fr_auto]">
+            <div className="min-w-0 break-words"><p className="font-semibold">{p.remitente_nombre} → {p.destinatario_nombre}</p><p className="text-muted-foreground">Referencia {g.id.slice(0,8).toUpperCase()} · {formatDate(g.created_at.slice(0,10))}</p><p>{p.destinatario_ciudad}, {p.destinatario_estado} · {p.agencia_zoom}</p><p>{p.cantidad_paquetes} paquete(s) · FOB USD {p.valor_fob}</p>
+              <details className="mt-2"><summary className="cursor-pointer font-semibold">Ver datos declarados</summary><div className="mt-2 grid gap-1 text-xs"><p>Remitente: {p.remitente_documento} · {p.remitente_telefono}</p><p>Dirección: {p.remitente_direccion}</p><p>Destinatario: {p.destinatario_documento} · {p.destinatario_telefono}</p>{declarationDefaults(String(p.contenido_declarado??"")).filter(r=>r.descripcion).map((r,i)=><p key={i}>{r.cantidad} × {r.descripcion} · USD {r.valor}</p>)}</div></details>
+            </div>
+            <form action={acceptGuestPreregistro} className="self-center"><input type="hidden" name="id" value={g.id}/><button className={buttonVariants({size:"sm"})} type="submit">Aceptar y revisar envío</button></form>
+          </article>
+        })}
+      </section>
       <RecordsTable
         title={config.tableTitle}
         columns={config.columns}
@@ -40,7 +64,7 @@ export default async function Page() {
             formatDate(p.created_at),
             <div key="r" className="flex flex-col">
               <span className="font-medium text-foreground">{p.remitente_nombre}</span>
-              <span className="text-xs text-muted-foreground">{p.remitente_telefono ?? ''}</span>{p.registered_agent_id&&<span className="text-xs font-semibold text-amber-500">Registro de agente · 50/50</span>}
+              <span className="text-xs text-muted-foreground">{p.remitente_telefono ?? ''}</span>{p.registered_agent_id&&<span className="text-xs font-semibold text-amber-500">Registro de agente</span>}
             </div>,
             p.destinatario_nombre,
             <div key="d" className="grid gap-1"><span>{[p.destinatario_ciudad, p.destinatario_estado].filter(Boolean).join(', ') || '—'}</span>{p.delivery_mode==='DOOR'&&<span className="text-xs font-semibold text-amber-500">Puerta a puerta · Premium</span>}</div>,
