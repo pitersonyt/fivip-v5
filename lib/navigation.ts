@@ -50,6 +50,7 @@ export const encomiendasNav: NavItem = {
   icon: Package,
   children: [
     { title: 'Panel de Encomiendas', href: '/encomiendas', icon: Gauge, exact: true },
+    { title: 'Almacén y despachos', href: '/empresa/encomiendas/almacen', icon: Truck },
     { title: 'Pre-registros', href: '/encomiendas/pre-registros', icon: ClipboardList },
     { title: 'Nueva encomienda', href: '/encomiendas/nueva', icon: PackagePlus },
     { title: 'Listado de encomiendas', href: '/encomiendas/listado', icon: List },
