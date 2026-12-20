@@ -9,6 +9,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(destination)
   }
   if (request.nextUrl.pathname === '/portal') return NextResponse.next()
+  // Exact public guest form route only; all internal/admin routes stay protected.
+  if (request.nextUrl.pathname === '/pre-registro') {
+    const response = NextResponse.next()
+    response.headers.set('Cache-Control', 'private, no-store')
+    return response
+  }
   // The push webhook authenticates independently using a server-only secret.
   if (request.nextUrl.pathname === '/api/fivip-push') return NextResponse.next()
 
