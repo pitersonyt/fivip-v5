@@ -3,7 +3,7 @@
 import { createHmac } from 'node:crypto'
 import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
-import { distributeQuick, needsItemReview, groupDeclaration, encodeSmart, electronicDeclaration } from '@/lib/fob-declaration'
+import { distributeQuick, requiresTransportReview, groupDeclaration, encodeSmart, electronicDeclaration } from '@/lib/fob-declaration'
 import { loadFobConfig } from '@/lib/fob-server'
 import { collectDeclaration } from '@/lib/preregistro-declaration'
 import { ValidationError, type FormState } from '@/lib/form-utils'
@@ -80,7 +80,7 @@ export async function acceptGuestPreregistro(form:FormData) {
 }
 
 export async function previewQuickDeclaration(list:string,total:string){
- try{const config=await loadFobConfig();const rows=distributeQuick(list,total,config);const reviewItems=rows.filter(r=>needsItemReview(r.descripcion,config)).map(r=>r.descripcion);try{const grouped=groupDeclaration(rows,config);return {rows,reviewItems,groups:grouped.rows,needsReview:grouped.meta.review!=='normal',error:''}}catch(e){return {rows,reviewItems,groups:[],needsReview:true,error:e instanceof ValidationError?e.message:'Revisa la agrupación.'}}}catch(e){return {rows:[],reviewItems:[],groups:[],needsReview:false,error:e instanceof ValidationError?e.message:'No se pudo preparar la lista.'}}
+ try{const config=await loadFobConfig();const rows=distributeQuick(list,total,config);const reviewItems=rows.filter(r=>requiresTransportReview(r.descripcion,config)).map(r=>r.descripcion);try{const grouped=groupDeclaration(rows,config);return {rows,reviewItems,groups:grouped.rows,needsReview:grouped.meta.review!=='normal',error:''}}catch(e){return {rows,reviewItems,groups:[],needsReview:true,error:e instanceof ValidationError?e.message:'Revisa la agrupación.'}}}catch(e){return {rows:[],reviewItems:[],groups:[],needsReview:false,error:e instanceof ValidationError?e.message:'No se pudo preparar la lista.'}}
 }
 export async function previewGroupedDeclaration(rows:unknown){
  try{const grouped=groupDeclaration(rows,await loadFobConfig());return {rows:grouped.rows,needsReview:grouped.meta.review!=='normal',error:''}}catch(e){return {rows:[],needsReview:false,error:e instanceof ValidationError?e.message:'No se pudo agrupar la lista.'}}

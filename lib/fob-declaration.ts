@@ -20,8 +20,16 @@ function clean(q:unknown,d:unknown):Pick<DeclarationRow,'cantidad'|'descripcion'
  if(electronic.test(normalize(descripcion)))throw new ValidationError('Los dispositivos electrónicos se registran por separado.')
  return {cantidad,descripcion}
 }
+export function requiresTransportReview(desc:string,c:FobConfig){
+ const d=normalize(desc), category=normalize(matched(desc,c)?.category??'')
+ // A catalog value never implies transport eligibility.
+ if(category==='ALIMENTOS'||category==='MEDICAMENTOS'||category==='FLORES Y PLANTAS')return true
+ if(category==='COSMETICOS Y CUIDADO PERSONAL'&&!/^(BROCHA|ESPONJA DE MAQUILLAJE|CEPILLO DENTAL)(S|ES)?(?: |$)/.test(d))return true
+ if(sensitive.test(d))return true
+ return /\b(SUPLEMENTO(S)?|VITAMINA(S)?|JARABE(S)?|CAPSULA(S)?|AMPOLLA(S)?|PANETON(ES)?|PAN DULCE|ESMALTE(S)?|DESODORANTE(S)?|SHAMPOO(S)?|LOCION(ES)?|ACEITE(S)?|INFLAMABLE(S)?|GAS(ES)?|ACEITE(S)?|ENCENDEDOR(ES)?|CUCHILLO(S)?|TIJERA(S)?)\b/.test(d)
+}
 export function needsItemReview(desc:string,c:FobConfig){
- return !matched(desc,c)||sensitive.test(normalize(desc))
+ return !matched(desc,c)||requiresTransportReview(desc,c)
 }
 function fallbackCategory(desc:string){
  const d=normalize(desc)
