@@ -11,7 +11,7 @@ import { ValidationError, type FormState } from '@/lib/form-utils'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
-export type GuestFormState = FormState & { reference?: string; cancelCode?: string; receptionToken?: string }
+export type GuestFormState = FormState & { reference?: string; cancelCode?: string; receptionToken?: string; receipt?: {sender:string;agencyId:string;packages:number;expiresAt:string} }
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -64,7 +64,7 @@ export async function createGuestPreregistro(_prev: GuestFormState, form: FormDa
     if(error?.message.includes('FIVIP_PRE_LIMIT'))return {error:"Has alcanzado el máximo de 3 pre-registros activos. Cancela uno o entrega tu paquete para liberar un cupo."}
     if(error||typeof data?.reference!=='string')return {error:error?.code==='P0001'?'Demasiados intentos. Intenta más tarde.':'No pudimos guardar tu solicitud. Revisa los datos e inténtalo nuevamente.'}
     revalidatePath('/encomiendas/pre-registros')
-    return {error:null,reference:data.reference,cancelCode:typeof data.cancel_code==='string'?data.cancel_code:undefined,receptionToken:typeof data.cancel_code==='string'&&uuid.test(data.cancel_code)?guestReceptionToken(data.cancel_code):undefined}
+    return {error:null,reference:data.reference,cancelCode:typeof data.cancel_code==='string'?data.cancel_code:undefined,receptionToken:typeof data.cancel_code==='string'&&uuid.test(data.cancel_code)?guestReceptionToken(data.cancel_code):undefined,receipt:{sender:payload.remitente_nombre,agencyId:agency,packages:count,expiresAt:typeof data.expires_at==='string'?data.expires_at:new Date(Date.now()+7*86400000).toISOString()}}
   } catch(e) {
     if(e instanceof ValidationError)return {error:e.message}
     return {error:'No pudimos guardar tu solicitud. Intenta nuevamente.'}
