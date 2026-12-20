@@ -1,0 +1,79 @@
+import { ValidationError } from './form-utils'
+import { emptyRow, ROW_COUNT, type DeclarationRow } from './preregistro-declaration'
+
+export type FobConfig={catalog:{name:string;category:string;unit_usd:number|string}[];warn_pct:number|string;review_pct:number|string}
+export type DeclarationMeta={kind:'general'|'electronic';detail:DeclarationRow[];review:'normal'|'warn'|'review';referenceTotal?:number;reasons:string[];electronic?:Record<string,string>}
+const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim()
+const electronic=/\b(CELULAR(?:ES)?|SMARTPHONES?|IPHONES?|TELEFONO(S)?|MACBOOK(S)?|LAPTOPS?|TABLETS?|COMPUTADORAS?|NOTEBOOKS?|CONSOLA(S)?|TELEVISOR(?:ES)?|MONITOR(?:ES)?|IPADS?)\b/
+const sensitive=/\b(MEDICINA(S)?|MEDICAMENTO(S)?|PASTILLA(S)?|BATERIA(S)?|PILA(S)?|PERFUME(S)?|AEROSOL(ES)?|LIQUIDO(S)?|ALIMENTO(S)?|VIDRIO(S)?|FRAGIL(ES)?)\b/
+function matched(desc:string,c:FobConfig){
+ const d=normalize(desc)
+ return [...c.catalog].sort((a,b)=>b.name.length-a.name.length).find(a=>{
+  const n=normalize(a.name)
+  return [n,n+'S',n+'ES',n.endsWith('Z')?n.slice(0,-1)+'CES':n].some(k=>d===k||d.startsWith(k+' '))
+ })
+}
+const money=(s:unknown)=>{const v=String(s??'').trim();if(!/^\d{1,7}(\.\d{1,2})?$/.test(v)||Number(v)<=0)throw new ValidationError('Indica un FOB positivo en USD con hasta dos decimales.');return Math.round(Number(v)*100)}
+function clean(q:unknown,d:unknown):Pick<DeclarationRow,'cantidad'|'descripcion'>{
+ const cantidad=String(q??'').trim(),descripcion=String(d??'').trim().toLocaleUpperCase('es')
+ if(!/^\d{1,4}$/.test(cantidad)||Number(cantidad)<1||!descripcion||descripcion.length>70)throw new ValidationError('Cada artículo necesita cantidad entera y descripción de hasta 70 caracteres.')
+ if(electronic.test(normalize(descripcion)))throw new ValidationError('Los dispositivos electrónicos se registran por separado.')
+ return {cantidad,descripcion}
+}
+export function distributeQuick(list:string,total:string,c:FobConfig):DeclarationRow[]{
+ if(list.length>4000)throw new ValidationError('La lista es demasiado larga.')
+ const lines=list.split(/[\n;,]+/).map(s=>s.trim()).filter(Boolean)
+ if(!lines.length||lines.length>40)throw new ValidationError('Incluye entre 1 y 40 artículos.')
+ const items=lines.map(line=>{const m=line.match(/^(\d+)\s*(?:[x×]\s*)?\s+(.+)$/i);if(!m)throw new ValidationError('Escribe cantidad y artículo, por ejemplo: 3 POLOS.');return clean(m[1],m[2])})
+ const matches=items.map(r=>matched(r.descripcion,c))
+ if(matches.some((m,i)=>!m||sensitive.test(normalize(items[i].descripcion))))throw new ValidationError('Hay artículos sin referencia o especiales. Usa el modo individual y declara el valor de cada artículo.')
+ const weights=items.map((r,i)=>Number(r.cantidad)*Number(matches[i]!.unit_usd))
+ const sum=weights.reduce((a,b)=>a+b,0), cents=money(total)
+ if(cents<items.length||!Number.isFinite(sum)||sum<=0)throw new ValidationError('El FOB no permite repartir un valor positivo a todos los artículos.')
+ // Reserve one cent for every row, then allocate the balance by largest remainder.
+ const exact=weights.map(w=>w/sum*(cents-items.length))
+ const allocation=exact.map(v=>Math.floor(v)+1)
+ let remain=cents-allocation.reduce((a,b)=>a+b,0)
+ const order=exact.map((v,i)=>({i,r:v-Math.floor(v)})).sort((a,b)=>b.r-a.r||a.i-b.i)
+ for(const {i} of order){if(remain<=0)break;allocation[i]++;remain--}
+ return items.map((r,i)=>({...r,valor:(allocation[i]/100).toFixed(2)}))
+}
+export function groupDeclaration(raw:unknown,c:FobConfig){
+ if(!Array.isArray(raw)||!raw.length||raw.length>40)throw new ValidationError('Declara entre 1 y 40 artículos.')
+ const detail:DeclarationRow[]=raw.map(r=>({...clean(r?.cantidad,r?.descripcion),valor:(money(r?.valor)/100).toFixed(2)}))
+ const groups:{category:string;names:string[];qty:number;cents:number}[]=[]
+ let reference=0;let total=0;const reasons=new Set<string>();let review:DeclarationMeta['review']='normal'
+ const warn=Number(c.warn_pct),limit=Number(c.review_pct)
+ const assess=(difference:number)=>{if(difference>limit)review='review';else if(difference>warn&&review==='normal')review='warn'}
+ for(const row of detail){
+  const item=matched(row.descripcion,c),qty=Number(row.cantidad),cents=money(row.valor)
+  total+=cents
+  if(!item||sensitive.test(normalize(row.descripcion))){review='review';reasons.add('ARTÍCULO ESPECIAL O SIN REFERENCIA: '+row.descripcion)}
+  if(item){const expected=Number(item.unit_usd)*qty*100;reference+=expected;const diff=Math.abs(cents-expected)/expected*100;assess(diff);if(diff>warn)reasons.add('REVISAR VALOR: '+row.descripcion)}
+  const category=item?.category??''
+  let group=groups.find(g=>g.category===category&&category&&((category+' ('+[...new Set([...g.names,row.descripcion])].join(', ')+')').length<=105))
+  if(!group){group={category,names:[],qty:0,cents:0};groups.push(group)}
+  if(!group.names.includes(row.descripcion))group.names.push(row.descripcion)
+  group.qty+=qty;group.cents+=cents
+ }
+ if(groups.length>ROW_COUNT)throw new ValidationError('La declaración supera 10 líneas agrupadas. Revisa las descripciones o divide el envío.')
+ if(reference>0&&detail.every(r=>matched(r.descripcion,c))){const diff=Math.abs(total-reference)/reference*100;assess(diff);if(diff>warn)reasons.add('REVISAR FOB TOTAL')}
+ const rows=groups.map(g=>({cantidad:String(g.qty),descripcion:g.category?g.category+' ('+g.names.join(', ')+')':g.names.join(', '),valor:(g.cents/100).toFixed(2)}))
+ const meta:DeclarationMeta={kind:'general',detail,review,referenceTotal:Math.round(reference)/100,reasons:[...reasons]}
+ return {rows,meta,total:total/100}
+}
+export function encodeSmart(rows:DeclarationRow[],meta:DeclarationMeta,total:number){
+ const padded=Array.from({length:ROW_COUNT},(_,i)=>i===0?{...rows[0],meta}:rows[i]??emptyRow())
+ const contenido_declarado='FIVIP:declaracion:v1\n'+JSON.stringify(padded)
+ if(contenido_declarado.length>6000)throw new ValidationError('La declaración es demasiado extensa. Reduce las descripciones.')
+ return {contenido_declarado,valor_fob:total}
+}
+export function electronicDeclaration(form:FormData){
+ const read=(k:string,max:number)=>{const v=String(form.get(k)??'').trim().toLocaleUpperCase('es');if(!v||v.length>max)throw new ValidationError('Completa la ficha del electrónico.');return v}
+ const tipo=read('device_type',30),marca=read('device_brand',35),modelo=read('device_model',45),condicion=read('device_condition',20),serie=read('device_serial',60),bateria=read('device_battery',30)
+ if(!['CELULAR','TABLET','LAPTOP','OTRO ELECTRÓNICO'].includes(tipo)||!['NUEVO','USADO'].includes(condicion)||!['INSTALADA','SIN BATERÍA','NO SÉ'].includes(bateria))throw new ValidationError('Revisa las características del dispositivo.')
+ const cents=money(form.get('device_fob'))
+ const row={cantidad:'1',descripcion:tipo+' '+marca+' '+modelo,valor:(cents/100).toFixed(2)}
+ if(row.descripcion.length>110)throw new ValidationError('Reduce la descripción del equipo.')
+ return encodeSmart([row],{kind:'electronic',detail:[row],review:'review',reasons:['PENDIENTE DE VALIDACIÓN DEL TRANSPORTISTA Y COBERTURA'],electronic:{tipo,marca,modelo,condicion,serie,bateria}},cents/100)
+}

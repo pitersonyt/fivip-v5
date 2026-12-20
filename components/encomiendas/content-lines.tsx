@@ -5,7 +5,7 @@ import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { TextField } from '@/components/forms/form-fields'
-import { DECLARATION_LINES, MAX_CONTENT_LINES } from '@/lib/encomiendas'
+import { DECLARATION_LINES } from '@/lib/encomiendas'
 
 type Line = { descripcion: string; marca: string; cantidad: string; valor: string }
 
@@ -22,7 +22,7 @@ export function ContentLines({
 }) {
   const baseId = useId()
   const [lines, setLines] = useState<Line[]>(() => {
-    const seeded = initialRows.slice(0, MAX_CONTENT_LINES).map((row) => ({ ...blank(), ...row, descripcion: row.descripcion.toLocaleUpperCase('es') }))
+    const seeded = initialRows.map((row) => ({ ...blank(), ...row, descripcion: row.descripcion.toLocaleUpperCase('es') }))
     return [...seeded, ...Array.from({ length: Math.max(DECLARATION_LINES - seeded.length, 0) }, blank)]
   })
 
@@ -103,7 +103,7 @@ export function ContentLines({
           type="button"
           variant="outline"
           onClick={() => setLines((list) => [...list, blank()])}
-          disabled={lines.length >= MAX_CONTENT_LINES}
+          disabled={lines.length >= 10}
         >
           <Plus aria-hidden="true" />
           Agregar línea

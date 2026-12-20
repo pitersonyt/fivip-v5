@@ -3,6 +3,8 @@
 import { createHmac } from 'node:crypto'
 import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { distributeQuick, groupDeclaration, encodeSmart, electronicDeclaration } from '@/lib/fob-declaration'
+import { loadFobConfig } from '@/lib/fob-server'
 import { collectDeclaration } from '@/lib/preregistro-declaration'
 import { ValidationError, type FormState } from '@/lib/form-utils'
 import { revalidatePath } from 'next/cache'
@@ -32,7 +34,18 @@ export async function createGuestPreregistro(_prev: GuestFormState, form: FormDa
     if(!uuid.test(agency))throw new ValidationError('Selecciona una agencia ZOOM.')
     const count=Number(form.get('cantidad_paquetes'))
     if(!Number.isInteger(count)||count<1||count>50)throw new ValidationError('Indica una cantidad de paquetes válida (1–50).')
-    const declaration=collectDeclaration(form)
+    const mode=String(form.get('declaration_mode')??'')
+    let declaration
+    if(mode==='electronic'){
+      if(count!==1)throw new ValidationError('Registra un solo dispositivo por paquete y guía.')
+      declaration=electronicDeclaration(form)
+    }else if(mode==='smart'){
+      if(form.get('fob_confirmed')!=='on')throw new ValidationError('Confirma el valor de la mercancía.')
+      let rows:unknown
+      try{rows=JSON.parse(String(form.get('smart_rows')??''))}catch{throw new ValidationError('Revisa la declaración.')}
+      const grouped=groupDeclaration(rows,await loadFobConfig())
+      declaration=encodeSmart(grouped.rows,grouped.meta,grouped.total)
+    }else declaration=collectDeclaration(form)
     const payload={
       remitente_nombre:contact('remitente_nombre','el nombre del remitente'),
       remitente_documento:contact('remitente_documento','el documento del remitente'),
@@ -64,4 +77,26 @@ export async function acceptGuestPreregistro(form:FormData) {
   if(error||typeof data!=='string'||!uuid.test(data))redirect('/encomiendas/pre-registros?errorguest=1')
   revalidatePath('/encomiendas/pre-registros')
   redirect('/encomiendas/nueva?pre='+encodeURIComponent(data))
+}
+
+export async function previewQuickDeclaration(list:string,total:string){
+ try{return {rows:distributeQuick(list,total,await loadFobConfig()),error:''}}catch(e){return {rows:[],error:e instanceof ValidationError?e.message:'No se pudo preparar la lista.'}}
+}
+export async function previewGroupedDeclaration(rows:unknown){
+ try{const grouped=groupDeclaration(rows,await loadFobConfig());return {rows:grouped.rows,error:''}}catch(e){return {rows:[],error:e instanceof ValidationError?e.message:'No se pudo agrupar la lista.'}}
+}
+
+export async function saveFobCatalog(form:FormData){
+ const db=await createClient();const name=String(form.get('name')??'').trim().toUpperCase(),category=String(form.get('category')??'').trim().toUpperCase(),unit=Number(form.get('unit_usd'))
+ if(!db||!name||name.length>70||!category||category.length>70||!Number.isFinite(unit)||unit<=0||unit>100000)redirect('/encomiendas/pre-registros?foberror=1')
+ const {data,error}=await db.from('fivip_fob_catalog').upsert({name,category,unit_usd:unit,active:form.get('active')==='on'}).select('name').maybeSingle()
+ if(error||!data)redirect('/encomiendas/pre-registros?foberror=1')
+ revalidatePath('/encomiendas/pre-registros');redirect('/encomiendas/pre-registros?fobsaved=1')
+}
+export async function saveFobSettings(form:FormData){
+ const db=await createClient(),warn=Number(form.get('warn_pct')),review=Number(form.get('review_pct'))
+ if(!db||!Number.isFinite(warn)||!Number.isFinite(review)||warn<0||review<=warn||review>1000)redirect('/encomiendas/pre-registros?foberror=1')
+ const {data,error}=await db.from('fivip_fob_settings').update({warn_pct:warn,review_pct:review}).eq('id',1).select('id').maybeSingle()
+ if(error||!data)redirect('/encomiendas/pre-registros?foberror=1')
+ revalidatePath('/encomiendas/pre-registros');redirect('/encomiendas/pre-registros?fobsaved=1')
 }

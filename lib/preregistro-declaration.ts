@@ -35,3 +35,8 @@ export function declarationDefaults(stored?: string | null): DeclarationRow[] {
   }
   return stored.split('\n').map(s => s.trim()).filter(Boolean).map(descripcion => ({ ...emptyRow(), descripcion }))
 }
+
+export function declarationMeta(stored?:string|null):import('./fob-declaration').DeclarationMeta|undefined {
+ if(!stored?.startsWith(prefix))return undefined
+ try{return JSON.parse(stored.slice(prefix.length))[0]?.meta}catch{return undefined}
+}

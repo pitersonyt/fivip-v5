@@ -14,7 +14,7 @@ import {
   type ZoomAgencyOption,
 } from '@/components/encomiendas/party-fields'
 import { createShipment } from '@/app/(app)/encomiendas/actions'
-import { declarationDefaults } from '@/lib/preregistro-declaration'
+import { declarationDefaults, declarationMeta } from '@/lib/preregistro-declaration'
 import type { Preregistro, ShipmentQuoteRate } from '@/lib/encomiendas-data'
 import { initialFormState } from '@/lib/form-utils'
 
@@ -36,10 +36,12 @@ export function ShipmentForm({
   const [packageCount, setPackageCount] = useState(initialPackages)
   const declaration = declarationDefaults(preregistro?.contenido_declarado)
 
+  const metadata=declarationMeta(preregistro?.contenido_declarado)
   return (
     <form action={formAction} className="flex flex-col gap-6 [&_input:not([type=email])]:uppercase [&_textarea]:uppercase [&_select]:uppercase" aria-label="Nueva encomienda">
       {preregistro && <input type="hidden" name="preregistro_id" value={preregistro.id} />}
       <fieldset disabled={disabled || pending} className="flex flex-col gap-6">
+        {metadata&&<div className="grid gap-2 rounded-xl border border-amber-500/50 p-4 text-sm"><p className="font-semibold text-amber-500">{metadata.kind==='electronic'?'Electrónico · Pendiente de aprobación':metadata.review==='normal'?'Declaración inteligente': 'FOB · Revisión requerida'}</p>{metadata.reasons.map(r=><p key={r}>{r}</p>)}{metadata.electronic&&Object.entries(metadata.electronic).map(([k,v])=><p key={k}>{k.toUpperCase()}: {v}</p>)}<details><summary>Detalle original del cliente</summary>{metadata.detail.map((r,i)=><p key={i}>{r.cantidad} × {r.descripcion} — USD {r.valor}</p>)}</details>{metadata.kind==='general'&&metadata.review==='review'&&<label className="flex gap-2"><input type="checkbox" name="fob_reviewed" required/> Confirmé con el cliente el contenido, la admisión y el valor FOB.</label>}</div>}
         <SenderFields defaults={preregistro ?? undefined} />
         {preregistro?.delivery_mode==='DOOR' && <section className="grid gap-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-4">
           <h2 className="font-bold text-amber-500">Entrega puerta a puerta · Premium</h2>
@@ -74,7 +76,7 @@ export function ShipmentForm({
 
       <FormActions
         cancelHref={preregistro ? '/encomiendas/pre-registros' : '/encomiendas/listado'}
-        disabled={disabled}
+        disabled={disabled || metadata?.kind==='electronic'}
         pending={pending}
         error={state.error}
         submitLabel={preregistro ? 'Convertir en encomienda' : 'Guardar encomienda'}

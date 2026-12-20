@@ -5,7 +5,6 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import {
   GUIDE_STATUSES,
-  MAX_CONTENT_LINES,
   MAX_GUIDES,
   MAX_PACKAGES,
   ORIGIN_COUNTRY,
@@ -14,7 +13,7 @@ import {
   shipmentTotals,
   volumetricWeight,
 } from '@/lib/encomiendas'
-import { collectDeclaration } from '@/lib/preregistro-declaration'
+import { collectDeclaration, declarationMeta } from '@/lib/preregistro-declaration'
 import { isUuid } from '@/lib/encomiendas-data'
 import { ValidationError, amount, date, oneOf, text, type FormState } from '@/lib/form-utils'
 
@@ -132,7 +131,7 @@ function parseContent(raw: FormDataEntryValue | null) {
       valor: l.valor,
     }))
     .filter((l) => l.descripcion)
-  if (lines.length > MAX_CONTENT_LINES) throw new ValidationError(`Máximo ${MAX_CONTENT_LINES} líneas de contenido.`)
+  if (lines.length > 10) throw new ValidationError('Máximo 10 líneas de contenido.')
   return lines.map((l, i) => {
     const n = i + 1
     if (l.descripcion.length > 200) throw new ValidationError(`La descripción de la línea ${n} es demasiado larga.`)
@@ -241,12 +240,15 @@ export async function createShipment(_prev: FormState, formData: FormData): Prom
   if (preregistroId) {
     const { data: pre, error } = await supabase
       .from('encomienda_preregistros')
-      .select('estado')
+      .select('estado,contenido_declarado')
       .eq('id', preregistroId)
       .maybeSingle()
     if (error) return shipmentFailure('encomienda_preregistros', 'consultando pre-registro', error)
     if (!pre) return { error: 'El pre-registro no existe o no tienes acceso.' }
     if (pre.estado !== 'Pendiente') return { error: 'Este pre-registro ya fue convertido o anulado.' }
+    const metadata=declarationMeta(pre.contenido_declarado)
+    if(metadata?.kind==='electronic')return {error:'Electrónico pendiente de aprobación del transportista y cobertura. No se puede convertir todavía.'}
+    if(metadata?.review==='review' && formData.get('fob_reviewed')!=='on')return {error:'Confirma la revisión de mercancía y valor FOB con el cliente.'}
   }
 
   let shipment
@@ -263,6 +265,8 @@ export async function createShipment(_prev: FormState, formData: FormData): Prom
     const linesTotal = content.some((l) => l.valor_usd !== null)
       ? Math.round(content.reduce((sum, l) => sum + (l.valor_usd ?? 0), 0) * 100) / 100
       : null
+    const declaredTotal=amount(formData.get('valor_fob'), 'Total FOB')
+    if(linesTotal!==null&&declaredTotal!==null&&Math.round(declaredTotal*100)!==Math.round(linesTotal*100))throw new ValidationError('El FOB total debe coincidir con la suma de las líneas declaradas.')
     shipment = {
       ...parties(formData),
       ...dest,
