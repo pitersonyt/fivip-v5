@@ -7,7 +7,8 @@ import { StatGrid } from '@/components/stat-card'
 import { RecordsTable, StatusBadge } from '@/components/encomiendas/records-table'
 import { formatDate, formatBillableKg, formatUsd, formatPen, listadoPage } from '@/lib/encomiendas'
 import { ShipmentStatusForm } from '@/components/encomiendas/shipment-status-form'
-import { listShipments } from '@/lib/encomiendas-data'
+import { listShipments, type Shipment } from '@/lib/encomiendas-data'
+import { createClient } from '@/lib/supabase/server'
 
 export const metadata: Metadata = { title: 'Listado de encomiendas' }
 
@@ -18,9 +19,98 @@ const DOCS = [
   { slug: 'guias', label: 'Guías' },
 ] as const
 
+
+type ShareGuide = { encomienda_id: string; numero_guia: string; estado: string }
+
+async function loadShareGuides(ids: string[]) {
+  const db = await createClient()
+  const result = new Map<string, ShareGuide[]>()
+  if (!db) return result
+  // Maximum 20 guides per shipment. Small batches avoid truncated API results.
+  for (let i = 0; i < ids.length; i += 15) {
+    const { data, error, count } = await db.from('encomienda_guias')
+      .select('encomienda_id,numero_guia,estado', { count: 'exact' }).in('encomienda_id', ids.slice(i, i + 15))
+    if (error || count !== data?.length) continue // Fail closed: no share button on an unverified shipment.
+    for (const row of (data ?? []) as ShareGuide[]) {
+      const group = result.get(row.encomienda_id) ?? []
+      group.push(row)
+      result.set(row.encomienda_id, group)
+    }
+  }
+  return result
+}
+
+function whatsappNumber(value: string | null, country: 'PE' | 'VE' | null) {
+  const raw = (value ?? '').trim()
+  if (!/^\+?[\d\s().-]+$/.test(raw)) return null
+  let n = raw.replace(/\D/g, '')
+  const explicit = raw.startsWith('+') || n.startsWith('00')
+  if (n.startsWith('00')) n = n.slice(2)
+  if (/^5804\d{9}$/.test(n)) n = '58' + n.slice(3)
+  if (/^584\d{9}$/.test(n) || /^519\d{8}$/.test(n)) return n
+  if (explicit) return /^(51|58)/.test(n) ? null : /^[1-9]\d{7,14}$/.test(n) ? n : null
+  if (country === 'VE' && /^04\d{9}$/.test(n)) return '58' + n.slice(1)
+  if (country === 'VE' && /^4\d{9}$/.test(n)) return '58' + n
+  if (country === 'PE' && /^9\d{8}$/.test(n)) return '51' + n
+  return null
+}
+
+function whatsappMilestone(s: Shipment, guides: ShareGuide[]) {
+  if (!guides.length || guides.some(g => !g.numero_guia?.trim()) || s.estado === 'Devuelta') return null
+  if (guides.every(g => g.estado === 'Entregada')) return 'delivered'
+  if (s.estado === 'Entregada' || s.delivery_mode === 'DOOR') return null
+  if (guides.every(g => g.estado === 'Disponible para retirar')) return 'pickup'
+  return null
+}
+
+function whatsappText(s: Shipment, guides: ShareGuide[], milestone: 'pickup' | 'delivered', to: 'sender' | 'recipient') {
+  const door = s.delivery_mode === 'DOOR'
+  const name = to === 'sender' ? s.remitente_nombre : s.destinatario_nombre
+  const city = [s.destinatario_ciudad, s.destinatario_estado].filter(Boolean).join(', ')
+  const heading = milestone === 'pickup' ? '📦 *FIVIP PRO · ENCOMIENDA DISPONIBLE PARA RETIRAR*' : '✅ *FIVIP PRO · ENTREGA CONFIRMADA*'
+  const status = milestone === 'pickup'
+    ? 'Tu encomienda ya está disponible para retirar en la oficina ZOOM indicada.'
+    : door ? 'Tu encomienda fue entregada a domicilio exitosamente.' : 'Tu encomienda fue retirada exitosamente en ZOOM.'
+  return [
+    heading, '', 'Hola, ' + name + '.', status, '',
+    '*Código FIVIP:* ' + (s.codigo_env ?? s.codigo),
+    '*Guía(s) ZOOM:* ' + guides.map(g => g.numero_guia).join(', '),
+    '*Remitente:* ' + s.remitente_nombre,
+    '*Destinatario:* ' + s.destinatario_nombre,
+    '*Paquetes:* ' + s.cantidad_paquetes,
+    city ? '*Destino:* ' + city : '',
+    !door && s.agencia_zoom ? '*Oficina:* ' + s.agencia_zoom : '',
+    !door && milestone === 'pickup' && s.agencia_zoom_direccion ? '*Dirección:* ' + s.agencia_zoom_direccion : '',
+    '', milestone === 'pickup' ? 'Por favor, presenta tu documento de identidad y el número de guía al retirar.' : 'Gracias por confiar en FIVIP PRO.',
+    'Consulta tu envío en https://fivip-pro-gestion.vercel.app',
+  ].filter((x, i, a) => x !== '' || (i > 0 && a[i - 1] !== '')).join('\n')
+}
+
+function WhatsappShipmentLinks({ shipment: s, guides }: { shipment: Shipment; guides: ShareGuide[] }) {
+  const milestone = whatsappMilestone(s, guides)
+  if (!milestone) return null
+  // A pickup notice must name the real final office, never an intermediate hub.
+  if (milestone === 'pickup' && !s.agencia_zoom?.trim()) return null
+  const senderCountry = (s.remitente_pais ?? 'Perú').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim()
+  const sender = whatsappNumber(s.remitente_telefono, /^(PERU|PE)$/.test(senderCountry) ? 'PE' : null)
+  const recipient = whatsappNumber(s.destinatario_telefono, 'VE')
+  return <div className="grid gap-1.5 whitespace-normal rounded-lg border border-emerald-500/30 p-2">
+    <p className="text-xs font-semibold text-emerald-500">{milestone === 'pickup' ? 'Avisar retiro por WhatsApp' : 'Avisar entrega por WhatsApp'}</p>
+    {([{ to: 'sender', label: 'Remitente', phone: sender }, { to: 'recipient', label: 'Destinatario', phone: recipient }] as const).map(contact => contact.phone
+      ? <a key={contact.to} href={'https://wa.me/' + contact.phone + '?text=' + encodeURIComponent(whatsappText(s, guides, milestone, contact.to))}
+          target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+          className="flex min-h-11 items-center justify-center rounded-lg border border-emerald-500/50 px-2 py-2 text-center text-xs font-semibold text-emerald-500 hover:bg-emerald-500/10">
+          WhatsApp · {contact.label}
+        </a>
+      : <p key={contact.to} className="text-xs text-muted-foreground">{contact.label}: teléfono no válido o faltante</p>)}
+    <p className="text-[11px] text-muted-foreground">Revisa el mensaje y pulsa Enviar en WhatsApp.</p>
+  </div>
+}
+
 export default async function Page({ searchParams }: PageProps<'/encomiendas/listado'>) {
   const { creada } = await searchParams
   const { data, error } = await listShipments()
+  const guideGroups = await loadShareGuides(data.map(s => s.id))
   const config = listadoPage
 
   return (
@@ -70,7 +160,7 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/lis
                 {s.importe_cobro_pen != null && <span className="text-xs text-muted-foreground">{formatPen(s.importe_cobro_pen)}</span>}
               </>}
             </div>,
-            <div key="s" className="grid gap-2"><StatusBadge status={s.estado}/><ShipmentStatusForm id={s.id} estado={s.estado}/></div>,
+            <div key="s" className="grid gap-2"><StatusBadge status={s.estado}/><ShipmentStatusForm id={s.id} estado={s.estado}/><WhatsappShipmentLinks shipment={s} guides={guideGroups.get(s.id) ?? []}/></div>,
             <div key="docs" className="flex flex-wrap justify-end gap-1">
               {DOCS.map((doc) => (
                 <Link
