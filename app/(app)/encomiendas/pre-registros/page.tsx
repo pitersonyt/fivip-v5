@@ -24,7 +24,19 @@ export default async function Page({searchParams}:PageProps<'/encomiendas/pre-re
   const incoming=(guests?.data??[]) as GuestRow[]
   const params=await searchParams
   const guestError=params.errorguest==='1'
-  const catalog=db?await db.from('fivip_fob_catalog').select('name,category,unit_usd,active').order('category').order('name'):null
+  const search=typeof params.fobq==='string'?params.fobq.trim().replace(/[^\p{L}\p{N}\s-]/gu,'').slice(0,70):''
+  const pageSize=40
+  const parsedPage=typeof params.fobpage==='string'?Number(params.fobpage):1
+  const catalogPage=Number.isSafeInteger(parsedPage)?Math.max(1,Math.min(parsedPage,1000)):1
+  let catalogQuery=db?.from('fivip_fob_catalog').select('name,category,unit_usd,active',{count:'exact'}).order('category').order('name')
+  if(search){
+    const terms=[...new Set([search,search.normalize('NFD').replace(/[\u0300-\u036f]/g,'')])]
+    catalogQuery=catalogQuery?.or(terms.flatMap(term=>['name.ilike.%'+term+'%','category.ilike.%'+term+'%']).join(','))
+  }
+  const catalog=catalogQuery?await catalogQuery.range((catalogPage-1)*pageSize,catalogPage*pageSize-1):null
+  const catalogCount=catalog?.count??0
+  const catalogPages=Math.max(1,Math.ceil(catalogCount/pageSize))
+  const catalogHref=(page:number)=>'/encomiendas/pre-registros?fobopen=1&fobpage='+page+'&fobq='+encodeURIComponent(search)+'#catalogo-fob'
   const settings=db?await db.from('fivip_fob_settings').select('warn_pct,review_pct').eq('id',1).maybeSingle():null
 
   return (
@@ -55,11 +67,14 @@ export default async function Page({searchParams}:PageProps<'/encomiendas/pre-re
           </article>
         })}
       </section>
-      {settings?.data&&<details className="rounded-xl border border-border bg-card p-4"><summary className="cursor-pointer font-semibold">Catálogo privado de valores FOB sugeridos</summary><div className="mt-4 grid gap-3">
+      {settings?.data&&<details id="catalogo-fob" open={params.fobopen==='1'||params.fobsaved==='1'||params.foberror==='1'||!!search||catalogPage>1?true:undefined} className="rounded-xl border border-border bg-card p-4"><summary className="cursor-pointer font-semibold">Catálogo privado de valores FOB sugeridos {!search&&<span className="text-muted-foreground">({catalogCount})</span>}</summary><div className="mt-4 grid gap-3">
         <p className="text-sm text-muted-foreground">Valores referenciales por unidad, no sustituyen la declaración del cliente. Los valores fuera del rango se revisan.</p>
         {params.foberror==='1'&&<p className="text-sm text-destructive">No se pudo guardar el cambio.</p>}{params.fobsaved==='1'&&<p className="text-sm text-green-500">Cambios guardados.</p>}
         <form action={saveFobSettings} className="flex flex-wrap items-end gap-2"><label className="grid gap-1 text-xs">Alerta %<input className="w-24 rounded border bg-card p-2" name="warn_pct" type="number" step="1" min="0" defaultValue={settings.data.warn_pct} required/></label><label className="grid gap-1 text-xs">Revisión %<input className="w-24 rounded border bg-card p-2" name="review_pct" type="number" step="1" min="1" max="1000" defaultValue={settings.data.review_pct} required/></label><button className={buttonVariants({size:'sm'})}>Guardar umbrales</button></form>
+        <form action="/encomiendas/pre-registros#catalogo-fob" method="get" className="flex flex-wrap items-end gap-2"><input type="hidden" name="fobopen" value="1"/><label className="grid min-w-0 flex-1 gap-1 text-sm">Buscar artículo o categoría<input className="min-w-0 rounded border bg-card p-2" name="fobq" defaultValue={search} placeholder="Ej. camisa, juguetes, cocina" maxLength={70}/></label><button className={buttonVariants({size:'sm'})} type="submit">Buscar</button>{search&&<Link href="/encomiendas/pre-registros?fobopen=1#catalogo-fob" className={buttonVariants({size:'sm',variant:'outline'})}>Limpiar</Link>}</form>
+        {catalog?.error?<p role="alert" className="text-sm text-destructive">No se pudo cargar el catálogo.</p>:<p className="text-xs text-muted-foreground">{catalogCount} referencias {search?'encontradas':''} · Página {catalogPage} de {catalogPages}</p>}
         {[...(catalog?.data??[]),{name:'',category:'',unit_usd:'',active:true}].map(r=><form key={r.name||'nuevo'} action={saveFobCatalog} className="grid gap-2 rounded-lg border border-border p-2 text-xs sm:grid-cols-[1fr_1.4fr_90px_auto_auto] sm:items-end"><label className="grid gap-1">Artículo<input name="name" required maxLength={70} defaultValue={r.name} readOnly={!!r.name} className="min-w-0 rounded border bg-card p-2 uppercase"/></label><label className="grid gap-1">Categoría<input name="category" required maxLength={70} defaultValue={r.category} className="min-w-0 rounded border bg-card p-2 uppercase"/></label><label className="grid gap-1">USD/u<input name="unit_usd" required type="number" min=".01" step=".01" defaultValue={r.unit_usd} className="w-full rounded border bg-card p-2"/></label><label className="flex items-center gap-1 p-2"><input name="active" type="checkbox" defaultChecked={r.active}/> Activo</label><button className={buttonVariants({size:'sm',variant:'outline'})}>{r.name?'Guardar':'Agregar'}</button></form>)}
+        <nav aria-label="Paginación del catálogo" className="flex items-center justify-between gap-2">{catalogPage>1?<Link href={catalogHref(catalogPage-1)} className={buttonVariants({size:'sm',variant:'outline'})}>Anterior</Link>:<span/>}{catalogPage<catalogPages&&<Link href={catalogHref(catalogPage+1)} className={buttonVariants({size:'sm',variant:'outline'})}>Siguiente</Link>}</nav>
       </div></details>}
       <RecordsTable
         title={config.tableTitle}

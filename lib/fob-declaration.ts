@@ -6,12 +6,24 @@ export type DeclarationMeta={kind:'general'|'electronic';detail:DeclarationRow[]
 const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim()
 const electronic=/\b(CELULAR(?:ES)?|SMARTPHONES?|IPHONES?|TELEFONO(S)?|MACBOOK(S)?|LAPTOPS?|TABLETS?|COMPUTADORAS?|NOTEBOOKS?|CONSOLA(S)?|TELEVISOR(?:ES)?|MONITOR(?:ES)?|IPADS?)\b/
 const sensitive=/\b(MEDICINA(S)?|MEDICAMENTO(S)?|PASTILLA(S)?|BATERIA(S)?|PILA(S)?|PERFUME(S)?|AEROSOL(ES)?|LIQUIDO(S)?|ALIMENTO(S)?|GALLETAS?|CHOCOLATES?|SNACKS?|GOLOSINAS?|DULCES?|COMIDA(S)?|FLORES?|PLANTAS?|SEMILLAS?|MAQUILLAJE(S)?|COSMETICO(S)?|CREMA(S)?|VIDRIO(S)?|FRAGIL(ES)?)\b/
+type CatalogEntry=FobConfig['catalog'][number]
+const catalogIndexes=new WeakMap<FobConfig,{item:CatalogEntry;words:string[]}[]>()
+const invariantWords=new Set(['DE','DEL','EN','PARA','CON','SIN','Y','EL','LA','LOS','LAS'])
+function pluralOf(base:string,other:string){
+ if(invariantWords.has(base))return false
+ if(base.endsWith('Z')&&other===base.slice(0,-1)+'CES')return true
+ return other===base+'S'||other===base+'ES'
+}
+function sameWord(a:string,b:string){return a===b||pluralOf(a,b)||pluralOf(b,a)}
 function matched(desc:string,c:FobConfig){
- const d=normalize(desc)
- return [...c.catalog].sort((a,b)=>b.name.length-a.name.length).find(a=>{
-  const n=normalize(a.name)
-  return [n,n+'S',n+'ES',n.endsWith('Z')?n.slice(0,-1)+'CES':n].some(k=>d===k||d.startsWith(k+' '))
- })
+ const d=normalize(desc).split(/\s+/)
+ let index=catalogIndexes.get(c)
+ if(!index){
+  index=c.catalog.map(item=>({item,words:normalize(item.name).split(/\s+/)})).sort((a,b)=>b.words.length-a.words.length||b.item.name.length-a.item.name.length)
+  catalogIndexes.set(c,index)
+ }
+ // Prefer the longest specific description, including plural words in phrases.
+ return index.find(({words})=>words.length<=d.length&&words.every((word,i)=>sameWord(word,d[i])))?.item
 }
 const money=(s:unknown)=>{const v=String(s??'').trim();if(!/^\d{1,7}(\.\d{1,2})?$/.test(v)||Number(v)<=0)throw new ValidationError('Indica un FOB positivo en USD con hasta dos decimales.');return Math.round(Number(v)*100)}
 function clean(q:unknown,d:unknown):Pick<DeclarationRow,'cantidad'|'descripcion'>{
@@ -23,10 +35,10 @@ function clean(q:unknown,d:unknown):Pick<DeclarationRow,'cantidad'|'descripcion'
 export function requiresTransportReview(desc:string,c:FobConfig){
  const d=normalize(desc), category=normalize(matched(desc,c)?.category??'')
  // A catalog value never implies transport eligibility.
- if(category==='ALIMENTOS'||category==='MEDICAMENTOS'||category==='FLORES Y PLANTAS')return true
+ if(['ALIMENTOS','MEDICAMENTOS','FLORES Y PLANTAS','ARTICULOS FRAGILES'].includes(category))return true
  if(category==='COSMETICOS Y CUIDADO PERSONAL'&&!/^(BROCHA|ESPONJA DE MAQUILLAJE|CEPILLO DENTAL)(S|ES)?(?: |$)/.test(d))return true
  if(sensitive.test(d))return true
- return /\b(SUPLEMENTO(S)?|VITAMINA(S)?|JARABE(S)?|CAPSULA(S)?|AMPOLLA(S)?|PANETON(ES)?|PAN DULCE|ESMALTE(S)?|DESODORANTE(S)?|SHAMPOO(S)?|LOCION(ES)?|ACEITE(S)?|INFLAMABLE(S)?|GAS(ES)?|ACEITE(S)?|ENCENDEDOR(ES)?|CUCHILLO(S)?|TIJERA(S)?)\b/.test(d)
+ return /\b(SUPLEMENTO(S)?|VITAMINA(S)?|JARABE(S)?|CAPSULA(S)?|AMPOLLA(S)?|PANETON(ES)?|PAN DULCE|ESMALTE(S)?|DESODORANTE(S)?|SHAMPOO(S)?|LOCION(ES)?|ACEITE(S)?|INFLAMABLE(S)?|GAS(ES)?|ACEITE(S)?|ENCENDEDOR(ES)?|CUCHILLO(S)?|TIJERA(S)?|AGUJA(S)?|ALFILER(ES)?|CERAMICA(S)?|PORCELANA(S)?|CRISTAL(ES)?|VIDRIO(S)?)\b/.test(d)
 }
 export function needsItemReview(desc:string,c:FobConfig){
  return !matched(desc,c)||requiresTransportReview(desc,c)
