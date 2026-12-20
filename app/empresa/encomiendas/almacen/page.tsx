@@ -62,7 +62,7 @@ function ShipmentList({rows,date,mode,closed,today,count,finance}:{rows:Row[];da
 }
 export default async function Page({searchParams}:{searchParams:Promise<{salida?:string;estado?:string}>}){
  const db=await access(),p=await searchParams,today=todayLima(),date=valid(p.salida)?p.salida:nextThursday(today)
- const [overview,report,dates,guests]=await Promise.all([db.rpc('fivip_warehouse_overview',{p_company_id:company,p_departure:date}),db.rpc('fivip_departure_control',{p_company_id:company,p_departure:date}),db.rpc('fivip_departure_dates',{p_company_id:company}),db.from('fivip_guest_preregistros').select('id',{head:true,count:'exact'}).is('accepted_id',null)])
+ const [overview,report,dates,guests]=await Promise.all([db.rpc('fivip_warehouse_overview',{p_company_id:company,p_departure:date}),db.rpc('fivip_departure_control',{p_company_id:company,p_departure:date}),db.rpc('fivip_departure_dates',{p_company_id:company}),db.from('fivip_guest_preregistros').select('id',{head:true,count:'exact'}).is('accepted_id',null).is('cancelled_at',null).gt('expires_at',new Date().toISOString())])
  const data=overview.data as Overview|null,financial=report.error?null:report.data as Report|null,finance=new Map<string,FinancialRow>((financial?.details??[]).map(r=>[r.id,r]))
  const dateList=(dates.data??[]) as string[]
  return <main className="min-h-dvh bg-[#101010] p-3 text-white sm:p-8"><div className="mx-auto max-w-6xl space-y-4">

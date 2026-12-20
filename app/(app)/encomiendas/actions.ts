@@ -219,6 +219,7 @@ export async function createPreregistro(_prev: FormState, formData: FormData): P
 
   const { error } = await supabase.from('encomienda_preregistros').insert({ ...record, user_id: user.id })
   if (isUniqueViolation(error)) return { error: 'No se pudo asignar un código único. Intenta nuevamente.' }
+  if (error?.message.includes('FIVIP_PRE_LIMIT')) return {error:"Has alcanzado el máximo de 3 pre-registros activos. Cancela uno o entrega tu paquete para liberar un cupo."}
   if (error?.code === '22023') return { error: error.message }
   if (error) return { error: 'No se pudo guardar el pre-registro. Intenta nuevamente.' }
 
@@ -244,11 +245,12 @@ export async function createShipment(_prev: FormState, formData: FormData): Prom
   if (preregistroId) {
     const { data: pre, error } = await supabase
       .from('encomienda_preregistros')
-      .select('estado,contenido_declarado')
+      .select('estado,contenido_declarado,expires_at')
       .eq('id', preregistroId)
       .maybeSingle()
     if (error) return shipmentFailure('encomienda_preregistros', 'consultando pre-registro', error)
     if (!pre) return { error: 'El pre-registro no existe o no tienes acceso.' }
+    if (pre.expires_at && new Date(pre.expires_at).getTime()<=Date.now()) return {error:'El pre-registro venció. Solicita un nuevo registro.'}
     if (pre.estado !== 'Pendiente') return { error: 'Este pre-registro ya fue convertido o anulado.' }
     const metadata=declarationMeta(pre.contenido_declarado)
     if(metadata?.kind==='electronic')return {error:'Electrónico pendiente de aprobación del transportista y cobertura. No se puede convertir todavía.'}

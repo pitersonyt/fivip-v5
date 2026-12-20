@@ -1,11 +1,12 @@
 'use client'
 import { useActionState, useState, useRef } from 'react'
 import { submitAgentShipping } from '@/app/agente/encomiendas/actions'
+import {cancelShipping} from '@/app/cliente/encomiendas/cancel'
 import { submitShipping } from '@/app/cliente/encomiendas/actions'
 import {SmartDeclaration,ElectronicDeclaration} from '@/components/encomiendas/smart-declaration'
 import {ShipmentKindSelector,type ShipmentKind} from '@/components/encomiendas/shipment-kind'
 type Agency={id:string; estado:string; ciudad:string; nombre_agencia:string; direccion:string|null}
-type Request={remitente_nombre?:string;destinatario_nombre?:string;id:string;codigo_env:string|null;estado:string;destinatario_estado:string;destinatario_ciudad:string;agencia_zoom:string;cantidad_paquetes:number;created_at:string;delivery_mode?:string;delivery_address?:string|null}
+type Request={remitente_nombre?:string;destinatario_nombre?:string;id:string;codigo_env:string|null;estado:string;destinatario_estado:string;destinatario_ciudad:string;agencia_zoom:string;cantidad_paquetes:number;created_at:string;expires_at?:string;delivery_mode?:string;delivery_address?:string|null}
 export type ShippingContext={standard_pen:number|null;premium_pen:number|null;premium_kg:number;premium:boolean;agencies:Agency[];requests:Request[];door_shipments?:{shipment_id:string;address:string}[]}
 type Parcel={id:number;peso:string;ancho:string;largo:string;alto:string}
 const blank=(id=0):Parcel=>({id,peso:'',ancho:'',largo:'',alto:''})
@@ -38,7 +39,8 @@ export function ShippingRequest({context,sent,agentMode=false}:{context:Shipping
  const usd=11*billed-discount
  const pen=context.standard_pen===null||context.premium_pen===null?null:(billed-discount)*context.standard_pen+discount*context.premium_pen
  const update=(i:number,k:Exclude<keyof Parcel,'id'>,v:string)=>setRows(old=>old.map((r,j)=>j===i?{...r,[k]:v}:r))
- return <div className="grid gap-3">
+ const active=context.requests.filter(r=>r.estado==='Pendiente'&&(!r.expires_at||Date.parse(r.expires_at)>Date.now())).length
+ return <div className="grid gap-3">{!agentMode&&<div className={section}><p className="font-semibold">Pre-registros de tu cuenta: {active} / 3</p><p className="text-xs text-zinc-400">Vigencia de 14 días. Los registros del mismo remitente desde el enlace o agente también cuentan para el límite.</p></div>}
  {sent&&<p role="status" className="rounded-xl border border-green-800 bg-green-950 p-4 text-green-100">Solicitud enviada. FIVIP verificará tus paquetes antes de confirmar el envío.</p>}
  <button type="button" onClick={()=>{setOpened(!opened);if(opened){setKind(null);setRows([blank()])}}} aria-expanded={opened} className="w-full rounded-xl bg-[#D4AF37] px-4 py-3.5 font-bold text-black">{opened?'Cerrar cotizador':'＋ Cotizar y registrar encomienda'}</button>
  {opened&&!kind&&<ShipmentKindSelector onSelect={setKind}/>}
@@ -87,8 +89,8 @@ export function ShippingRequest({context,sent,agentMode=false}:{context:Shipping
  {door&&<label className="grid gap-1 text-sm">Dirección exacta de entrega<textarea name="delivery_address" className={input} required minLength={5} maxLength={300} rows={3} autoCapitalize="characters" onChange={caps} placeholder="SECTOR, CALLE, NÚMERO DE CASA O EDIFICIO, PISO Y APARTAMENTO"/><span className="text-xs text-zinc-400">Incluye cualquier referencia que ayude a localizar el domicilio.</span></label>}
  </section>
  {state.error&&<p role="alert" className="text-red-300">{state.error}</p>}
- <button disabled={pending||!weighed||(door?(!region||!city):!agency)} className="rounded-xl bg-[#D4AF37] px-4 py-4 font-bold text-black disabled:opacity-50">{pending?'Enviando…':'Enviar solicitud a FIVIP'}</button>
+ <button disabled={pending||(!agentMode&&active>=3)||!weighed||(door?(!region||!city):!agency)} className="rounded-xl bg-[#D4AF37] px-4 py-4 font-bold text-black disabled:opacity-50">{pending?'Enviando…':'Enviar solicitud a FIVIP'}</button>
  </form>}
- {context.requests.filter(r=>r.estado!=='Convertido').length>0&&<section className="grid gap-2"><h2 className="font-bold text-lg">Mis solicitudes</h2>{context.requests.filter(r=>r.estado!=='Convertido').map(r=><article key={r.id} className={section}><div className="flex flex-wrap justify-between gap-2"><strong>{r.codigo_env||'Solicitud recibida'}</strong><span className="text-sm text-[#D4AF37]">{r.estado==='Pendiente'?'Pendiente de recepción':r.estado}</span></div>{agentMode&&<p className="text-sm font-medium">{r.remitente_nombre} → {r.destinatario_nombre}</p>}<p className="text-sm text-zinc-300">{r.destinatario_ciudad?.toLocaleUpperCase('es')}, {r.destinatario_estado?.toLocaleUpperCase('es')} · {r.cantidad_paquetes} paquete(s)</p><p className="text-xs text-zinc-400">{r.delivery_mode==='DOOR'?'Puerta a puerta · Premium · '+(r.delivery_address??''):r.agencia_zoom}</p></article>)}</section>}
+ {context.requests.filter(r=>r.estado!=='Convertido').length>0&&<section className="grid gap-2"><h2 className="font-bold text-lg">Mis solicitudes</h2>{context.requests.filter(r=>r.estado!=='Convertido').map(r=><article key={r.id} className={section}><div className="flex flex-wrap justify-between gap-2"><strong>{r.codigo_env||'Solicitud recibida'}</strong><span className="text-sm text-[#D4AF37]">{r.estado==='Pendiente'?(r.expires_at&&Date.parse(r.expires_at)<=Date.now()?'Vencido':'Pendiente de recepción'):r.estado}</span></div>{agentMode&&<p className="text-sm font-medium">{r.remitente_nombre} → {r.destinatario_nombre}</p>}<p className="text-sm text-zinc-300">{r.destinatario_ciudad?.toLocaleUpperCase('es')}, {r.destinatario_estado?.toLocaleUpperCase('es')} · {r.cantidad_paquetes} paquete(s)</p><p className="text-xs text-zinc-400">{r.delivery_mode==='DOOR'?'Puerta a puerta · Premium · '+(r.delivery_address??''):r.agencia_zoom}</p>{r.expires_at&&<p className="text-xs text-zinc-300">Vence: {new Date(r.expires_at).toLocaleString('es-PE',{timeZone:'America/Lima'})}</p>}{r.estado==='Pendiente'&&(!r.expires_at||Date.parse(r.expires_at)>Date.now())&&<form action={cancelShipping} className="grid gap-2 border-t border-zinc-700 pt-2"><input type="hidden" name="id" value={r.id}/><input type="hidden" name="mode" value={agentMode?'agent':'customer'}/><label className="text-xs flex items-center gap-2"><input name="confirm" type="checkbox" required/> Confirmo la cancelación</label><button className="text-sm text-red-300 rounded-lg border border-red-800 p-2">Cancelar pre-registro</button></form>}</article>)}</section>}
  </div>
 }

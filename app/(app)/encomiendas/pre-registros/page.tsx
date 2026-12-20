@@ -1,3 +1,4 @@
+import {cancelShipping} from '@/app/cliente/encomiendas/cancel'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRightLeft, FileText, Plus } from 'lucide-react'
@@ -8,21 +9,24 @@ import { RecordsTable, StatusBadge } from '@/components/encomiendas/records-tabl
 import { formatDate, preregistrosPage } from '@/lib/encomiendas'
 import { listPreregistros } from '@/lib/encomiendas-data'
 import { createClient } from '@/lib/supabase/server'
-import { acceptGuestPreregistro, saveFobCatalog, saveFobSettings } from '@/app/pre-registro/actions'
+import { acceptGuestPreregistro, cancelGuestAdmin, saveFobCatalog, saveFobSettings } from '@/app/pre-registro/actions'
 import { declarationDefaults, declarationMeta } from '@/lib/preregistro-declaration'
 
 export const metadata: Metadata = { title: 'Pre-registros' }
 
-type GuestRow = { id:string; created_at:string; payload:Record<string, string|number|null> }
+type GuestRow = { id:string; created_at:string; expires_at:string; cancelled_at:string|null; payload:Record<string, string|number|null> }
 const publicUrl='https://fivip-pro-gestion.vercel.app/pre-registro'
 
 export default async function Page({searchParams}:PageProps<'/encomiendas/pre-registros'>) {
   const { data, error } = await listPreregistros()
   const config = preregistrosPage
   const db=await createClient()
-  const guests=db?await db.from('fivip_guest_preregistros').select('id,created_at,payload').is('accepted_id',null).order('created_at',{ascending:false}).limit(100):null
-  const incoming=(guests?.data??[]) as GuestRow[]
+  const guests=db?await db.from('fivip_guest_preregistros').select('id,created_at,payload,expires_at,cancelled_at').is('accepted_id',null).order('created_at',{ascending:false}).limit(100):null
+  const guestRows=(guests?.data??[]) as GuestRow[]
+  const incoming=guestRows.filter(g=>!g.cancelled_at&&Date.parse(g.expires_at)>Date.now())
+  const archived=guestRows.filter(g=>g.cancelled_at||Date.parse(g.expires_at)<=Date.now())
   const params=await searchParams
+  const cancelResult=(params as {cancel?:string}).cancel
   const guestError=params.errorguest==='1'
   const search=typeof params.fobq==='string'?params.fobq.trim().replace(/[^\p{L}\p{N}\s-]/gu,'').slice(0,70):''
   const pageSize=40
@@ -59,14 +63,17 @@ export default async function Page({searchParams}:PageProps<'/encomiendas/pre-re
         {guests?.error ? <p role="alert" className="text-sm text-destructive">No pudimos cargar las solicitudes públicas.</p> : !incoming.length ? <p className="text-sm text-muted-foreground">No hay solicitudes públicas pendientes.</p> : incoming.map(g=>{
           const p=g.payload
           const meta=declarationMeta(String(p.contenido_declarado??''))
+          const raw=String(p.remitente_telefono??'').replace(/\D/g,'');const phone=/^9\d{8}$/.test(raw)?'51'+raw:/^519\d{8}$/.test(raw)?raw:'';const soon=Date.parse(g.expires_at)-Date.now()<=48*3600*1000
           return <article key={g.id} className="grid gap-2 rounded-lg border border-border p-3 text-sm sm:grid-cols-[1fr_auto]">
-            <div className="min-w-0 break-words"><p className="font-semibold">{p.remitente_nombre} → {p.destinatario_nombre}</p><p className="text-muted-foreground">Referencia {g.id.slice(0,8).toUpperCase()} · {formatDate(g.created_at.slice(0,10))}</p><p>{p.destinatario_ciudad}, {p.destinatario_estado} · {p.agencia_zoom}</p><p>{p.cantidad_paquetes} paquete(s) · FOB USD {p.valor_fob}</p>{meta&&<p className='font-semibold text-amber-500'>{meta.kind==='electronic'?'ELECTRÓNICO · PENDIENTE DE APROBACIÓN':meta.review==='normal'?'DECLARACIÓN INTELIGENTE':'REVISAR FOB / CONTENIDO'}</p>}
+            <div className="min-w-0 break-words"><p className="font-semibold">{p.remitente_nombre} → {p.destinatario_nombre}</p><p className="text-muted-foreground">Referencia {g.id.slice(0,8).toUpperCase()} · {formatDate(g.created_at.slice(0,10))}</p><p>{p.destinatario_ciudad}, {p.destinatario_estado} · {p.agencia_zoom}</p><p>{p.cantidad_paquetes} paquete(s) · FOB USD {p.valor_fob}</p><p className={soon?'font-semibold text-amber-500':'text-muted-foreground'}>Vence: {new Date(g.expires_at).toLocaleString('es-PE',{timeZone:'America/Lima'})}</p>{meta&&<p className='font-semibold text-amber-500'>{meta.kind==='electronic'?'ELECTRÓNICO · PENDIENTE DE APROBACIÓN':meta.review==='normal'?'DECLARACIÓN INTELIGENTE':'REVISAR FOB / CONTENIDO'}</p>}
               <details className="mt-2"><summary className="cursor-pointer font-semibold">Ver datos declarados</summary><div className="mt-2 grid gap-1 text-xs"><p>Remitente: {p.remitente_documento} · {p.remitente_telefono}</p><p>Dirección: {p.remitente_direccion}</p><p>Destinatario: {p.destinatario_documento} · {p.destinatario_telefono}</p>{declarationDefaults(String(p.contenido_declarado??"")).filter(r=>r.descripcion).map((r,i)=><p key={i}>{r.cantidad} × {r.descripcion} · USD {r.valor}</p>)}{meta&&<><p className='mt-2 font-bold'>Detalle original</p>{meta.detail.map((r,i)=><p key={'original'+i}>{r.cantidad} × {r.descripcion} · USD {r.valor}</p>)}{meta.reasons.map(r=><p key={r} className='text-amber-500'>{r}</p>)}{meta.electronic&&Object.entries(meta.electronic).map(([k,v])=><p key={k}>{k.toUpperCase()}: {v}</p>)}</>}</div></details>
             </div>
-            <form action={acceptGuestPreregistro} className="self-center"><input type="hidden" name="id" value={g.id}/><button className={buttonVariants({size:"sm"})} type="submit">Aceptar y revisar envío</button></form>
+            <div className="grid self-center gap-2">{soon&&phone&&<a className={buttonVariants({size:"sm",variant:"outline"})} target="_blank" rel="noopener noreferrer" href={'https://wa.me/'+phone+'?text='+encodeURIComponent('FIVIP PRO: tu pre-registro '+g.id.slice(0,8).toUpperCase()+' vence en las próximas 48 horas. Entrega tu encomienda antes del vencimiento.')}>Avisar por WhatsApp</a>}<form action={acceptGuestPreregistro} className="self-center"><input type="hidden" name="id" value={g.id}/><button className={buttonVariants({size:"sm"})} type="submit">Aceptar y revisar envío</button></form><form action={cancelGuestAdmin} className="grid gap-1"><input name="id" type="hidden" value={g.id}/><label className="text-xs"><input name="confirm" type="checkbox" required/> Confirmar cancelación</label><button className="rounded border px-2 py-1 text-xs text-red-500">Cancelar solicitud</button></form></div>
           </article>
         })}
+      {archived.length>0&&<details><summary className="cursor-pointer text-sm">Historial público vencido o cancelado ({archived.length})</summary>{archived.map(g=><p key={g.id} className="mt-2 text-xs text-muted-foreground">{g.id.slice(0,8).toUpperCase()} · {g.payload.remitente_nombre} · {g.cancelled_at?'Cancelado':'Vencido'}</p>)}</details>}
       </section>
+      {cancelResult&&<p role="status" className="text-sm">{cancelResult==='ok'?'Pre-registro cancelado. Cupo liberado.':'No se pudo cancelar.'}</p>}
       {settings?.data&&<details id="catalogo-fob" open={params.fobopen==='1'||params.fobsaved==='1'||params.foberror==='1'||!!search||catalogPage>1?true:undefined} className="rounded-xl border border-border bg-card p-4"><summary className="cursor-pointer font-semibold">Catálogo privado de valores FOB sugeridos {!search&&<span className="text-muted-foreground">({catalogCount})</span>}</summary><div className="mt-4 grid gap-3">
         <p className="text-sm text-muted-foreground">Valores referenciales por unidad, no sustituyen la declaración del cliente. Los valores fuera del rango se revisan.</p>
         {params.foberror==='1'&&<p className="text-sm text-destructive">No se pudo guardar el cambio.</p>}{params.fobsaved==='1'&&<p className="text-sm text-green-500">Cambios guardados.</p>}
@@ -94,16 +101,15 @@ export default async function Page({searchParams}:PageProps<'/encomiendas/pre-re
             p.destinatario_nombre,
             <div key="d" className="grid gap-1"><span>{[p.destinatario_ciudad, p.destinatario_estado].filter(Boolean).join(', ') || '—'}</span>{p.delivery_mode==='DOOR'&&<span className="text-xs font-semibold text-amber-500">Puerta a puerta · Premium</span>}</div>,
             p.cantidad_paquetes ?? '—',
-            <StatusBadge key="s" status={p.estado} />,
-            p.estado === 'Pendiente' ? (
-              <Link
-                key="a"
+            <div key="s" className="grid gap-1"><StatusBadge status={p.estado==='Pendiente'&&p.expires_at&&Date.parse(p.expires_at)<=Date.now()?'Vencido':p.estado}/>{p.estado==='Pendiente'&&p.expires_at&&<span className="text-xs text-muted-foreground">Vence {new Date(p.expires_at).toLocaleString('es-PE',{timeZone:'America/Lima'})}</span>}</div>,
+            p.estado === 'Pendiente' && (!p.expires_at||Date.parse(p.expires_at)>Date.now()) ? (
+              <div key="a" className="grid gap-2"><Link
                 href={`/encomiendas/nueva?pre=${p.id}`}
                 className={buttonVariants({ size: 'sm' })}
               >
                 <ArrowRightLeft aria-hidden="true" />
                 Convertir
-              </Link>
+              </Link><form action={cancelShipping} className="grid gap-1"><input name="id" type="hidden" value={p.id}/><input name="mode" type="hidden" value="admin"/><label className="text-xs"><input name="confirm" type="checkbox" required/> Confirmar cancelación</label><button className="rounded border px-2 py-1 text-xs text-red-500">Cancelar</button></form></div>
             ) : p.encomienda_id ? (
               <Link
                 key="a"

@@ -21,6 +21,7 @@ export type PartyData = {
 }
 
 export type Preregistro = PartyData & {
+  expires_at?: string
   registered_agent_id?: string|null
   agent_client_id?: string|null
   user_id?: string

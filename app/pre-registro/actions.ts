@@ -10,7 +10,7 @@ import { ValidationError, type FormState } from '@/lib/form-utils'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
-export type GuestFormState = FormState & { reference?: string }
+export type GuestFormState = FormState & { reference?: string; cancelCode?: string }
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -60,9 +60,10 @@ export async function createGuestPreregistro(_prev: GuestFormState, form: FormDa
     const ip=(reqHeaders.get('x-vercel-forwarded-for')??'unknown').split(',')[0].trim().slice(0,100)
     const ipHash=createHmac('sha256',key).update(ip).digest('hex')
     const {data,error}=await db.rpc('fivip_guest_intake',{p_key:key,p_payload:payload,p_ip_hash:ipHash})
+    if(error?.message.includes('FIVIP_PRE_LIMIT'))return {error:"Has alcanzado el máximo de 3 pre-registros activos. Cancela uno o entrega tu paquete para liberar un cupo."}
     if(error||typeof data?.reference!=='string')return {error:error?.code==='P0001'?'Demasiados intentos. Intenta más tarde.':'No pudimos guardar tu solicitud. Revisa los datos e inténtalo nuevamente.'}
     revalidatePath('/encomiendas/pre-registros')
-    return {error:null,reference:data.reference}
+    return {error:null,reference:data.reference,cancelCode:typeof data.cancel_code==='string'?data.cancel_code:undefined}
   } catch(e) {
     if(e instanceof ValidationError)return {error:e.message}
     return {error:'No pudimos guardar tu solicitud. Intenta nuevamente.'}
@@ -99,4 +100,16 @@ export async function saveFobSettings(form:FormData){
  const {data,error}=await db.from('fivip_fob_settings').update({warn_pct:warn,review_pct:review}).eq('id',1).select('id').maybeSingle()
  if(error||!data)redirect('/encomiendas/pre-registros?foberror=1')
  revalidatePath('/encomiendas/pre-registros');redirect('/encomiendas/pre-registros?fobsaved=1')
+}
+
+export async function cancelPublicPreregistro(_prev:{error:string|null;done?:boolean},form:FormData):Promise<{error:string|null;done?:boolean}>{
+ const db=await createClient(),key=process.env.FIVIP_GUEST_INTAKE_KEY,id=String(form.get('cancel_code')??'').trim();if(!db||!key||!uuid.test(id)||form.get('confirm')!=='on')return {error:'Ingresa el código privado y confirma la cancelación.'};
+ const r=await db.rpc('fivip_cancel_guest_preregistro',{p_key:key,p_id:id});if(r.error||r.data!==true)return {error:'No se encontró un pre-registro activo con ese código o ya fue convertido.'};revalidatePath('/encomiendas/pre-registros');return {error:null,done:true};
+}
+
+export async function cancelGuestAdmin(form:FormData){
+ const db=await createClient(),key=process.env.FIVIP_GUEST_INTAKE_KEY,id=String(form.get('id')??'');const back='/encomiendas/pre-registros?cancel=';
+ if(!db||!key||!uuid.test(id)||form.get('confirm')!=='on')redirect(back+'error');
+ const {data:{user}}=await db.auth.getUser();if(!user)redirect('/login');const a=await db.rpc('fivip_is_super_admin');if(a.error||a.data!==true)redirect(back+'error');
+ const r=await db.rpc('fivip_cancel_guest_preregistro',{p_key:key,p_id:id});revalidatePath('/encomiendas/pre-registros');redirect(back+(r.error||r.data!==true?'error':'ok'));
 }

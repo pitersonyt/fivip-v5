@@ -24,7 +24,7 @@ type Shipment = {
   estado_guia: string | null
 }
 
-export default async function MyShipments({searchParams}:{searchParams:Promise<{solicitud?:string}>}) {
+export default async function MyShipments({searchParams}:{searchParams:Promise<{solicitud?:string;cancel?:string}>}) {
   const db = await createClient()
   if (!db || !(await isCustomer(db))) redirect('/login')
   const [{ data, error }, demo, auth, packageDetails, shipping] = await Promise.all([
@@ -34,7 +34,8 @@ export default async function MyShipments({searchParams}:{searchParams:Promise<{
     db.rpc('fivip_my_shipment_package_details'),
     db.rpc('fivip_customer_shipping_context'),
   ])
-  const sent = (await searchParams).solicitud === 'enviada'
+  const params=await searchParams
+  const sent = params.solicitud === 'enviada'
   const rows = (data ?? []) as Shipment[]
   const doorstep = (shipping.data as ShippingContext | null)?.door_shipments ?? []
   const packages = (packageDetails.data ?? []) as {shipment_id:string;numero:number;peso_fisico:number;peso_facturable:number|null;ancho:number|null;largo:number|null;alto:number|null}[]
@@ -46,6 +47,7 @@ export default async function MyShipments({searchParams}:{searchParams:Promise<{
           <h1 className="flex items-center gap-3 text-2xl font-bold"><Package className="text-[#D4AF37]" /> Mis encomiendas</h1>
           {auth.data.user && <CustomerNotices userId={auth.data.user.id} />}
         </div>
+        {params.cancel&&<p role="status" className="rounded-xl border border-zinc-700 p-3 text-sm">{params.cancel==='ok'?'Pre-registro cancelado. Cupo liberado.':'No se pudo cancelar el pre-registro.'}</p>}
         {shipping.data && !shipping.error ? <ShippingRequest context={shipping.data as ShippingContext} sent={sent}/> : <p className="text-sm text-zinc-300">El cotizador no está disponible ahora.</p>}
         {!demo.error && demo.data === true && <ZoomDemo />}
         {error ? <p role="alert">No pudimos cargar tus envíos. <a className="underline" href="/cliente/encomiendas">Reintentar</a></p>
