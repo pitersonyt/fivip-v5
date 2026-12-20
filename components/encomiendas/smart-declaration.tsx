@@ -11,26 +11,56 @@ export function SmartDeclaration(){
  const [list,setList]=useState(''),[total,setTotal]=useState('')
  const [reviewItems,setReviewItems]=useState<string[]>([]),[needsReview,setNeedsReview]=useState(false)
  const [groups,setGroups]=useState<DeclarationRow[]>([]),[error,setError]=useState(''),[pending,setPending]=useState(false),[confirmed,setConfirmed]=useState(false)
- function edit(next:DeclarationRow[]){setRows(next);setGroups([]);setConfirmed(false);setNeedsReview(false);setError('')}
- async function distribute(){setPending(true);setError('');try{const r=await previewQuickDeclaration(list,total);if(r.rows.length){edit(r.rows);setReviewItems(r.reviewItems);setGroups(r.groups);setNeedsReview(r.needsReview)}else{setReviewItems([]);setGroups([]);setConfirmed(false)}setError(r.error)}catch{setError('No se pudo calcular. Intenta nuevamente.')}finally{setPending(false)}}
- async function group(){setPending(true);setError('');try{const r=await previewGroupedDeclaration(rows);setGroups(r.rows);setNeedsReview(r.needsReview);setError(r.error);setConfirmed(false)}catch{setError('No se pudo agrupar. Intenta nuevamente.')}finally{setPending(false)}}
- return <div className="grid gap-4 p-4">
+ const [showDetails,setShowDetails]=useState(false),[quickDirty,setQuickDirty]=useState(true)
+ const hasGroups=groups.length>0
+ const canEdit=mode==='individual'||(!quickDirty&&(!hasGroups||showDetails))
+ function edit(next:DeclarationRow[]){setRows(next);setGroups([]);setConfirmed(false);setNeedsReview(false);setReviewItems([]);setError('');setShowDetails(true)}
+ function invalidateQuick(){setQuickDirty(true);setGroups([]);setShowDetails(false);setReviewItems([]);setNeedsReview(false);setConfirmed(false);setError('')}
+ async function distribute(){
+  setPending(true);setError('');setConfirmed(false)
+  try{
+   const r=await previewQuickDeclaration(list,total)
+   if(r.rows.length){setRows(r.rows);setQuickDirty(false);setReviewItems(r.reviewItems);setGroups(r.groups);setNeedsReview(r.needsReview);setShowDetails(!r.groups.length)}
+   else{setQuickDirty(true);setReviewItems([]);setGroups([]);setShowDetails(false)}
+   setError(r.error)
+  }catch{setError('No se pudo calcular. Intenta nuevamente.')}
+  finally{setPending(false)}
+ }
+ async function group(){
+  setPending(true);setError('');setConfirmed(false)
+  try{const r=await previewGroupedDeclaration(rows);setGroups(r.rows);setNeedsReview(r.needsReview);setReviewItems(r.reviewItems);setError(r.error);if(r.rows.length)setShowDetails(false)}
+  catch{setError('No se pudo agrupar. Intenta nuevamente.')}
+  finally{setPending(false)}
+ }
+ return <fieldset disabled={pending} className="grid min-w-0 gap-4 p-4">
   <input type="hidden" name="declaration_mode" value="smart"/><input type="hidden" name="smart_rows" value={JSON.stringify(rows)}/>
-  <div className="grid grid-cols-2 gap-2">{(['individual','quick'] as const).map(m=><button type="button" key={m} onClick={()=>{setMode(m);setError('')}} className={button+(mode===m?' bg-[#D4AF37] !text-black':'')} aria-pressed={mode===m}>{m==='individual'?'Artículo por artículo':'Lista rápida'}</button>)}</div>
-  {mode==='quick'&&<div className="grid gap-2"><label className="text-sm font-semibold">Lista de artículos (cantidad y descripción)<textarea className="mt-1 min-h-28 w-full rounded-lg border border-input bg-card p-3 text-sm" value={list} maxLength={4000} onChange={e=>{setList(e.target.value.toUpperCase());setGroups([]);setReviewItems([]);setNeedsReview(false);setConfirmed(false)}} placeholder={'3 POLOS\n2 PANTALONES\n1 JUGUETE'}/></label><label className="text-sm font-semibold">Valor FOB total declarado (USD)<Input type="number" min="0.01" step="0.01" value={total} onChange={e=>{setTotal(e.target.value);setGroups([]);setReviewItems([]);setNeedsReview(false);setConfirmed(false)}}/></label><button type="button" className={button} onClick={distribute} disabled={pending}>Distribuir valor declarado</button><p className="text-xs text-muted-foreground">Revisa y ajusta los montos sugeridos. Los artículos sin referencia también se distribuyen de forma provisional para que puedas continuar.</p></div>}
-  {reviewItems.length>0&&<div role="status" className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm"><p className="font-semibold text-amber-400">Verificación de contenido</p><p className="mt-1">FIVIP comprobará las condiciones de envío de: {reviewItems.join(', ')}. Puedes continuar con el pre-registro.</p></div>}
-  <div className="grid gap-2">{rows.map((row,i)=><div key={i} className="grid grid-cols-[64px_minmax(0,1fr)_90px_28px] items-end gap-1.5 text-xs">
+  <div className="grid grid-cols-2 gap-2">{(['individual','quick'] as const).map(m=><button type="button" key={m} onClick={()=>{if(m!==mode){setMode(m);setError('');setConfirmed(false);if(m==='quick')invalidateQuick()}}} className={button+(mode===m?' bg-[#D4AF37] !text-black':'')} aria-pressed={mode===m}>{m==='individual'?'Artículo por artículo':'Lista rápida'}</button>)}</div>
+  {mode==='quick'&&<div className="grid gap-2">
+   <label className="text-sm font-semibold">Lista de artículos (cantidad y descripción)<textarea className="mt-1 min-h-28 w-full rounded-lg border border-input bg-card p-3 text-sm" value={list} maxLength={4000} onChange={e=>{setList(e.target.value.toUpperCase());invalidateQuick()}} placeholder={'3 POLOS\n2 PANTALONES\n1 JUGUETE'}/></label>
+   <label className="text-sm font-semibold">Valor FOB total declarado (USD)<Input type="number" min="0.01" step="0.01" value={total} onChange={e=>{setTotal(e.target.value);invalidateQuick()}}/></label>
+   <button type="button" className={button} onClick={distribute} disabled={pending}>{pending?'Procesando…':'Distribuir y agrupar declaración'}</button>
+  </div>}
+  {error&&<p role="alert" className="text-sm text-red-400">{error}</p>}
+  {hasGroups&&<section aria-label="Declaración agrupada" className="overflow-hidden rounded-xl border border-[#D4AF37]/40 bg-card">
+   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3"><h3 className="font-bold text-[#D4AF37]">Declaración agrupada</h3><span className="text-xs text-muted-foreground">{groups.length} de 10 líneas</span></div>
+   <div className="grid grid-cols-[42px_minmax(0,1fr)_90px] gap-2 bg-muted px-3 py-2 text-xs font-semibold"><span>Cant.</span><span>Descripción</span><span className="text-right">FOB USD</span></div>
+   {groups.map((r,i)=><div key={i} className="grid grid-cols-[42px_minmax(0,1fr)_90px] items-start gap-2 border-t border-border px-3 py-2.5 text-xs sm:text-sm"><span className="font-medium tabular-nums">{r.cantidad}</span><span className="break-words">{r.descripcion}</span><span className="text-right font-medium tabular-nums">{r.valor}</span></div>)}
+   <div className="flex items-center justify-between gap-2 border-t border-[#D4AF37]/40 bg-[#D4AF37]/10 p-3 text-sm font-bold"><span>FOB TOTAL</span><span className="tabular-nums text-[#D4AF37]">USD {declarationTotal(rows).toFixed(2)}</span></div>
+  </section>}
+  {hasGroups&&mode==='quick'&&<button type="button" className={button} aria-expanded={showDetails} onClick={()=>setShowDetails(v=>!v)}>{showDetails?'Ocultar artículos individuales':'Ver y editar artículos individuales ('+rows.length+')'}</button>}
+  {canEdit&&<div className="grid gap-3">
+   <div className="grid gap-2">{rows.map((row,i)=><div key={i} className="grid grid-cols-[56px_minmax(0,1fr)_80px_28px] items-end gap-1.5 text-xs sm:grid-cols-[64px_minmax(0,1fr)_90px_28px]">
    {(['cantidad','descripcion','valor'] as const).map(k=><label key={k} className="min-w-0">{i===0&&(k==='cantidad'?'Piezas':k==='descripcion'?'Artículo':'FOB USD')}<Input aria-label={k+' '+(i+1)} type={k==='descripcion'?'text':'number'} min={k==='valor'?'0.01':'1'} step={k==='valor'?'0.01':'1'} maxLength={k==='descripcion'?70:undefined} value={row[k]} onChange={e=>edit(rows.map((r,n)=>n===i?{...r,[k]:k==='descripcion'?e.target.value.toUpperCase():e.target.value}:r))}/></label>)}
    <button type="button" aria-label={'Eliminar artículo '+(i+1)} disabled={rows.length===1} onClick={()=>edit(rows.filter((_,n)=>n!==i))} className="h-9 rounded border border-border text-lg">×</button>
-  </div>)}</div>
-  <button type="button" className={button} disabled={rows.length>=40} onClick={()=>edit([...rows,emptyRow()])}>+ Agregar artículo</button>
-  <div className="flex items-center justify-between rounded-lg bg-muted p-3 text-sm font-bold"><span>FOB TOTAL</span><span>USD {declarationTotal(rows).toFixed(2)}</span></div>
-  <button type="button" className={button} onClick={group} disabled={pending}>{pending?'Procesando…':'Ver declaración agrupada'}</button>
-  {error&&<p role="alert" className="text-sm text-red-400">{error}</p>}
-  {groups.length>0&&<div className="grid gap-2 rounded-lg border border-border p-3 text-sm"><p className="font-bold">{groups.length} de 10 líneas de declaración</p>{groups.map((r,i)=><div key={i} className="flex justify-between gap-2 border-t border-border pt-2"><span>{r.cantidad} × {r.descripcion}</span><span className="shrink-0">USD {r.valor}</span></div>)}</div>}
-  {groups.length>0&&needsReview&&<p className="rounded-lg border border-amber-500/50 p-3 text-sm text-amber-400">Puedes enviar el pre-registro. FIVIP revisará la declaración antes de confirmar el envío.</p>}
-  <label className="flex items-start gap-2 text-sm"><input name="fob_confirmed" type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} required disabled={!groups.length||pending} className="mt-1 accent-[#D4AF37]"/><span>Confirmo los artículos, cantidades y el valor FOB total declarado.</span></label>
- </div>
+   </div>)}</div>
+   <button type="button" className={button} disabled={rows.length>=40} onClick={()=>edit([...rows,emptyRow()])}>+ Agregar artículo</button>
+   {!hasGroups&&<div className="flex items-center justify-between rounded-lg bg-muted p-3 text-sm font-bold"><span>FOB TOTAL</span><span>USD {declarationTotal(rows).toFixed(2)}</span></div>}
+   {!hasGroups&&<button type="button" className={button} onClick={group} disabled={pending}>{pending?'Procesando…':'Agrupar declaración'}</button>}
+  </div>}
+  {reviewItems.length>0&&<div role="status" className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm"><p className="font-semibold text-amber-400">Verificación de contenido</p><p className="mt-1">FIVIP comprobará las condiciones de envío de: {reviewItems.join(', ')}. Puedes continuar con el pre-registro.</p></div>}
+  {hasGroups&&needsReview&&reviewItems.length===0&&<p className="text-xs text-muted-foreground">FIVIP revisará la declaración antes de confirmar el envío.</p>}
+  <label className="flex items-start gap-2 text-sm"><input name="fob_confirmed" type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} required disabled={!hasGroups||pending} className="mt-1 accent-[#D4AF37]"/><span>Confirmo los artículos, cantidades y el valor FOB total declarado.</span></label>
+ </fieldset>
 }
 export function ElectronicDeclaration(){
  const select=(name:string,label:string,values:string[])=><label className="grid gap-1 text-sm">{label}<select required name={name} className="h-10 rounded-lg border border-input bg-card px-2"><option value="">Seleccionar</option>{values.map(v=><option key={v}>{v}</option>)}</select></label>
