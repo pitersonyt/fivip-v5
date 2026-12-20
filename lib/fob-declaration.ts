@@ -5,7 +5,7 @@ export type FobConfig={catalog:{name:string;category:string;unit_usd:number|stri
 export type DeclarationMeta={kind:'general'|'electronic';detail:DeclarationRow[];review:'normal'|'warn'|'review';referenceTotal?:number;reasons:string[];electronic?:Record<string,string>}
 const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim()
 const electronic=/\b(CELULAR(?:ES)?|SMARTPHONES?|IPHONES?|TELEFONO(S)?|MACBOOK(S)?|LAPTOPS?|TABLETS?|COMPUTADORAS?|NOTEBOOKS?|CONSOLA(S)?|TELEVISOR(?:ES)?|MONITOR(?:ES)?|IPADS?)\b/
-const sensitive=/\b(MEDICINA(S)?|MEDICAMENTO(S)?|PASTILLA(S)?|BATERIA(S)?|PILA(S)?|PERFUME(S)?|AEROSOL(ES)?|LIQUIDO(S)?|ALIMENTO(S)?|VIDRIO(S)?|FRAGIL(ES)?)\b/
+const sensitive=/\b(MEDICINA(S)?|MEDICAMENTO(S)?|PASTILLA(S)?|BATERIA(S)?|PILA(S)?|PERFUME(S)?|AEROSOL(ES)?|LIQUIDO(S)?|ALIMENTO(S)?|GALLETAS?|CHOCOLATES?|SNACKS?|GOLOSINAS?|DULCES?|COMIDA(S)?|FLORES?|PLANTAS?|SEMILLAS?|MAQUILLAJE(S)?|COSMETICO(S)?|CREMA(S)?|VIDRIO(S)?|FRAGIL(ES)?)\b/
 function matched(desc:string,c:FobConfig){
  const d=normalize(desc)
  return [...c.catalog].sort((a,b)=>b.name.length-a.name.length).find(a=>{
@@ -20,14 +20,31 @@ function clean(q:unknown,d:unknown):Pick<DeclarationRow,'cantidad'|'descripcion'
  if(electronic.test(normalize(descripcion)))throw new ValidationError('Los dispositivos electrónicos se registran por separado.')
  return {cantidad,descripcion}
 }
+export function needsItemReview(desc:string,c:FobConfig){
+ return !matched(desc,c)||sensitive.test(normalize(desc))
+}
+function fallbackCategory(desc:string){
+ const d=normalize(desc)
+ if(/\b(FLORES?|PLANTAS?|SEMILLAS?)\b/.test(d))return 'FLORES Y PLANTAS'
+ if(/\b(GALLETAS?|CHOCOLATES?|SNACKS?|GOLOSINAS?|DULCES?|ALIMENTO(S)?|COMIDA(S)?)\b/.test(d))return 'ALIMENTOS'
+ if(/\b(MAQUILLAJE(S)?|COSMETICO(S)?|CREMA(S)?|PERFUME(S)?)\b/.test(d))return 'COSMÉTICOS Y CUIDADO PERSONAL'
+ if(/\b(JUGUETES?|MUNECAS?|PELUCHE(S)?)\b/.test(d))return 'JUGUETES'
+ if(/\b(ACCESORIO(S)?)\b/.test(d))return 'ACCESORIOS'
+ if(/\b(MEDICINA(S)?|MEDICAMENTO(S)?|PASTILLA(S)?)\b/.test(d))return 'MEDICAMENTOS'
+ return 'OTROS ARTÍCULOS'
+}
 export function distributeQuick(list:string,total:string,c:FobConfig):DeclarationRow[]{
  if(list.length>4000)throw new ValidationError('La lista es demasiado larga.')
  const lines=list.split(/[\n;,]+/).map(s=>s.trim()).filter(Boolean)
  if(!lines.length||lines.length>40)throw new ValidationError('Incluye entre 1 y 40 artículos.')
- const items=lines.map(line=>{const m=line.match(/^(\d+)\s*(?:[x×]\s*)?\s+(.+)$/i);if(!m)throw new ValidationError('Escribe cantidad y artículo, por ejemplo: 3 POLOS.');return clean(m[1],m[2])})
+ const items=lines.map(line=>{const m=line.match(/^(\d+)(?:\s*[x×]\s*|\s+)(.+)$/i);if(!m)throw new ValidationError('Escribe cantidad y artículo, por ejemplo: 3 POLOS.');return clean(m[1],m[2])})
  const matches=items.map(r=>matched(r.descripcion,c))
- if(matches.some((m,i)=>!m||sensitive.test(normalize(items[i].descripcion))))throw new ValidationError('Hay artículos sin referencia o especiales. Usa el modo individual y declara el valor de cada artículo.')
- const weights=items.map((r,i)=>Number(r.cantidad)*Number(matches[i]!.unit_usd))
+ // Unknown articles receive a provisional allocation using the median active reference.
+ // This is a distribution weight only; no inferred customs valuation is approved.
+ const prices=c.catalog.map(item=>Number(item.unit_usd)).filter(v=>Number.isFinite(v)&&v>0).sort((a,b)=>a-b)
+ const mid=Math.floor(prices.length/2)
+ const fallback=prices.length?(prices.length%2?prices[mid]:(prices[mid-1]+prices[mid])/2):1
+ const weights=items.map((r,i)=>Number(r.cantidad)*(matches[i]?Number(matches[i]!.unit_usd):fallback))
  const sum=weights.reduce((a,b)=>a+b,0), cents=money(total)
  if(cents<items.length||!Number.isFinite(sum)||sum<=0)throw new ValidationError('El FOB no permite repartir un valor positivo a todos los artículos.')
  // Reserve one cent for every row, then allocate the balance by largest remainder.
@@ -48,9 +65,9 @@ export function groupDeclaration(raw:unknown,c:FobConfig){
  for(const row of detail){
   const item=matched(row.descripcion,c),qty=Number(row.cantidad),cents=money(row.valor)
   total+=cents
-  if(!item||sensitive.test(normalize(row.descripcion))){review='review';reasons.add('ARTÍCULO ESPECIAL O SIN REFERENCIA: '+row.descripcion)}
+  if(needsItemReview(row.descripcion,c)){review='review';reasons.add('ARTÍCULO ESPECIAL O SIN REFERENCIA: '+row.descripcion)}
   if(item){const expected=Number(item.unit_usd)*qty*100;reference+=expected;const diff=Math.abs(cents-expected)/expected*100;assess(diff);if(diff>warn)reasons.add('REVISAR VALOR: '+row.descripcion)}
-  const category=item?.category??''
+  const category=item?.category??fallbackCategory(row.descripcion)
   let group=groups.find(g=>g.category===category&&category&&((category+' ('+[...new Set([...g.names,row.descripcion])].join(', ')+')').length<=105))
   if(!group){group={category,names:[],qty:0,cents:0};groups.push(group)}
   if(!group.names.includes(row.descripcion))group.names.push(row.descripcion)
