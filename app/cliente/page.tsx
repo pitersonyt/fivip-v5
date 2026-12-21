@@ -213,6 +213,7 @@ const remainingDays = validExpiry
           <p className="mt-3 text-xs text-zinc-400">
             Puntos de prueba sin valor monetario.
           </p>
+          <a href="/cliente/puntos" className="mt-4 flex min-h-11 items-center justify-center rounded-lg border border-[#D4AF37]/50 px-3 text-sm font-bold text-[#D4AF37]">Ver FIVIP Points →</a>
 
         </section>
 

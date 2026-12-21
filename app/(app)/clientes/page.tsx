@@ -190,7 +190,7 @@ export default async function ClientesPage({
   return (
     <div className="flex flex-col gap-6">
 
-      <header className="flex items-center justify-between">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm text-muted-foreground">
             FIVIP PRO V6 / SUPER ADMIN
@@ -205,7 +205,7 @@ export default async function ClientesPage({
           </p>
         </div>
 
-        <a href="/clientes/membresias" className="inline-flex items-center gap-2 rounded-lg border border-[#D4AF37]/50 px-3 py-2 text-sm font-semibold text-[#D4AF37]"><Crown size={18}/> Vencimientos Premium</a>
+        <div className="flex flex-wrap gap-2"><a href="/clientes/puntos" className="inline-flex items-center gap-2 rounded-lg border border-[#D4AF37]/50 px-3 py-2 text-sm font-semibold text-[#D4AF37]"><Wallet size={18}/> Solicitudes FP</a><a href="/clientes/membresias" className="inline-flex items-center gap-2 rounded-lg border border-[#D4AF37]/50 px-3 py-2 text-sm font-semibold text-[#D4AF37]"><Crown size={18}/> Vencimientos Premium</a></div>
       </header>
 
       <section className="grid gap-4 sm:grid-cols-3">
