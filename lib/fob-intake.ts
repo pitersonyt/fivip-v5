@@ -26,18 +26,17 @@ export async function prepareAuthenticatedPackages(form:FormData){
  const detail:ReturnType<typeof groupDeclaration>['meta']['detail']=[]
  let electronicResult:ReturnType<typeof electronicDeclaration>|undefined
  const packages=raw.map((r,i)=>{
-  const dimensions=Object.fromEntries(['peso','ancho','largo','alto'].map(k=>{
-   const v=Number(r?.[k]);if(!Number.isFinite(v)||v<=0||v>500||Math.abs(v*100-Math.round(v*100))>1e-6)throw new ValidationError('Revisa las medidas y peso de cada paquete.');return [k,v]}))
+  if(!r||typeof r!=='object'||Array.isArray(r))throw new ValidationError('Revisa los datos de los paquetes.')
   if(electronic){
    electronicResult=electronicDeclaration(form)
    const meta=declarationMeta(electronicResult.contenido_declarado)!
-   return {...dimensions,fob:electronicResult.valor_fob,contenido:meta.detail[0].descripcion}
+   return {fob:electronicResult.valor_fob,contenido:meta.detail[0].descripcion}
   }
   const grouped=groupDeclaration(readRows(form,'pkg_'+i+'_'),config!)
   detail.push(...grouped.meta.detail.map(r=>({...r,paquete:i+1})))
   if(grouped.total>100000)throw new ValidationError('El FOB de un paquete supera el límite permitido.')
   const summary=grouped.meta.detail.map(r=>r.cantidad+' × '+r.descripcion).join(', ')
-  return {...dimensions,fob:grouped.total,contenido:summary.length>200?summary.slice(0,196)+' ...':summary}
+  return {fob:grouped.total,contenido:summary.length>200?summary.slice(0,196)+' ...':summary}
  })
  let declaration:ReturnType<typeof electronicDeclaration>|undefined=electronicResult
  if(!declaration){

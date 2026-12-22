@@ -15,7 +15,7 @@ export async function submitAgentShipping(_prev:{error:string|null},form:FormDat
  try{prepared=await prepareAuthenticatedPackages(form)}catch(e){return {error:e instanceof ValidationError?e.message:'Revisa la declaración y los paquetes.'}}
  const {error}=await db.rpc('fivip_agent_submit_shipping',{p_details:{...details,...prepared.details},p_packages:prepared.packages})
  if(error?.message.includes('FIVIP_PRE_LIMIT'))return {error:"Has alcanzado el máximo de 3 pre-registros activos. Cancela uno o entrega tu paquete para liberar un cupo."};
-  if(error)return {error:error.code==='42501'?'Entrega a domicilio: confirma el correo de un cliente Premium activo.':'No se pudo registrar. Revisa datos, peso y destino.'}
+  if(error)return {error:error.code==='42501'?'Entrega a domicilio: confirma el correo de un cliente Premium activo.':'No se pudo registrar. Revisa datos, contenido y destino.'}
  revalidatePath('/agente/encomiendas');revalidatePath('/encomiendas/pre-registros')
  redirect('/agente/encomiendas?solicitud=enviada')
 }

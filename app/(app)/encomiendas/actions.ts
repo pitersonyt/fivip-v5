@@ -288,6 +288,9 @@ export async function createShipment(_prev: FormState, formData: FormData): Prom
       observaciones: limited(formData, 'observaciones'),
       ...shipmentTotals(packages),
     }
+    if (preregistroId && packages.some(p=>!p.peso_fisico || !p.ancho || !p.largo || !p.alto)) {
+      throw new ValidationError('Ingresa el peso y las medidas reales de todos los paquetes antes de convertir el pre-registro.')
+    }
     if (formData.get('reception_qr')==='1' && (!preregistroId || !shipment.fecha_recepcion || shipment.estado!=='Recibida' || packages.some(p=>!p.peso_fisico || !p.ancho || !p.largo || !p.alto))) {
       throw new ValidationError('Confirma la recepción, fecha, peso y medidas físicas de cada paquete.')
     }

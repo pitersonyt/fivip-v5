@@ -25,7 +25,7 @@ export type Preregistro = PartyData & {
   registered_agent_id?: string|null
   agent_client_id?: string|null
   user_id?: string
-  customer_packages?: {peso:number; ancho:number; largo:number; alto:number; fob:number; contenido:string}[] | null
+  customer_packages?: {peso:number|null; ancho:number|null; largo:number|null; alto:number|null; fob:number; contenido:string}[] | null
   id: string
   codigo_env: string | null
   cantidad_paquetes: number | null

@@ -20,7 +20,7 @@ function measures(row: PackageRow) {
 
 export function PackageList({
   initialCount = 1,
-  initialMeasures,
+  requireMeasures = false,
   initialCustomer,
   onCountChange,
   quoteRate = null,
@@ -28,7 +28,7 @@ export function PackageList({
 }: {
   members: {cliente:string; nombre:string; disponibles:number}[] | null
   initialCount?: number
-  initialMeasures?: {peso:number;ancho:number;largo:number;alto:number}[] | null
+  requireMeasures?: boolean
   initialCustomer?: string
   onCountChange?: (count: number) => void
   quoteRate?: ShipmentQuoteRate | null
@@ -36,7 +36,7 @@ export function PackageList({
   const baseId = useId()
   const start = Math.min(Math.max(initialCount, 1), MAX_PACKAGES)
   const [nextKey, setNextKey] = useState(start)
-  const [rows, setRows] = useState<PackageRow[]>(() => Array.from({ length: start }, (_, i) => { const r=initialMeasures?.[i]; return r ? {key:i,peso:String(r.peso),ancho:String(r.ancho),largo:String(r.largo),alto:String(r.alto)} : emptyRow(i) }))
+  const [rows, setRows] = useState<PackageRow[]>(() => Array.from({ length: start }, (_, i) => emptyRow(i)))
 
   const update = (key: number, field: Dimension) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setRows((list) => list.map((row) => (row.key === key ? { ...row, [field]: e.target.value } : row)))
@@ -56,7 +56,8 @@ export function PackageList({
   const total = (key: 'fisico' | 'volumetrico' | 'facturable') =>
     computed.some((m) => m[key] !== null) ? computed.reduce((acc, m) => acc + (m[key] ?? 0), 0) : null
 
-  const billedTotal = total('facturable')
+  const allMeasured=rows.every(r=>Number(r.peso)>0&&Number(r.ancho)>0&&Number(r.largo)>0&&Number(r.alto)>0)
+  const billedTotal = requireMeasures&&!allMeasured?null:total('facturable')
   const [customer, setCustomer] = useState(initialCustomer && members?.some(m=>m.cliente===initialCustomer) ? initialCustomer : '')
   const member = members?.find(m => m.cliente === customer)
   const discount = Math.min(billedTotal ?? 0, member?.disponibles ?? 0)
@@ -108,7 +109,8 @@ export function PackageList({
                     name={`${field}_${row.key}`}
                     label={`${field[0].toUpperCase()}${field.slice(1)} cm`}
                     type="number"
-                    min={0}
+                    min={requireMeasures?0.1:0}
+                    required={requireMeasures}
                     step="0.1"
                     inputMode="decimal"
                     value={row[field]}
@@ -120,7 +122,7 @@ export function PackageList({
                   name={`peso_${row.key}`}
                   label="Peso físico kg"
                   type="number"
-                  min={0}
+                  min={requireMeasures?0.01:0}
                   step="0.01"
                   inputMode="decimal"
                   required

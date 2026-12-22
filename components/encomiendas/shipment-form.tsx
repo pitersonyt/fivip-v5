@@ -60,8 +60,8 @@ export function ShipmentForm({
         />
 
         <FormSection title="Paquetes" description="Medidas en centímetros y pesos en kilogramos.">
-          {preregistro?.customer_packages && <p className="text-sm text-amber-500 sm:col-span-2 lg:col-span-3">{preregistro.registered_agent_id?'Solicitud de agente.':'Solicitud del cliente.'} Comprueba cada peso, medida y valor declarado antes de confirmar.</p>}
-          <PackageList initialMeasures={preregistro?.customer_packages} initialCustomer={preregistro?.customer_packages ? (preregistro.registered_agent_id ? preregistro.agent_client_id??undefined : preregistro.user_id) : undefined} members={members} initialCount={initialPackages} onCountChange={setPackageCount} quoteRate={quoteRate} />
+          {preregistro && <p className="text-sm text-amber-500 sm:col-span-2 lg:col-span-3">Pre-registro recibido. Ingresa el peso y las medidas reales de cada paquete y comprueba el contenido antes de confirmar.</p>}
+          <PackageList requireMeasures={Boolean(preregistro)} initialCustomer={preregistro?.customer_packages ? (preregistro.registered_agent_id ? preregistro.agent_client_id??undefined : preregistro.user_id) : undefined} members={members} initialCount={initialPackages} onCountChange={setPackageCount} quoteRate={quoteRate} />
         </FormSection>
 
         <FormSection title="Contenido" description="Líneas de mercadería para la declaración jurada.">
