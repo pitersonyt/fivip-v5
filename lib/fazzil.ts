@@ -13,6 +13,7 @@ export function fazzilDate(value: string) {
 }
 export function fazzilStatus(row: {status:string;expires_at:string|null;plan:string}, premium = true) {
   if(row.status==='PENDING') return 'Pendiente de revisión'
+  if(row.status==='CANCELLED')return 'Anulada por el cliente'
   if(row.status==='REJECTED') return 'No aprobada'
   if(row.plan==='PREMIUM'&&!premium) return 'Beneficio no vigente'
   if(row.status==='ASSIGNED')return 'Asignada · inicio por confirmar'
