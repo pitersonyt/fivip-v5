@@ -172,7 +172,7 @@ const remainingDays = validExpiry
               <div className="rounded-lg border border-zinc-700 p-3">
                 <p className="flex items-center gap-2 text-sm font-bold"><Tv className="h-4 w-4 text-[#D4AF37]"/> FAZZIL TV incluido</p>
                 <p className="mt-1 text-xs text-zinc-300">Sin costo adicional con Premium.</p>
-                <a href="https://wa.me/51903471428?text=Hola%20FIVIP%2C%20quiero%20solicitar%20la%20activacion%20de%20FAZZIL%20TV%20con%20mi%20membresia%20Premium." target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[#D4AF37]">Solicitar activación →</a>
+                <a href="/cliente/fazzil" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[#D4AF37]">Solicitar activación →</a>
               </div>
               <div className="rounded-lg border border-zinc-700 p-3">
                 <p className="flex items-center gap-2 text-sm font-bold"><Package className="h-4 w-4 text-[#D4AF37]"/> Encomiendas</p>
@@ -229,6 +229,12 @@ const remainingDays = validExpiry
                 <Icon className="h-8 w-8 text-[#D4AF37]" />
                 <span className="text-center text-sm font-semibold">{name}</span>
                 <span className="text-xs text-[#D4AF37]">Mis beneficios →</span>
+              </a>
+            ) : name === 'FAZZIL TV' ? (
+              <a key={name} href="/cliente/fazzil" className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-[#D4AF37]/50 bg-[#292216] p-3 sm:p-4 md:min-h-36">
+                <Icon className="h-8 w-8 text-[#D4AF37]" />
+                <span className="text-center text-sm font-semibold">{name}</span>
+                <span className="text-xs text-[#D4AF37]">Mis suscripciones →</span>
               </a>
             ) : name === 'Encomiendas' ? (
               <a key={name} href="/cliente/encomiendas" className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-[#D4AF37]/50 bg-[#292216] p-3 sm:p-4 md:min-h-36">

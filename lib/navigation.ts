@@ -69,6 +69,7 @@ export const entretenimientoNav: NavItem = {
   icon: Tv,
   children: [
     { title: 'Panel de Entretenimiento', href: '/entretenimiento', icon: Gauge, exact: true },
+    { title: 'FAZZIL TV · Solicitudes', href: '/entretenimiento/fazzil', icon: Repeat },
     { title: 'Clientes', href: '/entretenimiento/clientes', icon: UserRound },
     { title: 'Cuentas', href: '/entretenimiento/cuentas', icon: KeyRound },
     { title: 'Suscripciones', href: '/entretenimiento/suscripciones', icon: Repeat },

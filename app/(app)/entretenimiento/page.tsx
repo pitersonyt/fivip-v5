@@ -14,10 +14,10 @@ export default function Page() {
       config={entretenimientoPanel}
       section={entretenimientoNav}
       actions={
-        <Link href={NEW_SUBSCRIPTION_HREF} className={buttonVariants()}>
+        <><Link href="/entretenimiento/fazzil" className={buttonVariants()}>Administrar FAZZIL TV</Link><Link href={NEW_SUBSCRIPTION_HREF} className={buttonVariants()}>
           <Plus aria-hidden="true" />
           Nueva suscripción
-        </Link>
+        </Link></>
       }
     />
   )
