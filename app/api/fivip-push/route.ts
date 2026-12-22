@@ -1,4 +1,5 @@
 import { createECDH, createPrivateKey, sign, timingSafeEqual, randomBytes, hkdfSync, createCipheriv } from 'node:crypto'
+import {safeFazzilLink} from '@/lib/fazzil-links'
 export const runtime = 'nodejs'
 
 function equal(a:string,b:string){const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y)}
@@ -39,7 +40,7 @@ export async function POST(req:Request){
   if(notice!==undefined){
    if(typeof notice?.title!=='string'||typeof notice?.body!=='string'||typeof p256dh!=='string'||typeof auth!=='string')return Response.json({error:'invalid notice'},{status:400})
    const allowed=['/agente/comisiones','/empresa/comisiones','/cliente/solicitudes','/cliente/encomiendas','/empresa/remesas/solicitudes','/entretenimiento/fazzil','/cliente/fazzil','/empresa/deudas','/empresa/billeteras','/agente/billetera','/agente/remesas','/remittances/historial','/clientes','/empresa']
-   const payload={title:notice.title.slice(0,120),body:notice.body.slice(0,300),id:String(notice.id??'').slice(0,80),url:allowed.includes(notice.url)?notice.url:'/'}
+   const payload={title:notice.title.slice(0,120),body:notice.body.slice(0,300),id:String(notice.id??'').slice(0,80),url:safeFazzilLink(notice.url)??(allowed.includes(notice.url)?notice.url:'/')}
    body=Uint8Array.from(encryptPush(payload,p256dh,auth))
    headers['Content-Encoding']='aes128gcm';headers['Content-Type']='application/octet-stream'
   }

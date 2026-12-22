@@ -1,5 +1,6 @@
 'use server'
 
+import {safeFazzilLink} from '@/lib/fazzil-links'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 
@@ -14,6 +15,7 @@ export async function signIn(
 
   const email = String(formData.get('email') ?? '').trim()
   const password = String(formData.get('password') ?? '')
+  const next=formData.get('next')
 
   if (!email || !password) {
     return {
@@ -54,7 +56,7 @@ export async function signIn(
   }
 
    if (isAdmin === true) {
-    redirect('/dashboard')
+    redirect(safeFazzilLink(next,'manager')??'/dashboard')
   }
   const { data: agents, error: agentError } =
     await supabase.rpc('fivip_my_agent_access')
@@ -85,7 +87,7 @@ export async function signIn(
     redirect('/empresa')
   }
 
-  redirect('/cliente')
+  redirect(safeFazzilLink(next,'customer')??'/cliente')
 }
 
 export async function signOut() {

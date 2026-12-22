@@ -1,4 +1,5 @@
 const allowedPaths = ['/agente/comisiones','/empresa/comisiones','/cliente/solicitudes','/cliente/encomiendas','/empresa/remesas/solicitudes','/entretenimiento/fazzil','/cliente/fazzil','/empresa/deudas','/empresa/billeteras','/agente/billetera','/agente/remesas','/remittances/historial','/clientes','/empresa','/']
+function safeNoticePath(path){return typeof path==='string'&&(allowedPaths.includes(path)||/^\/(entretenimiento|cliente)\/fazzil\?solicitud=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path))?path:'/'}
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()))
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
 self.addEventListener('push',event=>{
@@ -8,16 +9,16 @@ self.addEventListener('push',event=>{
  event.waitUntil(self.registration.showNotification(title,{
  body,icon:'/fivip-icon-192.png',tag:typeof data.id==='string'&&data.id?data.id:undefined,
  renotify:Boolean(typeof data.id==='string'&&data.id&&title.includes('PRUEBA')),
- data:{url:allowedPaths.includes(data.url)?data.url:'/'}
+ data:{url:safeNoticePath(data.url)}
  }))
 })
 self.addEventListener('notificationclick',event=>{
  event.notification.close()
  event.waitUntil((async()=>{
  const path=event.notification.data?.url
- const url=new URL(allowedPaths.includes(path)?path:'/',self.location.origin).href
+ const url=new URL(safeNoticePath(path),self.location.origin).href
  const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true})
- for(const client of windows){if(new URL(client.url).origin===self.location.origin){try{await client.navigate(url);await client.focus();return}catch{}}}
+ for(const client of windows){if(new URL(client.url).origin===self.location.origin){try{const navigated=await client.navigate(url);if(navigated){await navigated.focus();return}}catch{}}}
  await self.clients.openWindow(url)
  })())
 })

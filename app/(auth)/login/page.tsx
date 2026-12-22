@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 
 import { BrandLogo } from '@/components/brand-logo'
+import {safeFazzilLink} from '@/lib/fazzil-links'
 import { LoginForm } from '@/components/auth/login-form'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
 
@@ -30,7 +31,8 @@ const services = [
   { name: 'FIVIP POINTS', icon: Wallet },
 ]
 
-export default function LoginPage() {
+export default async function LoginPage({searchParams}:{searchParams:Promise<{next?:string}>}) {
+  const next=safeFazzilLink((await searchParams).next)
   return (
     <main className="fivip-responsive fivip-installed-screen min-h-dvh bg-[#101010] text-white">
 
@@ -147,7 +149,7 @@ export default function LoginPage() {
               ">
 
                 <LoginForm
-                  configured={isSupabaseConfigured()}
+                  configured={isSupabaseConfigured()} next={next??undefined}
                 />
 
               </div>

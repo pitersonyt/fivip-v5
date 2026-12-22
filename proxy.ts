@@ -1,4 +1,5 @@
 
+import {safeFazzilLink} from '@/lib/fazzil-links'
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
@@ -51,8 +52,13 @@ export async function proxy(request: NextRequest) {
 
   function redirectTo(path: string) {
     const destination = request.nextUrl.clone()
-    destination.pathname = path
-    destination.search = ''
+    const exact=safeFazzilLink(path)
+    destination.pathname = exact?exact.split('?')[0]:path
+    destination.search = exact?'?'+exact.split('?')[1]:''
+    if(path==='/login'){
+      const next=safeFazzilLink(request.nextUrl.pathname+request.nextUrl.search)
+      if(next)destination.searchParams.set('next',next)
+    }
 
     const redirectResponse = NextResponse.redirect(destination)
 
@@ -101,7 +107,7 @@ if (isAuthConfirm || isRegister || isRecovery) {
 
   if (isAdmin === true) {
     if (isLogin || pathname === '/') {
-      return redirectTo('/dashboard')
+      return redirectTo(isLogin?safeFazzilLink(request.nextUrl.searchParams.get('next'),'manager')??'/dashboard':'/dashboard')
     }
 
     return response
@@ -180,7 +186,7 @@ if (isAuthConfirm || isRegister || isRecovery) {
   }
 
   if ((isLogin && ['GET','HEAD'].includes(request.method)) || pathname === '/') {
-    return redirectTo('/cliente')
+    return redirectTo(isLogin?safeFazzilLink(request.nextUrl.searchParams.get('next'),'customer')??'/cliente':'/cliente')
   }
 
   if (isLogin) return response

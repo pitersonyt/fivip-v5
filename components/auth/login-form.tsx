@@ -10,11 +10,12 @@ import { Label } from '@/components/ui/label'
 
 const initialState: SignInState = { error: null }
 
-export function LoginForm({ configured }: { configured: boolean }) {
+export function LoginForm({ configured,next }: { configured: boolean;next?:string }) {
   const [state, formAction, pending] = useActionState(signIn, initialState)
 
   return (
     <form action={formAction} className="flex flex-col gap-5">
+      {next&&<input type="hidden" name="next" value={next}/>}
       {!configured && (
         <p role="status" className="rounded-md border border-chart-3/40 bg-chart-3/10 px-3 py-2 text-sm text-foreground">
           Supabase no está conectado. El inicio de sesión estará deshabilitado hasta agregar la integración.
