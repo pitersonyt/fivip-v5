@@ -1,13 +1,36 @@
 'use client'
 import {useEffect} from 'react'
 import {FIVIP_WORKER_PATH} from '@/lib/pwa-config'
+import {safeFazzilLink} from '@/lib/fazzil-links'
+const paths=new Set(['/agente/comisiones','/empresa/comisiones','/cliente/solicitudes','/cliente/encomiendas','/empresa/remesas/solicitudes','/entretenimiento/fazzil','/cliente/fazzil','/empresa/deudas','/empresa/billeteras','/agente/billetera','/agente/remesas','/remittances/historial','/clientes','/empresa','/'])
 export function PwaReceiver(){
  useEffect(()=>{
   if(!('serviceWorker' in navigator)||!window.isSecureContext)return
-  const register=()=>{void navigator.serviceWorker.register(FIVIP_WORKER_PATH,{scope:'/',updateViaCache:'none'}).catch(()=>{})}
+  let last=0
+  const register=()=>{
+   if(Date.now()-last<30000)return
+   last=Date.now()
+   void navigator.serviceWorker.register(FIVIP_WORKER_PATH,{scope:'/',updateViaCache:'none'}).catch(()=>{})
+  }
+  const resume=()=>{if(document.visibilityState==='visible')register()}
+  const onMessage=(event:MessageEvent)=>{
+   if(!(event.source instanceof ServiceWorker)||new URL(event.source.scriptURL).origin!==window.location.origin)return
+   if(event.data?.type!=='FIVIP_OPEN_NOTICE')return
+   const raw=event.data?.path
+   const path=safeFazzilLink(raw)??(typeof raw==='string'&&paths.has(raw)?raw:null)
+   if(path&&path!==window.location.pathname+window.location.search)window.location.assign(path)
+  }
+  navigator.serviceWorker.addEventListener('message',onMessage)
+  window.addEventListener('focus',resume)
+  document.addEventListener('visibilitychange',resume)
   if(document.readyState==='complete')register()
   else window.addEventListener('load',register,{once:true})
-  return()=>window.removeEventListener('load',register)
+  return()=>{
+   window.removeEventListener('load',register)
+   window.removeEventListener('focus',resume)
+   document.removeEventListener('visibilitychange',resume)
+   navigator.serviceWorker.removeEventListener('message',onMessage)
+  }
  },[])
  return null
 }

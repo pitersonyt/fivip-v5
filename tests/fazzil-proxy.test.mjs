@@ -5,6 +5,9 @@ import {createRequire} from 'node:module'
 const require=createRequire(import.meta.url)
 const ts=require('typescript')
 const {NextRequest}=require('next/server')
+const linkCode=ts.transpileModule(fs.readFileSync(new URL('../lib/fazzil-links.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
+const links={exports:{}}
+new Function('exports','module',linkCode)(links.exports,links)
 const source=fs.readFileSync(new URL('../proxy.ts',import.meta.url),'utf8')
 const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
 process.env.NEXT_PUBLIC_SUPABASE_URL='https://mock.invalid'
@@ -17,7 +20,7 @@ function proxyFor(role){
   from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:role==='no-profile'?null:{id:'test-user'},error:null})})})})
  }
  const mod={exports:{}}
- new Function('require','exports','module',code)(name=>name==='@supabase/ssr'?{createServerClient:()=>db}:require(name),mod.exports,mod)
+ new Function('require','exports','module',code)(name=>name==='@supabase/ssr'?{createServerClient:()=>db}:name==='@/lib/fazzil-links'?links.exports:require(name),mod.exports,mod)
  return mod.exports.proxy
 }
 const origin='https://fivip-pro-gestion.vercel.app'
@@ -42,4 +45,19 @@ test('unauthenticated, unconfirmed, missing-profile and noncustomer roles remain
   const result=await proxyFor(role)(request('/cliente/fazzil/acceso?id=example'))
   assert.equal(result.headers.get('location'),origin+path)
  }
+})
+
+test('notification links survive login, and only the appropriate role can resume them',async()=>{
+ const adminRoute='/entretenimiento/fazzil?solicitud=11111111-2222-4333-8444-555555555555'
+ const customerRoute=adminRoute.replace('entretenimiento','cliente')
+ const loggedOut=await proxyFor('anonymous')(request(adminRoute))
+ assert.equal(new URL(loggedOut.headers.get('location')).searchParams.get('next'),adminRoute)
+ const adminLogin=await proxyFor('admin')(request('/login?next='+encodeURIComponent(adminRoute)))
+ assert.equal(adminLogin.headers.get('location'),origin+adminRoute)
+ const customerLogin=await proxyFor('customer')(request('/login?next='+encodeURIComponent(customerRoute)))
+ assert.equal(customerLogin.headers.get('location'),origin+customerRoute)
+ const wrongRole=await proxyFor('customer')(request('/login?next='+encodeURIComponent(adminRoute)))
+ assert.equal(wrongRole.headers.get('location'),origin+'/cliente')
+ const external=await proxyFor('admin')(request('/login?next='+encodeURIComponent('https://evil.example')))
+ assert.equal(external.headers.get('location'),origin+'/dashboard')
 })
