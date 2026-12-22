@@ -79,7 +79,8 @@ if (isAuthConfirm || isRegister || isRecovery) {
   return response
 }
 
-  const isClientRoute = ['/cliente','/cliente/remesas','/cliente/encomiendas','/cliente/solicitudes','/cliente/tasas','/cliente/cuenta','/cliente/membresia'].includes(pathname)
+  // Customer screens are explicitly allowlisted; permissions are also checked on each page.
+  const isClientRoute = ['/cliente','/cliente/remesas','/cliente/encomiendas','/cliente/solicitudes','/cliente/tasas','/cliente/cuenta','/cliente/membresia','/cliente/fazzil','/cliente/fazzil/acceso'].includes(pathname)
 
   if (!user || userError) {
     if (isLogin) return response
