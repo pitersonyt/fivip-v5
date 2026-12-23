@@ -32,7 +32,7 @@ export function ShippingRequest({context,sent,agentMode=false,senderDefaults=emp
  const [agency,setAgency]=useState('')
  const [recipient,setRecipient]=useState({nombre:'',documento:'',telefono:''})
  const [deliveryAddress,setDeliveryAddress]=useState('')
- const [savedRecipients,setSavedRecipients]=useState(frequentRecipients)
+ const savedRecipients=frequentRecipients
  const [recipientId,setRecipientId]=useState('')
  const [saveRecipient,setSaveRecipient]=useState(false)
  const [recipientError,setRecipientError]=useState('')
@@ -56,7 +56,7 @@ export function ShippingRequest({context,sent,agentMode=false,senderDefaults=emp
   setRemoving(true);setRecipientError('')
   try{const result=await removeShippingRecipient(recipientId)
    if(result.error)setRecipientError(result.error)
-   else{setSavedRecipients(old=>old.filter(r=>r.id!==recipientId));setRecipientId('')}
+   else{setRecipientId('')}
   }catch{setRecipientError('No se pudo quitar el destinatario.')}finally{setRemoving(false)}
  }
  const agencies=context.agencies.filter(a=>a.estado===region && a.ciudad===city)
