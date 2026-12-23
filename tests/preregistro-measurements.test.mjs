@@ -55,7 +55,7 @@ test('customer sender defaults are account-scoped with a per-request override',(
  assert.match(page,/senderDefaults=\{senderDefaults\}/)
  assert.match(form,/Cambiar remitente/)
  assert.match(form,/Usar datos de mi cuenta/)
- assert.match(form,/readOnly=\{!agentMode&&!changingSender&&!!senderDefaults\[key\]\}/)
+ assert.match(form,/readOnly=\{!agentMode&&!changingSender&&!!senderDefaults\[key\]&&!/)
  assert.match(form,/agentMode\?emptySender:senderDefaults/)
  assert.doesNotMatch(form,/Agregar paquete/)
  assert.match(form,/1 paquete por pre-registro/)

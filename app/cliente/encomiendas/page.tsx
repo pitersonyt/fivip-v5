@@ -6,6 +6,7 @@ import CustomerNotices from '@/components/cliente/customer-notices'
 import { PickupPhoto } from '@/components/encomiendas/pickup-photo'
 import { DownloadShipmentReceipt } from '@/components/cliente/download-shipment-receipt'
 import { ShippingRequest, type ShippingContext } from '@/components/cliente/shipping-request'
+import { defaultSenderAddress,type ShippingRecipient } from '@/lib/shipping-recipients'
 import { ZoomTracking } from '@/components/cliente/zoom-tracking'
 
 export const dynamic = 'force-dynamic'
@@ -23,7 +24,7 @@ type Shipment = {
   estado_guia: string | null
 }
 
-export default async function MyShipments({searchParams}:{searchParams:Promise<{solicitud?:string;cancel?:string}>}) {
+export default async function MyShipments({searchParams}:{searchParams:Promise<{solicitud?:string;cancel?:string;destinatario?:string}>}) {
   const db = await createClient()
   if (!db || !(await isCustomer(db))) redirect('/login')
   const [{ data, error }, auth, packageDetails, shipping] = await Promise.all([
@@ -32,9 +33,11 @@ export default async function MyShipments({searchParams}:{searchParams:Promise<{
     db.rpc('fivip_my_shipment_package_details'),
     db.rpc('fivip_customer_shipping_context'),
   ])
-  const profile=auth.data.user?await db.from("customer_profiles").select("full_name,document_number,whatsapp,shipping_address").eq("id",auth.data.user.id).maybeSingle():null
+  const profile=auth.data.user?await db.from("customer_profiles").select("full_name,document_number,whatsapp,shipping_address,country").eq("id",auth.data.user.id).maybeSingle():null
+  const recipients=auth.data.user?await db.from("customer_shipping_recipients").select("id,name,document_number,phone,region,city,agency_id,delivery_mode,delivery_address").eq("owner_id",auth.data.user.id).order("name"):null
   const p=profile?.data
-  const senderDefaults={nombre:p?.full_name?.trim()??"",documento:p?.document_number?.trim()??"",telefono:p?.whatsapp?.trim()??"",direccion:p?.shipping_address?.trim()??""}
+  const address=p?.shipping_address?.trim()||""
+  const senderDefaults={nombre:p?.full_name?.trim()??"",documento:p?.document_number?.trim()??"",telefono:p?.whatsapp?.trim()??"",direccion:address||defaultSenderAddress(p?.country)}
   const params=await searchParams
   const sent = params.solicitud === 'enviada'
   const rows = (data ?? []) as Shipment[]
@@ -49,7 +52,7 @@ export default async function MyShipments({searchParams}:{searchParams:Promise<{
           {auth.data.user && <CustomerNotices userId={auth.data.user.id} />}
         </div>
         {params.cancel&&<p role="status" className="rounded-xl border border-zinc-700 p-3 text-sm">{params.cancel==='ok'?'Pre-registro cancelado. Cupo liberado.':'No se pudo cancelar el pre-registro.'}</p>}
-        {shipping.data && !shipping.error ? <ShippingRequest context={shipping.data as ShippingContext} sent={sent} senderDefaults={senderDefaults}/> : <p className="text-sm text-zinc-300">El cotizador no está disponible ahora.</p>}
+        {shipping.data && !shipping.error ? <ShippingRequest context={shipping.data as ShippingContext} sent={sent} senderDefaults={senderDefaults} suggestedAddress={!address} frequentRecipients={(recipients?.data??[]) as ShippingRecipient[]} recipientNotice={params.destinatario} recipientsUnavailable={!!recipients?.error}/> : <p className="text-sm text-zinc-300">El cotizador no está disponible ahora.</p>}
         {error ? <p role="alert">No pudimos cargar tus envíos. <a className="underline" href="/cliente/encomiendas">Reintentar</a></p>
           : !rows.length ? <div className="rounded-2xl border border-zinc-800 bg-[#202020] p-5">
             <p className="font-semibold">Aún no tienes envíos vinculados</p>
