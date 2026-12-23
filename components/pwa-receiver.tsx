@@ -2,7 +2,7 @@
 import {useEffect} from 'react'
 import {FIVIP_WORKER_PATH} from '@/lib/pwa-config'
 import {safeFazzilLink} from '@/lib/fazzil-links'
-const paths=new Set(['/agente/comisiones','/empresa/comisiones','/cliente/solicitudes','/cliente/encomiendas','/empresa/remesas/solicitudes','/entretenimiento/fazzil','/cliente/fazzil','/empresa/deudas','/empresa/billeteras','/agente/billetera','/agente/remesas','/remittances/historial','/clientes','/empresa','/'])
+const paths=new Set(['/agente/comisiones','/empresa/comisiones','/cliente/solicitudes','/cliente/encomiendas','/encomiendas/pre-registros','/empresa/remesas/solicitudes','/entretenimiento/fazzil','/cliente/fazzil','/empresa/deudas','/empresa/billeteras','/agente/billetera','/agente/remesas','/remittances/historial','/clientes','/empresa','/'])
 export function PwaReceiver(){
  useEffect(()=>{
   if(!('serviceWorker' in navigator)||!window.isSecureContext)return

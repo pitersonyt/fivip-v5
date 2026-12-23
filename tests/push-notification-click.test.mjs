@@ -56,3 +56,12 @@ test('Unsafe external destination is rejected before opening',async()=>{
  await makeWorker({openWindow:async url=>{opened=url;return {url}},matchAll:async()=>[]})('https://evil.example')
  assert.equal(opened,origin+'/')
 })
+
+test('Shipping pre-registration push opens the warehouse pre-registration list',async()=>{
+ let opened
+ await makeWorker({openWindow:async url=>{opened=url;return {url}},matchAll:async()=>[]})('/encomiendas/pre-registros')
+ assert.equal(opened,origin+'/encomiendas/pre-registros')
+ for(const file of ['../app/api/fivip-push/route.ts','../components/pwa-receiver.tsx']){
+  assert.ok(readFileSync(new URL(file,import.meta.url),'utf8').includes("'/encomiendas/pre-registros'"))
+ }
+})
