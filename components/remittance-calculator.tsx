@@ -892,6 +892,7 @@ export default function RemittanceCalculator({
           origin={origin}
           destination={destination}
           destinationCurrency={d?.currency_code ?? ''}
+          destinationCountry={d?.country_code ?? ''}
           destinationChannel={d?.channel_code ?? ''}
           customer={customer}
           premiumCustomers={premiumCustomers}

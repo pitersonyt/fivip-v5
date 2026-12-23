@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import { Copy } from 'lucide-react'
+import {adminDestinationMethods,beneficiaryExamples} from '@/lib/admin-beneficiary-example'
 
 export type RemittanceAccount = {
   id: string
@@ -49,6 +50,7 @@ export default function RemittanceDetails({
   origin,
   destination,
   destinationCurrency,
+  destinationCountry,
   destinationChannel,
   customer,
   premiumCustomers = [],
@@ -65,6 +67,7 @@ export default function RemittanceDetails({
   origin: string
   destination: string
   destinationCurrency: string
+  destinationCountry: string
   destinationChannel: string
   customer: string
   premiumCustomers?: PremiumCustomer[]
@@ -113,16 +116,8 @@ export default function RemittanceDetails({
     a => a.id === accountId
   )
 
-  const methods =
-    destinationCurrency === 'VES'
-      ? ['Pago movil', 'Transferencia bancaria']
-      : destinationChannel === 'zelle'
-        ? ['Zelle']
-        : destinationChannel === 'paypal'
-          ? ['PayPal']
-          : destinationCurrency === 'USDT'
-            ? ['Transferencia USDT']
-            : ['Transferencia bancaria', 'Otro']
+  const methods = adminDestinationMethods(destinationCountry,destinationChannel,destinationCurrency)
+  const examples = beneficiaryExamples(destinationCountry,destinationChannel,destinationCurrency,method)
 
   async function copyText(value: string) {
     try {
@@ -222,7 +217,7 @@ export default function RemittanceDetails({
           {methods.map(m => (
 
             <option key={m} value={m}>
-              {m}
+              {m==='Pago movil'?'Pago móvil':m}
             </option>
 
           ))}
@@ -280,16 +275,29 @@ export default function RemittanceDetails({
           onChange={e => setBeneficiary(e.target.value)}
           maxLength={3000}
           className={field}
+          aria-describedby="beneficiary-example"
           placeholder={
             method === 'Pago movil'
               ? 'Pega aqui: banco, nombre, cedula y celular.'
               : method === 'Zelle'
                 ? 'Pega aqui: nombre, correo o celular Zelle.'
-                : 'Pega aqui todos los datos de la cuenta destino.'
+                : method === 'Yape'
+                  ? 'Pega el nombre del titular y celular afiliado a Yape.'
+                  : 'Pega aquí todos los datos de la cuenta destino.'
           }
         />
 
       </label>
+      <div id="beneficiary-example" className="min-w-0 space-y-2 rounded-xl border border-[#D4AF37]/30 bg-[#201d15] p-3 sm:col-span-2">
+        <p className="text-sm font-semibold text-[#D4AF37]">Ejemplo de datos de la cuenta destino</p>
+        <div className={examples.length>1?'grid gap-2 sm:grid-cols-2':'grid gap-2'}>
+          {examples.map(example=><div key={example.method} className="min-w-0 rounded-lg bg-[#151515] p-3">
+            <p className="text-xs font-bold text-white">{example.title}</p>
+            <ul className="mt-1 space-y-1 break-words text-xs leading-relaxed text-zinc-300">{example.lines.map(line=><li key={line}>{line}</li>)}</ul>
+          </div>)}
+        </div>
+        <p className="text-xs text-zinc-400">{!method?'Selecciona el método de envío y pega los datos reales del beneficiario.':'Reemplaza las referencias del ejemplo por los datos reales del beneficiario.'} El ejemplo no se registra automáticamente.</p>
+      </div>
 
       <button
         type="button"
