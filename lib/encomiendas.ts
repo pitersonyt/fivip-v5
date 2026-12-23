@@ -83,7 +83,7 @@ export const ORIGIN_COUNTRY = 'Perú'
 
 export const VOLUMETRIC_DIVISOR = 5000
 export const SHIPMENT_PRICE_USD_PER_KG = 11
-export const SHIPMENT_PEN_MARGIN = 0.02
+export const SHIPMENT_PEN_MARGIN = 0.01
 
 export function adjustedShipmentPenRate(reference: number) {
   return Math.round(reference * (1 + SHIPMENT_PEN_MARGIN) * 1e8) / 1e8
