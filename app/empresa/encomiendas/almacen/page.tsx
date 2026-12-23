@@ -5,6 +5,7 @@ import {redirect} from 'next/navigation'
 import {revalidatePath} from 'next/cache'
 import {ArrowLeft,Package,Truck,ClipboardList,FileText,Wallet,CheckCircle2,AlertTriangle,CalendarDays} from 'lucide-react'
 import {createClient} from '@/lib/supabase/server'
+import {loadDispatchPayments} from '@/lib/shipment-dispatch-payment'
 import {SubmitButton} from '@/components/ui/submit-button'
 import {SelectAll} from './select-all'
 
@@ -24,7 +25,7 @@ const dateLabel=(s:string)=>new Intl.DateTimeFormat('es-PE',{weekday:'long',day:
 const fmt=(n:number|null|undefined)=>Number(n??0).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2})
 type Row={id:string;code:string;recipient:string;city:string;region:string|null;status:string;received:string|null;departure:string|null;estimated:string|null;packages:number;physical:number;volumetric:number;fob:number|null;reviewed:boolean|null;measured:boolean;declared:boolean;guides:number;accounted:boolean}
 type Overview={assigned:Row[];pending:Row[];assigned_count:number;pending_count:number;prereg_count:number;closed:boolean}
-type FinancialRow={id:string;quoted:number|null;paid:number;balance:number|null;profit:number|null}
+type FinancialRow={id:string;quoted:number|null;paid:number;balance:number|null;profit:number|null;ready?:boolean}
 type Report={shipments:number;packages:number;physical:number;volumetric:number;quoted:number;paid:number;balance:number;recognized_profit:number;recognized:number;unknown_quotes:number;details:FinancialRow[]}
 async function access(){const db=await createClient();if(!db)throw Error('Servicio no disponible');const {data:{user}}=await db.auth.getUser();if(!user)redirect('/login');const [a,b]=await Promise.all([db.rpc('fivip_is_super_admin'),db.rpc('fivip_can_manage_company',{p_company_id:company})]);if(a.error||b.error||a.data!==true||b.data!==true)redirect('/empresa');return db}
 async function move(form:FormData){
@@ -63,7 +64,7 @@ async function loadPendingPayments(db:Awaited<ReturnType<typeof access>>, ids:st
 }
 function PaymentSummary({f}:{f?:FinancialRow}){
  if(!f)return <Flag ok={false} label="Cobro sin verificar"/>
- const complete=f.quoted!==null&&f.balance!==null&&f.balance<=0.01
+ const complete=f.ready===true
  return <div className="grid gap-2 rounded-lg border border-zinc-800 p-2 text-sm">
   <Flag ok={complete} label={f.quoted===null||f.balance===null?'Sin cotización':complete?'Cobro completo':f.paid>0?'Pago parcial':'Pendiente de pago'}/>
   <div className="grid grid-cols-3 gap-1 text-xs">
@@ -85,10 +86,10 @@ function ShipmentList({rows,date,mode,closed,today,count,finance}:{rows:Row[];da
  <div className="flex items-start gap-3">{selectable&&<label className="flex min-h-10 shrink-0 items-center"><input type="checkbox" name="shipment" value={r.id} aria-label={'Seleccionar '+r.code} className="h-5 w-5 accent-[#D4AF37]"/></label>}<div className="min-w-0 flex-1"><p className="break-words font-bold text-[#D4AF37]">{r.code}</p><p className="break-words text-sm">{r.recipient}</p><p className="break-words text-xs text-zinc-400">{[r.city,r.region].filter(Boolean).join(', ')} · {r.status}</p></div><span className="shrink-0 rounded-lg bg-zinc-800 px-2 py-1 text-xs">{r.packages} paq.</span></div>
  <div className="grid grid-cols-2 gap-2 text-sm"><div><p className="text-xs text-zinc-500">Físico</p><p>{fmt(r.physical)} kg</p></div><div><p className="text-xs text-zinc-500">Volumétrico</p><p>{fmt(r.volumetric)} kg</p></div></div>
  <div className="flex flex-wrap gap-1.5"><Flag ok={r.measured} label={r.measured?'Medidas completas':'Revisar medidas'}/><Flag ok={r.declared} label={r.declared?'FOB conciliado':'Revisar declaración'}/><Flag ok={!!r.reviewed} label={r.reviewed?'Revisada':'Sin marcar revisión'}/></div>
- <PaymentSummary f={f}/>
+ <PaymentSummary f={f}/>{f?.ready!==true&&<p className="text-xs font-semibold text-red-400">No autorizada para despacho · pago completo obligatorio</p>}
  <p className="text-xs text-zinc-400">Recepción: {r.received??'Sin fecha registrada'}</p><p className="text-xs text-zinc-400">{r.guides>0?r.guides+' guía(s) ZOOM vinculadas':'Sin guía ZOOM (se asigna después)'}{r.accounted?' · Registro financiero existente':''}</p>
  {!selectable&&<p className="text-xs text-zinc-500">{closed?'Salida con cierre financiero':date<today?'Salida pasada: consulta histórica':r.guides||r.accounted?'Protegida: guía o registro financiero existente':!r.received?'Falta confirmar la fecha de recepción':!['Recibida','En preparación'].includes(r.status)?'Estado de despacho avanzado':'Revisa las fechas de recepción y llegada estimada'}</p>}
- <div className="flex flex-wrap gap-2 text-xs font-medium text-[#D4AF37]"><Link className="rounded-md border border-zinc-700 px-2 py-2" href={'/encomiendas/documentos/'+r.id+'/declaracion'}>Declaración</Link><Link className="rounded-md border border-zinc-700 px-2 py-2" href={'/encomiendas/documentos/'+r.id+'/etiqueta'}>Etiqueta</Link><Link className="rounded-md border border-zinc-700 px-2 py-2" href={'/encomiendas/documentos/'+r.id+'/comprobante'}>Comprobante</Link><Link className="rounded-md border border-zinc-700 px-2 py-2" href={'/empresa/encomiendas?envio='+r.id}>Pagos y costos</Link></div>
+ <div className="flex flex-wrap gap-2 text-xs font-medium text-[#D4AF37]"><Link className="rounded-md border border-zinc-700 px-2 py-2" href={'/encomiendas/documentos/'+r.id+'/declaracion'}>Declaración</Link><Link className="rounded-md border border-zinc-700 px-2 py-2" href={'/encomiendas/documentos/'+r.id+'/etiqueta'}>Etiqueta + Control (A4 horizontal)</Link><Link className="rounded-md border border-zinc-700 px-2 py-2" href={'/encomiendas/documentos/'+r.id+'/comprobante'}>Comprobante</Link><Link className="rounded-md border border-zinc-700 px-2 py-2" href={'/empresa/encomiendas?envio='+r.id}>Pagos y costos</Link></div>
  </article>})}
  {movable>0&&<SubmitButton className={mode==='assign'?primary+' w-full':secondary+' w-full'} label={mode==='assign'?'Asignar seleccionadas a esta salida':'Retirar seleccionadas de esta salida'} pendingLabel="Guardando..."/>}
  </form>
@@ -99,6 +100,9 @@ export default async function Page({searchParams}:{searchParams:Promise<{salida?
  const data=overview.data as Overview|null,financial=report.error?null:report.data as Report|null,finance=new Map<string,FinancialRow>((financial?.details??[]).map(r=>[r.id,r]))
  const pendingIds=[...new Set([...(data?.pending??[]),...(data?.assigned??[])].map(r=>r.id))].filter(id=>!finance.has(id))
  for(const [id,row] of await loadPendingPayments(db,pendingIds))finance.set(id,row)
+ const dispatch=await loadDispatchPayments([...new Set([...finance.keys(),...(data?.pending??[]).map(r=>r.id),...(data?.assigned??[]).map(r=>r.id)])])
+ for(const [id,row] of dispatch)finance.set(id,{id,quoted:row.quoted,paid:row.paid,balance:row.quoted===null?null:Math.max(0,Math.round((row.quoted-row.paid)*100)/100),profit:finance.get(id)?.profit??null,ready:row.ready})
+ const releaseReady=!!data&&!!financial&&financial.details.filter(r=>dispatch.get(r.id)?.ready===true).length===data.assigned_count&&financial.details.length===data.assigned_count
  const dateList=(dates.data??[]) as string[]
  return <main className="min-h-dvh bg-[#101010] p-3 text-white sm:p-8"><div className="mx-auto max-w-6xl space-y-4">
  <Link href="/empresa/encomiendas" className="inline-flex min-h-10 items-center gap-2 text-sm text-[#D4AF37]"><ArrowLeft size={17}/> Encomiendas</Link>
@@ -113,8 +117,9 @@ export default async function Page({searchParams}:{searchParams:Promise<{salida?
  <div className={panel+' space-y-3'}><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold text-[#D4AF37]">Resumen de la salida</h2><span className={'rounded-full px-3 py-1 text-xs font-bold '+(data.closed?'bg-green-950 text-green-300':'bg-zinc-800 text-zinc-300')}>{data.closed?'Con cierre financiero':'Sin cierre financiero'}</span></div>
  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4"><Metric label="Peso físico" value={financial?fmt(financial.physical)+' kg':'—'}/><Metric label="Peso volumétrico" value={financial?fmt(financial.volumetric)+' kg':'—'}/><Metric label="Cobrado" value={financial?'US$ '+fmt(financial.paid):'—'}/><Metric label="Pendiente conocido" value={financial?'US$ '+fmt(financial.balance):'—'} detail={financial?.unknown_quotes?financial.unknown_quotes+' sin cotización':undefined}/></div>
  {!financial&&<p className="text-xs text-amber-300">Resumen financiero no disponible; no se asumirá un saldo de cero.</p>}
- <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4"><Link href="/encomiendas/pre-registros" className={secondary}><ClipboardList size={17}/> Pre-registros</Link>{data.assigned_count>0&&<><Link href={'/encomiendas/manifiesto/'+date} className={secondary}><FileText size={17}/> Manifiesto PDF</Link><a href={'/api/encomiendas/manifiesto?fecha='+date} className={secondary} download>Exportar CSV</a></>}<Link href={'/empresa/encomiendas/cierre?salida='+date} className={secondary}><Wallet size={17}/> Cierre y ganancias</Link></div>
- <p className="text-xs text-zinc-400">El saldo pendiente es una advertencia: no impide asignar ni despachar una encomienda. Asignar una salida no confirma el despacho, el pago ni la revisión física. El cierre financiero se realiza desde su pantalla existente.</p></div>
+ <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4"><Link href="/encomiendas/pre-registros" className={secondary}><ClipboardList size={17}/> Pre-registros</Link>{data.assigned_count>0&&releaseReady&&<><Link href={'/encomiendas/manifiesto/'+date} className={secondary}><FileText size={17}/> Manifiesto PDF</Link><a href={'/api/encomiendas/manifiesto?fecha='+date} className={secondary} download>Exportar CSV</a></>}<Link href={'/empresa/encomiendas/cierre?salida='+date} className={secondary}><Wallet size={17}/> Cierre y ganancias</Link></div>
+ {data.assigned_count>0&&!releaseReady&&<p role="alert" className="rounded-lg border border-red-800 bg-red-950/30 p-3 text-sm text-red-300">Manifiesto bloqueado. Verifica el saldo y registra los pagos completos o retira las encomiendas pendientes de esta salida.</p>}
+ <p className="text-xs text-zinc-400">Puedes asignar una salida futura, pero el despacho y el manifiesto oficial requieren el pago completo. No se fía. Las encomiendas con saldo o sin cotización verificada deben quedarse en almacén.</p></div>
  <div className="grid items-start gap-4 md:grid-cols-2"><ShipmentList rows={data.pending} count={data.pending_count} date={date} mode="assign" today={today} closed={data.closed} finance={finance}/><ShipmentList rows={data.assigned} count={data.assigned_count} date={date} mode="remove" today={today} closed={data.closed} finance={finance}/></div>
  </>}
  </div></main>

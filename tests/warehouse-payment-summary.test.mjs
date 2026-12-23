@@ -14,9 +14,11 @@ test('warehouse displays verified payment information even before a departure is
  assert.match(src,/Pendiente de pago/)
  assert.match(src,/<PaymentSummary f=\{f\}/)
 })
-test('payment warnings do not block dispatch or departure scheduling',()=>{
+test('payment is mandatory for dispatch but future scheduling is still allowed',()=>{
  const form=fs.readFileSync(new URL('../components/encomiendas/shipment-status-form.tsx',import.meta.url),'utf8')
- assert.match(src,/no impide asignar ni despachar/)
- assert.match(form,/Puedes despachar con saldo pendiente/)
- assert.match(form,/type="submit" disabled=\{pending\}/)
+ assert.match(src,/Puedes asignar una salida futura/)
+ assert.match(src,/Manifiesto bloqueado/)
+ assert.match(src,/f.ready===true/)
+ assert.match(form,/Despacho bloqueado/)
+ assert.match(form,/disabled=\{pending\|\|blocked\}/)
 })

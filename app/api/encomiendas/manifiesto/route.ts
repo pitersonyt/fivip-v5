@@ -22,6 +22,7 @@ export async function GET(request: Request) {
 
   const { data, error } = await getManifest(fecha)
   if (error) return new Response(error, { status: 500 })
+  if(data.dispatchBlocked?.length)return new Response('Manifiesto bloqueado: registra el pago completo de todas las encomiendas o retira las pendientes de la salida. '+data.dispatchBlocked.join(', '),{status:409,headers:{'Cache-Control':'no-store'}})
 
   const header = [
     '#', 'Código ENV', 'Remitente', 'Documento remitente', 'Destinatario', 'Cédula destinatario',

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import {loadDispatchPayments} from '@/lib/shipment-dispatch-payment'
 
 export type PartyData = {
   delivery_mode?: string
@@ -240,12 +241,13 @@ export async function getGuidesOverview(): Promise<Result<GuidesOverview>> {
   return { data: { guides: guideList, shipments: shipmentList }, error: null }
 }
 
-export type ManifestRow = Shipment & { guias: string[]; paquetes?: ShipmentPackage[]; contenido?: ContentLine[] }
+export type ManifestRow = Shipment & { contenido_declarado?: string | null; guias: string[]; paquetes?: ShipmentPackage[]; contenido?: ContentLine[] }
 
 export type Manifest = {
   fecha_salida: string | null
   fechas_disponibles: string[]
   rows: ManifestRow[]
+  dispatchBlocked?: string[]
   totales: {
     encomiendas: number
     paquetes: number
@@ -281,15 +283,20 @@ export async function getManifest(requestedDate?: string): Promise<Result<Manife
     requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ? requestedDate : (fechas[0] ?? null)
   if (!fecha) return { data: { ...empty, fechas_disponibles: fechas }, error: null }
 
-  const { data: shipments, error } = await supabase
+  const { data: shipments, error, count } = await supabase
     .from('encomiendas')
-    .select('*')
+    .select('*',{count:'exact'})
+    .eq('company_id','4b3e0add-49d9-4657-9952-2ba6c3ee3c7a')
     .eq('fecha_salida', fecha)
+    .neq('estado','Pre-registrada')
+    .neq('estado','Devuelta')
     .order('created_at')
-  if (error) return { data: empty, error: LOAD_ERROR }
+  if (error || count!==shipments?.length) return { data: empty, error: LOAD_ERROR }
 
   const list = (shipments as Shipment[] | null) ?? []
   const ids = list.map((s) => s.id)
+  const payments=await loadDispatchPayments(ids)
+  const dispatchBlocked=list.filter(s=>payments.get(s.id)?.ready!==true).map(s=>s.codigo_env??s.codigo)
   const batches: string[][]=[]
   for(let i=0;i<ids.length;i+=15) batches.push(ids.slice(i,i+15))
   const details=await Promise.all(batches.map(batch=>Promise.all([
@@ -314,6 +321,7 @@ export async function getManifest(requestedDate?: string): Promise<Result<Manife
       fecha_salida: fecha,
       fechas_disponibles: fechas,
       rows,
+      dispatchBlocked,
       totales: {
         encomiendas: rows.length,
         paquetes: sum((r) => r.cantidad_paquetes),

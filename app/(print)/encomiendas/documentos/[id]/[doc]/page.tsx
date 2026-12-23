@@ -13,7 +13,7 @@ import { getShipmentDocument, isUuid, type ShipmentDocument } from '@/lib/encomi
 
 const DOCS = {
   declaracion: { label: 'Declaración Jurada', preview: 'Vista previa Declaración Jurada', Component: DeclarationDoc },
-  etiqueta: { label: 'Etiqueta + Control', preview: 'Vista previa Etiqueta + Control', Component: LabelDoc },
+  etiqueta: { label: 'Etiqueta + Control', preview: 'Etiqueta + Control · A4 horizontal', Component: LabelDoc },
   comprobante: { label: 'Comprobante (borrador)', preview: 'Vista previa privada del comprobante', Component: ServiceReceiptDraft },
   guias: { label: 'Guías ZOOM', preview: 'Vista previa Guías ZOOM', Component: GuidesDoc },
 } as const

@@ -46,7 +46,7 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/man
         actions={
           <div className="flex flex-wrap gap-2">
             <Link href="/encomiendas/manifiesto/ejemplo-puerta" className={buttonVariants({variant:'outline'})}>Ver ejemplo puerta a puerta</Link>
-            {current && data.rows.length > 0 && <>
+            {current && data.rows.length > 0 && !data.dispatchBlocked?.length && <>
               <Link
                 href={`/encomiendas/manifiesto/${current}`}
                 className={buttonVariants({ variant: 'outline' })}
@@ -62,6 +62,7 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/man
           </div>
         }
       />
+      {Boolean(data.dispatchBlocked?.length)&&<p role="alert" className="rounded-xl border border-red-800 bg-red-950/30 p-3 text-sm text-red-400">Manifiesto bloqueado: pago completo obligatorio. Pendientes: {data.dispatchBlocked?.join(", ")}. <Link className="underline" href={'/empresa/encomiendas/almacen?salida='+current}>Revisar en almacén</Link>.</p>}
       <StatGrid stats={config.stats} />
       <RecordsTable
         title={config.tableTitle}

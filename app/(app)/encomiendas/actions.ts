@@ -335,8 +335,10 @@ export async function updateShipmentStatus(_prev: FormState, formData: FormData)
     if(guides?.some(g=>g.estado!=='Entregada')) return {error:'Primero confirma la entrega de cada guía.'}
   }
   const {data,error}=await db.from('encomiendas').update({estado}).eq('id',id).eq('company_id','4b3e0add-49d9-4657-9952-2ba6c3ee3c7a').select('id')
+  if(error?.message?.includes('FIVIP_PAGO_PENDIENTE'))return {error:'Despacho bloqueado: registra el pago completo de la encomienda antes de confirmar.'}
   if(error||!data?.length) return {error:'No se pudo actualizar el estado o no tienes permiso.'}
   revalidatePath('/encomiendas/listado')
   revalidatePath('/cliente/encomiendas')
+  revalidatePath('/empresa/encomiendas/almacen')
   return {error:null}
 }

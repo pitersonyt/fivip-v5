@@ -54,7 +54,7 @@ export function LogisticsFields({receptionDate}:{receptionDate?:string}={}) {
           Recalcular fechas
         </Button>
       </div>
-      <SelectField id="estado" label="Estado de encomienda" options={SHIPMENT_STATUSES} defaultValue="Recibida" />
+      <SelectField id="estado" label="Estado de encomienda" options={SHIPMENT_STATUSES.filter(s=>['Pre-registrada','Recibida','En preparación'].includes(s))} defaultValue="Recibida" />
       <TextAreaField id="observaciones" label="Observaciones" className="sm:col-span-2 lg:col-span-3" />
     </>
   )

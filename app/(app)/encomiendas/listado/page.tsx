@@ -8,6 +8,7 @@ import { RecordsTable, StatusBadge } from '@/components/encomiendas/records-tabl
 import { formatDate, formatBillableKg, formatUsd, formatPen, listadoPage } from '@/lib/encomiendas'
 import { ShipmentStatusForm } from '@/components/encomiendas/shipment-status-form'
 import { listShipments, type Shipment } from '@/lib/encomiendas-data'
+import {loadDispatchPayments} from '@/lib/shipment-dispatch-payment'
 import { createClient } from '@/lib/supabase/server'
 
 export const metadata: Metadata = { title: 'Listado de encomiendas' }
@@ -111,7 +112,7 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/lis
   const { creada } = await searchParams
   const { data, error } = await listShipments()
   const createdShipment = typeof creada === 'string' ? data.find(s => s.id === creada) : undefined
-  const guideGroups = await loadShareGuides(data.map(s => s.id))
+  const [guideGroups,dispatchPayments] = await Promise.all([loadShareGuides(data.map(s => s.id)),loadDispatchPayments(data.map(s=>s.id))])
   const config = listadoPage
 
   return (
@@ -182,7 +183,7 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/lis
                 {s.importe_cobro_pen != null && <span className="text-xs text-muted-foreground">{formatPen(s.importe_cobro_pen)}</span>}
               </>}
             </div>,
-            <div key="s" className="grid gap-2"><StatusBadge status={s.estado}/><ShipmentStatusForm id={s.id} estado={s.estado}/><WhatsappShipmentLinks shipment={s} guides={guideGroups.get(s.id) ?? []}/></div>,
+            <div key="s" className="grid gap-2"><StatusBadge status={s.estado}/><ShipmentStatusForm id={s.id} estado={s.estado} paid={dispatchPayments.get(s.id)?.ready===true}/><WhatsappShipmentLinks shipment={s} guides={guideGroups.get(s.id) ?? []}/></div>,
             <div key="docs" className="flex flex-wrap justify-end gap-1">
               {DOCS.map((doc) => (
                 <Link

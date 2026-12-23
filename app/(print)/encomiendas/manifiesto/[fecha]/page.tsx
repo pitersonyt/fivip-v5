@@ -21,6 +21,7 @@ export default async function Page({ params }: PageProps<'/encomiendas/manifiest
   } else if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) notFound()
   const { data, error } = example?{data:demoDoorManifest(),error:null}:await getManifest(fecha)
   if (error || data.rows.length === 0) notFound()
+  if(!example&&data.dispatchBlocked?.length)return <main className="mx-auto max-w-lg space-y-3 p-6"><h1 className="text-xl font-bold text-red-400">Manifiesto bloqueado</h1><p>Registra el pago completo o retira de esta salida las encomiendas pendientes. No se permite despachar a crédito.</p><p className="break-words text-sm">{data.dispatchBlocked.join(', ')}</p><a className="text-[#D4AF37] underline" href={'/empresa/encomiendas/almacen?salida='+fecha}>Volver al almacén</a></main>
 
   return (
     <>
