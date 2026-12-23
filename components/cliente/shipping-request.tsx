@@ -6,11 +6,12 @@ import { submitAgentShipping } from '@/app/agente/encomiendas/actions'
 import {cancelShipping} from '@/app/cliente/encomiendas/cancel'
 import type {ShippingRecipient} from '@/lib/shipping-recipients'
 import { submitShipping,removeShippingRecipient } from '@/app/cliente/encomiendas/actions'
+import type {ShippingCharge} from '@/components/cliente/shipping-charge-summary'
 import {SmartDeclaration,ElectronicDeclaration} from '@/components/encomiendas/smart-declaration'
 import {ShipmentKindSelector,type ShipmentKind} from '@/components/encomiendas/shipment-kind'
 type Agency={id:string; estado:string; ciudad:string; nombre_agencia:string; direccion:string|null}
 type Request={remitente_nombre?:string;destinatario_nombre?:string;id:string;codigo_env:string|null;estado:string;destinatario_estado:string;destinatario_ciudad:string;agencia_zoom:string;cantidad_paquetes:number;created_at:string;expires_at?:string;delivery_mode?:string;delivery_address?:string|null}
-export type ShippingContext={standard_pen:number|null;premium_pen:number|null;premium_kg:number;premium:boolean;agencies:Agency[];requests:Request[];door_shipments?:{shipment_id:string;address:string}[]}
+export type ShippingContext={standard_pen:number|null;premium_pen:number|null;premium_kg:number;premium:boolean;agencies:Agency[];requests:Request[];door_shipments?:{shipment_id:string;address:string}[];shipment_charges?:ShippingCharge[]}
 type Sender={nombre:string;documento:string;telefono:string;direccion:string}
 const emptySender:Sender={nombre:"",documento:"",telefono:"",direccion:""}
 const distinct=(v:string[])=>Array.from(new Set(v))

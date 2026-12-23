@@ -86,6 +86,7 @@ async function receiptImage(r:Receipt){
  text('Peso facturable: '+val('peso')+' kg',570,1014+doorOffset,'28px Arial')
  text('FOB declarado: '+money('fob','US$'),72,1061+doorOffset,'26px Arial',muted)
  if(Number(r.premium_kg)>0)text('Beneficio Premium incluido: '+r.premium_kg+' kg',72,1106+doorOffset,'24px Arial',muted)
+ if(r.cargo_fob_usd!=null)text('Flete: '+money('flete_usd','US$')+'   ·   Cargo FOB: '+money('cargo_fob_usd','US$'),72,1136+doorOffset,'22px Arial',muted)
  g.fillStyle='#f6f2e7';g.fillRect(72,1150+doorOffset,1096,185)
  text('IMPORTE REGISTRADO DEL SERVICIO',96,1195+doorOffset,'bold 22px Arial',gold)
  text(money('usd','US$'),96,1260+doorOffset,'bold 42px Arial')
