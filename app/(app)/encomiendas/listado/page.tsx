@@ -110,6 +110,7 @@ function WhatsappShipmentLinks({ shipment: s, guides }: { shipment: Shipment; gu
 export default async function Page({ searchParams }: PageProps<'/encomiendas/listado'>) {
   const { creada } = await searchParams
   const { data, error } = await listShipments()
+  const createdShipment = typeof creada === 'string' ? data.find(s => s.id === creada) : undefined
   const guideGroups = await loadShareGuides(data.map(s => s.id))
   const config = listadoPage
 
@@ -125,10 +126,25 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/lis
           </Link></div>
         }
       />
-      {typeof creada === 'string' && (
-        <p role="status" className="rounded-md border border-success/30 bg-success/10 px-4 py-3 text-sm text-foreground">
-          Encomienda registrada. Ya puedes imprimir su declaración jurada, etiqueta y guías.
-        </p>
+      {createdShipment && (
+        <section aria-label="Encomienda registrada" className="grid gap-4 rounded-xl border border-success/30 bg-card p-4 sm:p-6">
+          <div role="status">
+            <p className="text-sm font-semibold text-success">Encomienda registrada correctamente</p>
+            <h2 className="mt-1 text-2xl font-bold">{createdShipment.codigo_env ?? createdShipment.codigo}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{createdShipment.remitente_nombre} → {createdShipment.destinatario_nombre}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Estado</p><div className="mt-1"><StatusBadge status={createdShipment.estado}/></div></div>
+            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Peso facturable</p><p className="mt-1 font-semibold">{formatBillableKg(createdShipment.peso_facturable_total)}</p></div>
+            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Flete calculado</p><p className="mt-1 font-semibold">{createdShipment.importe_cobro_usd == null ? 'Sin cotización' : formatUsd(createdShipment.importe_cobro_usd)}</p>{!!createdShipment.premium_kg && <p className="text-xs text-amber-500">Descuento Premium: US$ {createdShipment.premium_kg}</p>}</div>
+            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Flete en soles</p><p className="mt-1 font-semibold">{createdShipment.importe_cobro_pen == null ? 'Sin cotización' : formatPen(createdShipment.importe_cobro_pen)}</p></div>
+          </div>
+          <p className="text-xs text-muted-foreground">El importe es el flete calculado, no una confirmación de pago.</p>
+          <div className="flex flex-wrap gap-2">
+            {DOCS.map(doc => <Link key={doc.slug} href={`/encomiendas/documentos/${createdShipment.id}/${doc.slug}`} className={buttonVariants({variant:'outline'})}>{doc.label}</Link>)}
+            <Link href="/empresa/encomiendas/almacen" className={buttonVariants()}>Volver al almacén · Siguiente QR</Link>
+          </div>
+        </section>
       )}
       <StatGrid stats={config.stats} />
       <RecordsTable
