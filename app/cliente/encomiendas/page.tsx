@@ -7,6 +7,7 @@ import { PickupPhoto } from '@/components/encomiendas/pickup-photo'
 import { DownloadShipmentReceipt } from '@/components/cliente/download-shipment-receipt'
 import { ShippingRequest, type ShippingContext } from '@/components/cliente/shipping-request'
 import { defaultSenderAddress,type ShippingRecipient } from '@/lib/shipping-recipients'
+import { ShippingTariff } from '@/components/cliente/shipping-tariff'
 import { ZoomTracking } from '@/components/cliente/zoom-tracking'
 
 export const dynamic = 'force-dynamic'
@@ -51,6 +52,7 @@ export default async function MyShipments({searchParams}:{searchParams:Promise<{
           <h1 className="flex items-center gap-3 text-2xl font-bold"><Package className="text-[#D4AF37]" /> Mis encomiendas</h1>
           {auth.data.user && <CustomerNotices userId={auth.data.user.id} />}
         </div>
+        <ShippingTariff context={!shipping.error ? shipping.data as ShippingContext | null : null}/>
         {params.cancel&&<p role="status" className="rounded-xl border border-zinc-700 p-3 text-sm">{params.cancel==='ok'?'Pre-registro cancelado. Cupo liberado.':'No se pudo cancelar el pre-registro.'}</p>}
         {shipping.data && !shipping.error ? <ShippingRequest context={shipping.data as ShippingContext} sent={sent} senderDefaults={senderDefaults} suggestedAddress={!address} frequentRecipients={(recipients?.data??[]) as ShippingRecipient[]} recipientNotice={params.destinatario} recipientsUnavailable={!!recipients?.error}/> : <p className="text-sm text-zinc-300">El cotizador no está disponible ahora.</p>}
         {error ? <p role="alert">No pudimos cargar tus envíos. <a className="underline" href="/cliente/encomiendas">Reintentar</a></p>
