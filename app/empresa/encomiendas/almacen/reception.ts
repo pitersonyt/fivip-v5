@@ -1,13 +1,14 @@
 'use server'
 
 import {createClient} from '@/lib/supabase/server'
+import {parseShipmentControlToken} from '@/lib/shipment-control-token'
 import {parseReceptionToken} from '@/lib/reception-token'
 import {openGuestReceptionToken} from '@/lib/guest-reception-token'
 import {declarationMeta} from '@/lib/preregistro-declaration'
 import {revalidatePath} from 'next/cache'
 
 const company='4b3e0add-49d9-4657-9952-2ba6c3ee3c7a'
-type Result = {message:string; title?:string; href?:string; acceptGuest?:boolean; ok?:boolean}
+type Result = {message:string; title?:string; href?:string; documentHref?:string; senderDocHref?:string; acceptGuest?:boolean; ok?:boolean}
 type AgentRequest={id:string;codigo_env:string|null;estado:string;expires_at?:string;cantidad_paquetes:number}
 const unavailable={message:'No se encontró una solicitud disponible para tu cuenta.'}
 
@@ -17,11 +18,11 @@ export async function lookupReception(value:string,mode:'admin'|'agent',accept=f
   if(!db)return {message:'Servicio no disponible.'}
   const {data:{user},error}=await db.auth.getUser()
   if(error||!user)return {message:'Inicia sesión nuevamente.'}
-  const parsed=parseReceptionToken(value), manual=value.trim().toUpperCase()
+  const parsed=parseReceptionToken(value), control=parseShipmentControlToken(value), manual=value.trim().toUpperCase()
   if(mode==='agent'){
     const access=await db.rpc('fivip_my_agent_access')
     if(access.error||access.data?.[0]?.agent_status!=='active') return unavailable
-    if(parsed?.kind==='guest'||accept)return unavailable
+    if(parsed?.kind==='guest'||control||accept)return unavailable
     const context=await db.rpc('fivip_agent_shipping_context')
     if(context.error)return unavailable
     const matches=((context.data?.requests??[]) as AgentRequest[]).filter(r=>parsed?.kind==='account'?r.id===parsed.id:r.codigo_env?.toUpperCase()===manual)
@@ -32,6 +33,16 @@ export async function lookupReception(value:string,mode:'admin'|'agent',accept=f
   }
   const [isAdmin,canManage]=await Promise.all([db.rpc('fivip_is_super_admin'),db.rpc('fivip_can_manage_company',{p_company_id:company})])
   if(isAdmin.error||canManage.error||isAdmin.data!==true||canManage.data!==true)return unavailable
+  if(control){
+    if(accept)return unavailable
+    const [shipment,pack]=await Promise.all([
+      db.from('encomiendas').select('id,codigo_env,codigo,remitente_nombre,destinatario_nombre,destinatario_ciudad,destinatario_estado,agencia_zoom,valor_fob,estado,preregistro_id').eq('company_id',company).eq('id',control.id).maybeSingle(),
+      db.from('encomienda_paquetes').select('numero,peso_fisico,peso_volumetrico,peso_facturable,largo,ancho,alto').eq('encomienda_id',control.id).eq('numero',control.packageNumber).maybeSingle()
+    ])
+    if(shipment.error||pack.error||!shipment.data||!pack.data)return unavailable
+    const s=shipment.data,p=pack.data
+    return {ok:true,title:(s.codigo_env??s.codigo)+' · Paquete '+p.numero,message:`Remitente: ${s.remitente_nombre} · Destinatario: ${s.destinatario_nombre} · Destino: ${s.destinatario_ciudad}, ${s.destinatario_estado} · FOB: US$ ${Number(s.valor_fob??0).toFixed(2)} · Peso físico: ${p.peso_fisico??'—'} kg · Peso facturable: ${p.peso_facturable??'—'} kg · Medidas: ${p.largo??'—'} × ${p.ancho??'—'} × ${p.alto??'—'} cm · Estado: ${s.estado}. Envío existente; no se generará otro registro.`,href:'/empresa/encomiendas?envio='+encodeURIComponent(s.id),documentHref:'/encomiendas/documentos/'+s.id+'/declaracion',senderDocHref:s.preregistro_id?'/encomiendas/pre-registros/'+s.preregistro_id+'/documento':undefined}
+  }
   let id=parsed?.kind==='account'?parsed.id:null
   if(parsed?.kind==='guest'||/^[0-9A-F]{8}$/.test(manual)){
     const guestId=parsed?.kind==='guest'?openGuestReceptionToken(parsed.encrypted):null

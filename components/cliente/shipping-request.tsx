@@ -1,4 +1,5 @@
 'use client'
+import {SenderDocumentFields} from '@/components/encomiendas/sender-document-fields'
 import {ReceptionQR} from '@/components/encomiendas/reception-qr'
 import {accountReceptionToken} from '@/lib/reception-token'
 import { useActionState, useState } from 'react'
@@ -78,6 +79,7 @@ export function ShippingRequest({context,sent,agentMode=false,senderDefaults=emp
  {!agentMode&&suggestedAddress&&!changingSender&&<p className="text-xs text-zinc-400">Puedes corregir la dirección sugerida o guardar tu dirección habitual en <a className="text-[#D4AF37] underline" href="/cliente/cuenta">Mi cuenta</a>.</p>}
  {agentMode&&<label className="grid gap-1 text-sm">Correo del cliente (necesario para Premium)<input name="remitente_email" type="email" maxLength={254} className={input}/><span className="text-xs text-zinc-400">Usa el correo de su propia cuenta FIVIP. Administración validará los beneficios.</span></label>}
  </section>
+ <SenderDocumentFields key={sender.documento}/>
  <section className={section}><h2 className="font-bold text-lg">Destinatario en Venezuela</h2>
  {!agentMode&&savedRecipients.length>0&&<div className="grid gap-2"><label className="grid gap-1 text-sm font-semibold text-[#D4AF37]">Destinatarios frecuentes<select className={input} value={recipientId} onChange={e=>selectRecipient(e.target.value)} disabled={removing||pending}><option value="">＋ Nuevo destinatario</option>{savedRecipients.map(r=><option key={r.id} value={r.id}>{r.name} · {r.city}</option>)}</select></label>{recipientId&&<button type="button" disabled={removing||pending} className="self-start text-xs text-red-300 underline text-left" onClick={removeRecipient}>{removing?'Quitando…':'Quitar de frecuentes'}</button>}</div>}
  {recipientError&&<p role="alert" className="text-sm text-red-300">{recipientError}</p>}

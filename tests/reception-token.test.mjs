@@ -26,3 +26,14 @@ for(const token of [accountReceptionToken(id),guestReceptionToken(id)]) test('lo
   const png=PNG.sync.read(await QRCode.toBuffer(token,{width:260,margin:4,errorCorrectionLevel:'M'}))
   assert.equal(jsQR(new Uint8ClampedArray(png.data),png.width,png.height).data,token)
 })
+
+test('control label QR identifies only the registered shipment and package',async()=>{
+ const {shipmentControlToken,parseShipmentControlToken}=await import('../lib/shipment-control-token.ts')
+ const token=shipmentControlToken(id,2)
+ assert.deepEqual(parseShipmentControlToken(token),{id,packageNumber:2})
+ assert.equal(parseShipmentControlToken(token+'-fake'),null)
+ assert.equal(parseShipmentControlToken('https://example.com/'+token),null)
+ assert.equal(parseReceptionToken(token),null)
+ const png=PNG.sync.read(await QRCode.toBuffer(token,{width:260,margin:4,errorCorrectionLevel:'M'}))
+ assert.equal(jsQR(new Uint8ClampedArray(png.data),png.width,png.height).data,token)
+})

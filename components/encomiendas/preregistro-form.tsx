@@ -1,5 +1,6 @@
 'use client'
 
+import {SenderDocumentFields} from '@/components/encomiendas/sender-document-fields'
 import { ReceptionQR } from '@/components/encomiendas/reception-qr'
 import { useActionState, useState, type ReactNode } from 'react'
 import { ComputedField, SelectField, TextField, Field } from '@/components/forms/form-fields'
@@ -63,6 +64,7 @@ export function PreregistroForm({ disabled, agencies, catalogError, guest = fals
       <Section title="1. DATOS DEL REMITENTE"><div className="grid gap-3 p-4 sm:grid-cols-2">
         <ContactFields party="remitente" /><TextField id="remitente_direccion" label="Dirección" maxLength={500} required />
       </div></Section>
+      {guest&&<SenderDocumentFields/>}
       <Section title="2. DATOS DEL DESTINATARIO"><div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
         <ContactFields party="destinatario" /><Destination agencies={agencies} catalogError={catalogError} guest={guest} />
       </div></Section>

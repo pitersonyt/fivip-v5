@@ -159,3 +159,8 @@
   .receipt-terms .receipt-term { margin-bottom:6pt; }
   .receipt-terms .receipt-term p { font-size:11pt; line-height:1.22; }
 }
+
+.pair .control-qr-cell { width:82pt; padding:1pt; text-align:center; vertical-align:middle; }
+.control-qr { margin:0; }
+.control-qr svg { display:block; width:68pt; height:68pt; margin:0 auto; }
+.control-qr figcaption { font-size:5.5pt; font-weight:bold; white-space:nowrap; }

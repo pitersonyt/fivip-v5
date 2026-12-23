@@ -41,6 +41,7 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/nue
           El pre-registro indicado no está disponible, venció o ya fue convertido. Vuelve al almacén para buscar el registro original.
         </p>
       )}
+      {pendingPreregistro&&<Link target="_blank" rel="noreferrer" className={buttonVariants({variant:"outline"})} href={`/encomiendas/pre-registros/${pendingPreregistro.id}/documento`}>Ver o completar documento del remitente · A4</Link>}
       {(!preregistroId || pendingPreregistro) && <ShipmentForm
         key={pendingPreregistro?.id ?? 'manual'}
         disabled={!isSupabaseConfigured()}

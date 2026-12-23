@@ -1,5 +1,6 @@
 'use server'
 
+import {readSenderDocument} from '@/lib/sender-document'
 import { guestReceptionToken } from '@/lib/guest-reception-token'
 import { createHmac } from 'node:crypto'
 import { headers } from 'next/headers'
@@ -47,6 +48,7 @@ export async function createGuestPreregistro(_prev: GuestFormState, form: FormDa
       const grouped=groupDeclaration(rows,await loadFobConfig())
       declaration=encodeSmart(grouped.rows,grouped.meta,grouped.total)
     }else declaration=collectDeclaration(form)
+    const document=readSenderDocument(form)
     const payload={
       remitente_nombre:contact('remitente_nombre','el nombre del remitente'),
       remitente_documento:contact('remitente_documento','el documento del remitente'),
@@ -60,7 +62,7 @@ export async function createGuestPreregistro(_prev: GuestFormState, form: FormDa
     const reqHeaders=await headers()
     const ip=(reqHeaders.get('x-vercel-forwarded-for')??'unknown').split(',')[0].trim().slice(0,100)
     const ipHash=createHmac('sha256',key).update(ip).digest('hex')
-    const {data,error}=await db.rpc('fivip_guest_intake',{p_key:key,p_payload:payload,p_ip_hash:ipHash})
+    const {data,error}=await db.rpc(document?'fivip_guest_shipping_with_document':'fivip_guest_intake',{p_key:key,p_payload:payload,p_ip_hash:ipHash,...(document?{p_document:document}:{})})
     if(error?.message.includes('FIVIP_PRE_LIMIT'))return {error:"Has alcanzado el máximo de 3 pre-registros activos. Cancela uno o entrega tu paquete para liberar un cupo."}
     if(error||typeof data?.reference!=='string')return {error:error?.code==='P0001'?'Demasiados intentos. Intenta más tarde.':'No pudimos guardar tu solicitud. Revisa los datos e inténtalo nuevamente.'}
     revalidatePath('/encomiendas/pre-registros')

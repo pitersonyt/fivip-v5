@@ -67,19 +67,21 @@ export function ReceptionScanner({mode='admin'}:{mode?:'admin'|'agent'}) {
     }
   }
   return <section className="grid gap-3 rounded-2xl border border-[#D4AF37]/40 bg-[#181818] p-4 text-white">
-    <h2 className="font-bold text-lg">Recepción por QR</h2>
+    <h2 className="font-bold text-lg">Recepción y control por QR</h2>
     <p className="text-xs text-zinc-300">Escaneo interno FIVIP. La cámara se procesa en tu dispositivo; no se envían imágenes a ningún servicio.</p>
     <video ref={video} muted playsInline autoPlay className={camera?'w-full max-h-80 rounded-xl bg-black':'hidden'}/>
     <button type="button" onClick={camera?stop:start} disabled={pending} className="rounded-xl bg-[#D4AF37] p-3 font-bold text-black disabled:opacity-50">{camera?'Cerrar cámara':'Escanear QR'}</button>
     <form onSubmit={e=>{e.preventDefault();void check(value)}} className="grid gap-2">
-      <label className="grid gap-1 text-sm">Código o referencia manual<input value={value} onChange={e=>setValue(e.target.value)} maxLength={120} required autoComplete="off" className="min-w-0 rounded-xl border border-zinc-700 bg-[#111] p-3" placeholder="Código de recepción o referencia"/></label>
-      <button disabled={pending||!value.trim()} className="rounded-xl border border-zinc-600 p-3 font-semibold text-[#D4AF37] disabled:opacity-50">{pending?'Consultando…':'Buscar pre-registro'}</button>
+      <label className="grid gap-1 text-sm">Código o referencia manual<input value={value} onChange={e=>setValue(e.target.value)} maxLength={120} required autoComplete="off" className="min-w-0 rounded-xl border border-zinc-700 bg-[#111] p-3" placeholder="Código de recepción, control o referencia"/></label>
+      <button disabled={pending||!value.trim()} className="rounded-xl border border-zinc-600 p-3 font-semibold text-[#D4AF37] disabled:opacity-50">{pending?'Consultando…':'Consultar pre-registro o paquete'}</button>
     </form>
     {status&&<p role="alert" className="text-sm text-amber-300">{status}</p>}
     {result&&<div role="status" className="grid gap-2 rounded-xl border border-zinc-700 p-3">
       {result.title&&<strong>{result.title}</strong>}
       <p className={'text-sm '+(result.ok?'text-zinc-200':'text-amber-300')}>{result.message}</p>
       {result.href&&<a className="rounded-xl bg-[#D4AF37] p-3 text-center font-bold text-black" href={result.href}>Abrir registro</a>}
+      {result.documentHref&&<a className="rounded-xl border border-zinc-600 p-3 text-center text-[#D4AF37]" href={result.documentHref}>Ver declaración y contenido</a>}
+      {result.senderDocHref&&<a className="rounded-xl border border-zinc-600 p-3 text-center text-[#D4AF37]" href={result.senderDocHref}>Documento del remitente · A4</a>}
       {result.acceptGuest&&<button type="button" disabled={pending} className="rounded-xl bg-[#D4AF37] p-3 font-bold text-black" onClick={()=>void check(value,true)}>Aceptar y revisar pre-registro</button>}
     </div>}
   </section>
