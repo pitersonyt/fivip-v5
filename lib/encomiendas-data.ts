@@ -55,6 +55,11 @@ export type Shipment = PartyData & {
   premium_kg?: number
   tarifa_usd_kg?: number | null
   importe_cobro_usd?: number | null
+  flete_usd?: number | null
+  flete_pen?: number | null
+  cargo_fob_usd?: number | null
+  cargo_fob_pen?: number | null
+  fob_por_paquete?: number[] | null
   tipo_cambio_pen_base?: number | null
   margen_cambio_pct?: number | null
   tipo_cambio_pen_cobro?: number | null

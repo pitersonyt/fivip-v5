@@ -273,14 +273,21 @@ export async function createShipment(_prev: FormState, formData: FormData): Prom
       : null
     const declaredTotal=amount(formData.get('valor_fob'), 'Total FOB')
     if(linesTotal!==null&&declaredTotal!==null&&Math.round(declaredTotal*100)!==Math.round(linesTotal*100))throw new ValidationError('El FOB total debe coincidir con la suma de las líneas declaradas.')
+    const verifiedFob = declaredTotal ?? linesTotal
+    if (verifiedFob == null || verifiedFob <= 0) throw new ValidationError('Confirma un valor FOB positivo antes de registrar.')
+    const packageFob = packages.length === 1 ? [verifiedFob] : formData.getAll('fob_paquete').map((v,i) => amount(v, 'FOB paquete '+(i+1)))
+    if (packageFob.length !== packages.length || packageFob.some(v => v == null || v <= 0) || packageFob.reduce<number>((sum,v) => sum+Math.round((v??0)*100),0) !== Math.round(verifiedFob*100)) {
+      throw new ValidationError('Indica el FOB positivo de cada paquete. La suma debe coincidir con el FOB total.')
+    }
     shipment = {
+      fob_por_paquete: packageFob,
       ...parties(formData),
       ...dest,
       agencia_zoom_direccion: direccion,
       preregistro_id: preregistroId || null,
       contenido_declarado: content.map((l) => (l.cantidad ? `${l.cantidad} x ${l.descripcion}` : l.descripcion)).join('\n') || null,
       codigo_guia: guides.map((g) => g.numero_guia).join(', ') || null,
-      valor_fob: amount(formData.get('valor_fob'), 'Total FOB') ?? linesTotal,
+      valor_fob: verifiedFob,
       estado: oneOf(formData, 'estado', SHIPMENT_STATUSES, 'Estado de encomienda') ?? 'Recibida',
       fecha_recepcion: date(formData, 'fecha_recepcion', 'Fecha de recepción'),
       fecha_salida: date(formData, 'fecha_salida', 'Fecha de salida'),

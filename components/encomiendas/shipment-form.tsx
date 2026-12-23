@@ -65,7 +65,7 @@ export function ShipmentForm({
         </FormSection>
 
         <FormSection title="Contenido" description="Líneas de mercadería para la declaración jurada.">
-          <ContentLines initialRows={declaration} initialFob={preregistro?.valor_fob} />
+          <ContentLines initialRows={declaration} initialFob={preregistro?.valor_fob} packageCount={packageCount} />
         </FormSection>
 
         <FormSection title="Guías ZOOM" description="Una o varias guías asignadas por ZOOM.">

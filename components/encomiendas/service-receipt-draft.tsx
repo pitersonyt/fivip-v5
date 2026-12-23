@@ -39,6 +39,8 @@ function Logo() {
 export function ServiceReceiptDraft({ doc: { shipment: s }, currency = 'PEN' }: { doc: ShipmentDocument; currency?: ReceiptCurrency }) {
   const amount = currency === 'PEN' ? s.importe_cobro_pen : s.importe_cobro_usd
   const money = currency === 'PEN' ? formatPen : formatUsd
+  const freight = currency === 'PEN' ? s.flete_pen ?? s.importe_cobro_pen : s.flete_usd ?? s.importe_cobro_usd
+  const fobCharge = currency === 'PEN' ? s.cargo_fob_pen : s.cargo_fob_usd
   const code = s.codigo_env ?? s.codigo
   const isDemo = s.id === 'ejemplo'
   const demoFob = [300, 800]
@@ -58,14 +60,14 @@ export function ServiceReceiptDraft({ doc: { shipment: s }, currency = 'PEN' }: 
         <section><h2>Destinatario</h2><p><strong>{s.destinatario_nombre}</strong></p><p>{[s.destinatario_documento, s.destinatario_telefono].filter(Boolean).join(' · ') || '—'}</p><p>{[s.destinatario_ciudad, s.destinatario_estado, 'Venezuela'].filter(Boolean).join(', ')}</p></section>
       </div>
       <section className="receipt-agency"><h2>{s.delivery_mode==='DOOR'?'Entrega puerta a puerta':'Entrega en agencia'}</h2>{s.delivery_mode==='DOOR'?<p><strong>DIRECCIÓN EXACTA:</strong> {s.delivery_address||'PENDIENTE DE CONFIRMAR'}</p>:<><p><strong>{s.agencia_zoom || 'Por asignar'}</strong></p>{s.agencia_zoom_direccion && <p>{s.agencia_zoom_direccion}</p>}</>}<p>Salida: {formatDate(s.fecha_salida)} · Llegada estimada: {formatDate(s.fecha_llegada_estimada)}</p></section>
-      <table className="receipt-items"><thead><tr><th>Descripción del servicio</th><th>Paquetes</th><th>Peso facturable</th><th>Importe</th></tr></thead><tbody><tr><td>Encomienda internacional</td><td>{s.cantidad_paquetes}</td><td>{formatBillableKg(s.peso_facturable_total)} kg</td><td>{amount == null ? 'Sin cotización' : money(amount)}</td></tr></tbody></table>
+      <table className="receipt-items"><thead><tr><th>Descripción del servicio</th><th>Paquetes</th><th>Peso facturable</th><th>Importe</th></tr></thead><tbody><tr><td>Encomienda internacional</td><td>{s.cantidad_paquetes}</td><td>{formatBillableKg(s.peso_facturable_total)} kg</td><td>{freight == null ? 'Sin cotización' : money(freight)}</td></tr>{s.cargo_fob_usd != null && <tr><td>Cargo FOB · 1% (mínimo US$5 por paquete)</td><td>{s.cantidad_paquetes}</td><td>—</td><td>{fobCharge == null ? 'Sin cotización' : money(fobCharge)}</td></tr>}</tbody></table>
       {!!s.premium_kg && <p className="receipt-note">Descuento Premium incluido · {s.premium_kg} kg × US$1 = US$ {s.premium_kg}.00 de ahorro</p>}
       <section className="receipt-total"><div><p>Total cotizado</p><span>{currency === 'PEN' ? 'Soles (PEN)' : 'Dólares (USD)'}</span></div><strong>{amount == null ? 'Por confirmar' : money(amount)}</strong></section>
       {isDemo && <section className="receipt-simulation">
-        <strong>Simulación interna · Protección obligatoria por paquete</strong>
-        {demoFob.map((value, i) => <p key={i}>Paquete {i+1} · FOB {formatUsd(value)} · Protección {demoMoney(demoFees[i])}</p>)}
-        <p>Protección total {demoMoney(demoFee)} · <strong>Total simulado con flete {demoMoney(Number(s.importe_cobro_usd) + demoFee)}</strong></p>
-        <p>Propuesta sin cobertura activa ni cobro real.</p>
+        <strong>Ejemplo de cálculo · Cargo FOB por paquete</strong>
+        {demoFob.map((value, i) => <p key={i}>Paquete {i+1} · FOB {formatUsd(value)} · Cargo FOB {demoMoney(demoFees[i])}</p>)}
+        <p>Cargo FOB total {demoMoney(demoFee)} · <strong>Total simulado con flete {demoMoney(Number(s.importe_cobro_usd) + demoFee)}</strong></p>
+        <p>Ejemplo sin cobro real ni garantía de cobertura.</p>
       </section>}
       <p className="receipt-note">El importe es una cotización; este documento no acredita el pago. Consulta los términos de servicio en la página siguiente.</p>
       <div className="receipt-sign"><section><p>Firma del remitente</p><p>________________________</p></section><section><p>Responsable FIVIP</p><p>________________________</p></section></div>
@@ -75,7 +77,7 @@ export function ServiceReceiptDraft({ doc: { shipment: s }, currency = 'PEN' }: 
       <header className="receipt-header"><Logo/><div><h1>TÉRMINOS Y CONDICIONES</h1><p>Propuesta para revisión · {code}</p></div></header>
       <p className="receipt-draft">BORRADOR PRIVADO · CONDICIONES NO APROBADAS</p>
       {terms.map((t,i)=><section className="receipt-term" key={t.title}><h2>{i+1}. {t.title}</h2><p>{t.body}</p></section>)}
-      <section className="receipt-term"><h2>9. Protección por paquete · Propuesta interna</h2><p>Se propone incluir obligatoriamente en cada paquete el mayor importe entre el 1 % de su valor FOB y US$5. Pendiente de validación legal, respaldo y condiciones de cobertura. Este borrador no genera cargos ni otorga cobertura.</p></section>
+      <section className="receipt-term"><h2>9. Cargo por valor declarado (FOB)</h2><p>El cargo por paquete es el mayor importe entre el 1 % de su valor FOB y US$5. La cotización no acredita pago. Las condiciones de protección o cobertura se deben confirmar por separado; este documento no otorga cobertura.</p></section>
       <footer>Propuesta interna. La emisión definitiva requerirá aprobar los términos y registrar la aceptación del remitente.</footer>
     </article>
   </>

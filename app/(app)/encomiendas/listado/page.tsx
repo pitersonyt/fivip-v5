@@ -136,12 +136,17 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/lis
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Estado</p><div className="mt-1"><StatusBadge status={createdShipment.estado}/></div></div>
             <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Peso facturable</p><p className="mt-1 font-semibold">{formatBillableKg(createdShipment.peso_facturable_total)}</p></div>
-            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Flete calculado</p><p className="mt-1 font-semibold">{createdShipment.importe_cobro_usd == null ? 'Sin cotización' : formatUsd(createdShipment.importe_cobro_usd)}</p>{!!createdShipment.premium_kg && <p className="text-xs text-amber-500">Descuento Premium: US$ {createdShipment.premium_kg}</p>}</div>
-            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Flete en soles</p><p className="mt-1 font-semibold">{createdShipment.importe_cobro_pen == null ? 'Sin cotización' : formatPen(createdShipment.importe_cobro_pen)}</p></div>
+            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Total cotizado USD</p><p className="mt-1 font-semibold">{createdShipment.importe_cobro_usd == null ? 'Sin cotización' : formatUsd(createdShipment.importe_cobro_usd)}</p>{!!createdShipment.premium_kg && <p className="text-xs text-amber-500">Descuento Premium: US$ {createdShipment.premium_kg}</p>}</div>
+            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Total cotizado PEN</p><p className="mt-1 font-semibold">{createdShipment.importe_cobro_pen == null ? 'Sin cotización' : formatPen(createdShipment.importe_cobro_pen)}</p></div>
           </div>
-          <p className="text-xs text-muted-foreground">El importe es el flete calculado, no una confirmación de pago.</p>
+          {createdShipment.cargo_fob_usd != null && <div className="grid grid-cols-2 gap-3 rounded-lg border p-3 text-sm">
+            <div><span className="text-muted-foreground">Flete</span><p className="font-semibold">{formatUsd(createdShipment.flete_usd)} · {formatPen(createdShipment.flete_pen)}</p></div>
+            <div><span className="text-muted-foreground">Cargo FOB</span><p className="font-semibold">{formatUsd(createdShipment.cargo_fob_usd)} · {formatPen(createdShipment.cargo_fob_pen)}</p></div>
+          </div>}
+          <p className="text-xs text-muted-foreground">El importe es la cotización, no una confirmación de pago.</p>
           <div className="flex flex-wrap gap-2">
             {DOCS.map(doc => <Link key={doc.slug} href={`/encomiendas/documentos/${createdShipment.id}/${doc.slug}`} className={buttonVariants({variant:'outline'})}>{doc.label}</Link>)}
+            <Link href={`/empresa/encomiendas?envio=${createdShipment.id}`} className={buttonVariants({variant:"outline"})}>Registrar pago</Link>
             <Link href="/empresa/encomiendas/almacen" className={buttonVariants()}>Volver al almacén · Siguiente QR</Link>
           </div>
         </section>
@@ -173,6 +178,7 @@ export default async function Page({ searchParams }: PageProps<'/encomiendas/lis
               {s.importe_cobro_usd == null ? <span className="text-xs text-muted-foreground">Sin cotización</span> : <>
                 <span className="font-medium">{formatUsd(s.importe_cobro_usd)}</span>
                 {!!s.premium_kg && <span className="text-xs text-amber-500">Premium · −US$ {s.premium_kg}</span>}
+                {s.cargo_fob_usd != null && <span className="text-xs text-muted-foreground">Incluye FOB {formatUsd(s.cargo_fob_usd)}</span>}
                 {s.importe_cobro_pen != null && <span className="text-xs text-muted-foreground">{formatPen(s.importe_cobro_pen)}</span>}
               </>}
             </div>,

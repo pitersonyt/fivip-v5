@@ -161,9 +161,9 @@ export function PackageList({
           value={formatBillableKg(billedTotal)}
         />
       </div>
-      <section className="rounded-lg border border-border bg-muted/30 p-4" aria-label="Importe a cobrar">
+      <section className="rounded-lg border border-border bg-muted/30 p-4" aria-label="Flete sin cargo FOB">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold text-foreground">Importe a cobrar</h3>
+          <h3 className="font-semibold text-foreground">Flete sin cargo FOB</h3>
           <span className="text-sm text-muted-foreground">{formatUsd(SHIPMENT_PRICE_USD_PER_KG)} / kg</span>
         </div>
         {member && <div aria-live="polite" className="mt-3 rounded-lg border border-amber-700/50 p-3 text-sm">
