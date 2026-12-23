@@ -102,10 +102,7 @@ export function ShippingRequest({context,sent,agentMode=false,senderDefaults=emp
  {context.premium&&<p className="text-sm text-[#D4AF37]">Premium · {context.premium_kg} kg disponibles</p>}
  {kind==='general'&&<p className="text-xs text-zinc-400">Puedes agregar varios artículos dentro del paquete. FIVIP agrupará la declaración en un máximo de 10 líneas.</p>}
  <p className="rounded-lg border border-[#D4AF37]/40 bg-[#292318] p-3 text-sm text-[#D4AF37]"><strong>1 paquete por pre-registro.</strong> Si tienes otro paquete, crea un pre-registro separado.</p>
- <div className="grid gap-3 rounded-xl border border-zinc-700 p-3">
- <strong>Paquete único</strong>
- <div className="rounded-lg border border-zinc-700"><h3 className="px-4 pt-3 font-semibold text-sm">Contenido y valor FOB</h3>{kind==='electronic'?<ElectronicDeclaration/>:<SmartDeclaration prefix="pkg_0_"/>}</div>
- </div>
+ <div className="rounded-xl border border-zinc-700">{kind==='electronic'?<ElectronicDeclaration/>:<SmartDeclaration prefix="pkg_0_"/>}</div>
  <div className="rounded-xl bg-[#292318] p-4 text-sm text-zinc-300"><p className="font-semibold text-[#D4AF37]">Flete pendiente de recepción</p><p className="mt-2">Tarifa estándar US$11/kg. El importe final y el descuento Premium, si corresponde, se calculan con el peso y las medidas reales en almacén. No se genera un cobro al pre-registrar.</p>{kind==='electronic'&&<p className="mt-2 text-amber-400">Electrónicos sujetos a aprobación de transporte y cobertura.</p>}</div></div>
  {state.error&&<p role="alert" className="text-red-300">{state.error}</p>}
  <button disabled={pending||removing||(!agentMode&&active>=3)||(door?(!region||!city):!agency)} className="rounded-xl bg-[#D4AF37] px-4 py-4 font-bold text-black disabled:opacity-50">{pending?'Enviando…':'Enviar pre-registro'}</button>
