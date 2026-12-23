@@ -15,6 +15,7 @@ import {
 
 import { BrandLogo } from '@/components/brand-logo'
 import {safeFazzilLink} from '@/lib/fazzil-links'
+import {safeShipmentPaymentLink} from '@/lib/shipment-payment-links'
 import { LoginForm } from '@/components/auth/login-form'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
 
@@ -32,7 +33,8 @@ const services = [
 ]
 
 export default async function LoginPage({searchParams}:{searchParams:Promise<{next?:string}>}) {
-  const next=safeFazzilLink((await searchParams).next)
+  const params=await searchParams
+  const next=safeShipmentPaymentLink(params.next)??safeFazzilLink(params.next)
   return (
     <main className="fivip-responsive fivip-installed-screen min-h-dvh bg-[#101010] text-white">
 

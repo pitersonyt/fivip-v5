@@ -1,6 +1,7 @@
 'use server'
 
 import {safeFazzilLink} from '@/lib/fazzil-links'
+import {safeShipmentPaymentLink} from '@/lib/shipment-payment-links'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 
@@ -56,7 +57,7 @@ export async function signIn(
   }
 
    if (isAdmin === true) {
-    redirect(safeFazzilLink(next,'manager')??'/dashboard')
+    redirect(safeShipmentPaymentLink(next,'manager')??safeFazzilLink(next,'manager')??'/dashboard')
   }
   const { data: agents, error: agentError } =
     await supabase.rpc('fivip_my_agent_access')
@@ -87,7 +88,7 @@ export async function signIn(
     redirect('/empresa')
   }
 
-  redirect(safeFazzilLink(next,'customer')??'/cliente')
+  redirect(safeShipmentPaymentLink(next,'customer')??safeFazzilLink(next,'customer')??'/cliente')
 }
 
 export async function signOut() {

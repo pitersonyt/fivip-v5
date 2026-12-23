@@ -13,7 +13,7 @@ const money=(n:number|null,c='US$')=>n===null||!Number.isFinite(Number(n))?'Por 
 
 export function ShippingChargeSummary({charge,returned=false}:{charge?:ShippingCharge;returned?:boolean}){
  if(!charge)return <p className="text-xs text-zinc-400">Importe y pagos no disponibles por ahora.</p>
- const complete=charge.total_usd!==null&&charge.balance_usd!==null&&charge.balance_usd<=0.01
+ const complete=charge.total_usd!==null&&charge.total_usd>0&&charge.balance_usd!==null&&charge.balance_usd<=0
  const known=charge.balance_usd!==null&&charge.total_usd!==null
  const status=returned?'Encomienda devuelta':!known?'Saldo por confirmar':complete?'Pago completo':charge.paid_usd>0?'Pago parcial':'Pendiente de pago'
  return <section aria-label="Importe y pagos de la encomienda" className="grid gap-3 rounded-xl border border-[#D4AF37]/35 bg-[#151515] p-3">

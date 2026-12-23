@@ -65,3 +65,11 @@ test('Shipping pre-registration push opens the warehouse pre-registration list',
   assert.ok(readFileSync(new URL(file,import.meta.url),'utf8').includes("'/encomiendas/pre-registros'"))
  }
 })
+
+test('shipment payment notifications open the exact permitted payment screen',async()=>{
+ for(const path of ['/cliente/encomiendas/pagos?id=11111111-2222-4333-8444-555555555555','/empresa/encomiendas/pagos?id=11111111-2222-4333-8444-555555555555']){
+  let opened
+  await makeWorker({openWindow:async url=>{opened=url;return {url}},matchAll:async()=>[]})(path)
+  assert.equal(opened,origin+path)
+ }
+})

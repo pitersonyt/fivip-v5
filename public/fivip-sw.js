@@ -1,5 +1,5 @@
 const allowedPaths = ['/agente/comisiones','/empresa/comisiones','/cliente/solicitudes','/cliente/encomiendas','/encomiendas/pre-registros','/empresa/remesas/solicitudes','/entretenimiento/fazzil','/cliente/fazzil','/empresa/deudas','/empresa/billeteras','/agente/billetera','/agente/remesas','/remittances/historial','/clientes','/empresa','/']
-function safeNoticePath(path){return typeof path==='string'&&(allowedPaths.includes(path)||/^\/(entretenimiento|cliente)\/fazzil\?solicitud=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path))?path:'/'}
+function safeNoticePath(path){return typeof path==='string'&&(allowedPaths.includes(path)||/^\/(entretenimiento|cliente)\/fazzil\?solicitud=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path)||/^\/(cliente|empresa)\/encomiendas\/pagos\?id=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path))?path:'/'}
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()))
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
 self.addEventListener('push',event=>{

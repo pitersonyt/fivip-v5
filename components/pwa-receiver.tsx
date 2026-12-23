@@ -2,6 +2,7 @@
 import {useEffect} from 'react'
 import {FIVIP_WORKER_PATH} from '@/lib/pwa-config'
 import {safeFazzilLink} from '@/lib/fazzil-links'
+import {safeShipmentPaymentLink} from '@/lib/shipment-payment-links'
 const paths=new Set(['/agente/comisiones','/empresa/comisiones','/cliente/solicitudes','/cliente/encomiendas','/encomiendas/pre-registros','/empresa/remesas/solicitudes','/entretenimiento/fazzil','/cliente/fazzil','/empresa/deudas','/empresa/billeteras','/agente/billetera','/agente/remesas','/remittances/historial','/clientes','/empresa','/'])
 export function PwaReceiver(){
  useEffect(()=>{
@@ -17,7 +18,7 @@ export function PwaReceiver(){
    if(!(event.source instanceof ServiceWorker)||new URL(event.source.scriptURL).origin!==window.location.origin)return
    if(event.data?.type!=='FIVIP_OPEN_NOTICE')return
    const raw=event.data?.path
-   const path=safeFazzilLink(raw)??(typeof raw==='string'&&paths.has(raw)?raw:null)
+   const path=safeShipmentPaymentLink(raw)??safeFazzilLink(raw)??(typeof raw==='string'&&paths.has(raw)?raw:null)
    if(path&&path!==window.location.pathname+window.location.search)window.location.assign(path)
   }
   navigator.serviceWorker.addEventListener('message',onMessage)
