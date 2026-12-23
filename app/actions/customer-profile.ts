@@ -74,6 +74,8 @@ export async function updateCustomerProfile(
     }
   }
 
+  const shippingAddress=String(formData.get("shipping_address")??"").trim()
+  if(shippingAddress.length>300)return {error:"La dirección no puede superar 300 caracteres.",success:null}
   const { data, error } = await supabase
     .from('customer_profiles')
     .update({
@@ -83,6 +85,7 @@ export async function updateCustomerProfile(
       document_country,
       document_type,
       document_number,
+      ...(formData.has("shipping_address")?{shipping_address:shippingAddress||null}:{}),
     })
     .eq('id', user.id)
     .select('id')
@@ -97,6 +100,8 @@ export async function updateCustomerProfile(
 
   revalidatePath('/cliente')
   revalidatePath('/clientes')
+  revalidatePath('/cliente/cuenta')
+  revalidatePath('/cliente/encomiendas')
 
   return {
     error: null,

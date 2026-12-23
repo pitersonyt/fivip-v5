@@ -32,6 +32,9 @@ export default async function MyShipments({searchParams}:{searchParams:Promise<{
     db.rpc('fivip_my_shipment_package_details'),
     db.rpc('fivip_customer_shipping_context'),
   ])
+  const profile=auth.data.user?await db.from("customer_profiles").select("full_name,document_number,whatsapp,shipping_address").eq("id",auth.data.user.id).maybeSingle():null
+  const p=profile?.data
+  const senderDefaults={nombre:p?.full_name?.trim()??"",documento:p?.document_number?.trim()??"",telefono:p?.whatsapp?.trim()??"",direccion:p?.shipping_address?.trim()??""}
   const params=await searchParams
   const sent = params.solicitud === 'enviada'
   const rows = (data ?? []) as Shipment[]
@@ -46,7 +49,7 @@ export default async function MyShipments({searchParams}:{searchParams:Promise<{
           {auth.data.user && <CustomerNotices userId={auth.data.user.id} />}
         </div>
         {params.cancel&&<p role="status" className="rounded-xl border border-zinc-700 p-3 text-sm">{params.cancel==='ok'?'Pre-registro cancelado. Cupo liberado.':'No se pudo cancelar el pre-registro.'}</p>}
-        {shipping.data && !shipping.error ? <ShippingRequest context={shipping.data as ShippingContext} sent={sent}/> : <p className="text-sm text-zinc-300">El cotizador no está disponible ahora.</p>}
+        {shipping.data && !shipping.error ? <ShippingRequest context={shipping.data as ShippingContext} sent={sent} senderDefaults={senderDefaults}/> : <p className="text-sm text-zinc-300">El cotizador no está disponible ahora.</p>}
         {error ? <p role="alert">No pudimos cargar tus envíos. <a className="underline" href="/cliente/encomiendas">Reintentar</a></p>
           : !rows.length ? <div className="rounded-2xl border border-zinc-800 bg-[#202020] p-5">
             <p className="font-semibold">Aún no tienes envíos vinculados</p>

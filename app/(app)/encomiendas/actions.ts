@@ -195,7 +195,7 @@ export async function createPreregistro(_prev: FormState, formData: FormData): P
   try {
     const declaration = await collectIntakeDeclaration(formData)
     const count=Number(formData.get('cantidad_paquetes')||1)
-    if(!Number.isInteger(count)||count<1||count>50||formData.get('declaration_mode')==='electronic'&&count!==1)throw new ValidationError('Revisa la cantidad de paquetes.')
+    if(count!==1)throw new ValidationError('Solo se permite un paquete por pre-registro.')
     if (!formData.get('agencia_zoom_id')) throw new ValidationError('Selecciona una agencia ZOOM del catálogo.')
     const contact = (key: string, label: string) => limited(formData, key, { required: true, label })!
     const { direccion, ...dest } = await destination(supabase, formData)

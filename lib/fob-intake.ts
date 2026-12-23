@@ -17,7 +17,7 @@ export async function collectIntakeDeclaration(form:FormData){
 export async function prepareAuthenticatedPackages(form:FormData){
  let raw:unknown
  try{raw=JSON.parse(String(form.get('packages')??''))}catch{throw new ValidationError('Revisa los datos de los paquetes.')}
- if(!Array.isArray(raw)||raw.length<1||raw.length>10)throw new ValidationError('Registra de 1 a 10 paquetes.')
+ if(!Array.isArray(raw)||raw.length!==1)throw new ValidationError('Solo se permite un paquete por pre-registro. Registra otro por separado.')
  const key=process.env.FIVIP_GUEST_INTAKE_KEY
  if(!key)throw new ValidationError('Servicio de declaración no disponible.')
  const electronic=form.get('declaration_mode')==='electronic'

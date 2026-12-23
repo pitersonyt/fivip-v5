@@ -34,7 +34,7 @@ export async function createGuestPreregistro(_prev: GuestFormState, form: FormDa
     const agency=String(form.get('agencia_zoom_id')??'')
     if(!uuid.test(agency))throw new ValidationError('Selecciona una agencia ZOOM.')
     const count=Number(form.get('cantidad_paquetes'))
-    if(!Number.isInteger(count)||count<1||count>50)throw new ValidationError('Indica una cantidad de paquetes válida (1–50).')
+    if(count!==1)throw new ValidationError('Solo se permite un paquete por pre-registro.')
     const mode=String(form.get('declaration_mode')??'')
     let declaration
     if(mode==='electronic'){

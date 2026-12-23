@@ -1,7 +1,7 @@
 'use client'
 import {ReceptionQR} from '@/components/encomiendas/reception-qr'
 import {accountReceptionToken} from '@/lib/reception-token'
-import { useActionState, useState, useRef } from 'react'
+import { useActionState, useState } from 'react'
 import { submitAgentShipping } from '@/app/agente/encomiendas/actions'
 import {cancelShipping} from '@/app/cliente/encomiendas/cancel'
 import { submitShipping } from '@/app/cliente/encomiendas/actions'
@@ -10,20 +10,21 @@ import {ShipmentKindSelector,type ShipmentKind} from '@/components/encomiendas/s
 type Agency={id:string; estado:string; ciudad:string; nombre_agencia:string; direccion:string|null}
 type Request={remitente_nombre?:string;destinatario_nombre?:string;id:string;codigo_env:string|null;estado:string;destinatario_estado:string;destinatario_ciudad:string;agencia_zoom:string;cantidad_paquetes:number;created_at:string;expires_at?:string;delivery_mode?:string;delivery_address?:string|null}
 export type ShippingContext={standard_pen:number|null;premium_pen:number|null;premium_kg:number;premium:boolean;agencies:Agency[];requests:Request[];door_shipments?:{shipment_id:string;address:string}[]}
-type Parcel={id:number}
-const blank=(id=0):Parcel=>({id})
+type Sender={nombre:string;documento:string;telefono:string;direccion:string}
+const emptySender:Sender={nombre:"",documento:"",telefono:"",direccion:""}
 const distinct=(v:string[])=>Array.from(new Set(v))
 const input='min-w-0 w-full rounded-xl border border-zinc-700 bg-[#111] px-3 py-3 text-base text-white'
 const section='grid gap-3 rounded-xl border border-zinc-800 bg-[#191919] p-4'
 const contacts=[['nombre','Nombre y apellido'],['documento','Cédula / documento'],['telefono','Celular / WhatsApp']] as const
 const caps=(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>{e.target.value=e.target.value.toLocaleUpperCase('es')}
 
-export function ShippingRequest({context,sent,agentMode=false}:{context:ShippingContext;sent:boolean;agentMode?:boolean}) {
+export function ShippingRequest({context,sent,agentMode=false,senderDefaults=emptySender}:{context:ShippingContext;sent:boolean;agentMode?:boolean;senderDefaults?:Sender}) {
  const [state,action,pending]=useActionState(agentMode?submitAgentShipping:submitShipping,{error:null})
  const [opened,setOpened]=useState(false)
  const [kind,setKind]=useState<ShipmentKind|null>(null)
- const nextId=useRef(1)
- const [rows,setRows]=useState<Parcel[]>([blank()])
+ const [sender,setSender]=useState<Sender>(agentMode?emptySender:senderDefaults)
+ const [changingSender,setChangingSender]=useState(false)
+ const resetSender=()=>{setSender(agentMode?emptySender:senderDefaults);setChangingSender(false)}
  const [mode,setMode]=useState<'AGENCY'|'DOOR'>('AGENCY')
  const door=mode==='DOOR'&&(context.premium||agentMode)
  const [region,setRegion]=useState('')
@@ -33,16 +34,17 @@ export function ShippingRequest({context,sent,agentMode=false}:{context:Shipping
  const selected=agencies.find(a=>a.id===agency)
  const active=context.requests.filter(r=>r.estado==='Pendiente'&&(!r.expires_at||Date.parse(r.expires_at)>Date.now())).length
  return <div className="grid gap-3">{!agentMode&&<div className={section}><p className="font-semibold">Pre-registros de tu cuenta: {active} / 3</p><p className="text-xs text-zinc-400">Vigencia de 14 días. Los registros del mismo remitente desde el enlace o agente también cuentan para el límite.</p></div>}
- {sent&&<p role="status" className="rounded-xl border border-green-800 bg-green-950 p-4 text-green-100">Solicitud enviada. FIVIP verificará tus paquetes antes de confirmar el envío.</p>}
- <button type="button" onClick={()=>{setOpened(!opened);if(opened){setKind(null);setRows([blank()])}}} aria-expanded={opened} className="w-full rounded-xl bg-[#D4AF37] px-4 py-3.5 font-bold text-black">{opened?'Cerrar pre-registro':'＋ Pre-registrar encomienda'}</button>
+ {sent&&<p role="status" className="rounded-xl border border-green-800 bg-green-950 p-4 text-green-100">Solicitud enviada. FIVIP verificará tu paquete antes de confirmar el envío.</p>}
+ <button type="button" onClick={()=>{setOpened(!opened);if(opened){setKind(null);resetSender()}}} aria-expanded={opened} className="w-full rounded-xl bg-[#D4AF37] px-4 py-3.5 font-bold text-black">{opened?'Cerrar pre-registro':'＋ Pre-registrar encomienda'}</button>
  {opened&&!kind&&<ShipmentKindSelector onSelect={setKind}/>}
  {opened&&kind&&<form action={action} className="grid gap-4">
- <div className="flex items-center justify-between rounded-xl border border-[#D4AF37]/40 p-3 text-sm"><strong className="text-[#D4AF37]">{kind==='electronic'?'ENVÍO DE ELECTRÓNICOS':'ENCOMIENDA GENERAL'}</strong><button type="button" onClick={()=>{if(window.confirm('¿Cambiar tipo de envío? Se borrarán los datos del formulario.')){setKind(null);setRows([blank()])}}} className="underline">Cambiar</button></div>
- <input type="hidden" name="packages" value={JSON.stringify(rows)}/>
- <section className={section}><h2 className="font-bold text-lg">Remitente en Perú</h2>
- {contacts.map(([key,label])=><label className="grid gap-1 text-sm" key={key}>{label}<input name={'remitente_'+key} required maxLength={300} type={key==='telefono'?'tel':'text'} autoCapitalize="characters" onChange={caps} className={input}/></label>)}
+ <div className="flex items-center justify-between rounded-xl border border-[#D4AF37]/40 p-3 text-sm"><strong className="text-[#D4AF37]">{kind==='electronic'?'ENVÍO DE ELECTRÓNICOS':'ENCOMIENDA GENERAL'}</strong><button type="button" onClick={()=>{if(window.confirm('¿Cambiar tipo de envío? Se borrarán los datos del formulario.')){setKind(null);resetSender()}}} className="underline">Cambiar</button></div>
+ <input type="hidden" name="packages" value={JSON.stringify([{id:0}])}/>
+ <section className={section}><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold text-lg">Remitente en Perú</h2>{!agentMode&&<button type="button" className="text-sm text-[#D4AF37] underline" onClick={()=>{if(changingSender)resetSender();else setChangingSender(true)}}>{changingSender?'Usar datos de mi cuenta':'Cambiar remitente'}</button>}</div>
+ {!agentMode&&<p className="text-xs text-zinc-400">{changingSender?'Edita los datos solo para esta encomienda. Tu cuenta no cambiará.':'Usamos los datos de tu cuenta. Completa los datos que falten.'}</p>}
+ {[...contacts,['direccion','Dirección'] as const].map(([key,label])=><label className="grid gap-1 text-sm" key={key}>{label}<input name={'remitente_'+key} required maxLength={300} type={key==='telefono'?'tel':'text'} autoComplete="off" autoCapitalize="characters" value={sender[key]} readOnly={!agentMode&&!changingSender&&!!senderDefaults[key]} onChange={e=>setSender(old=>({...old,[key]:e.target.value.toLocaleUpperCase('es')}))} className={input+' read-only:bg-zinc-800 read-only:text-zinc-200'}/></label>)}
+ {!agentMode&&!senderDefaults.direccion&&!changingSender&&<p className="text-xs text-zinc-400">Puedes guardar tu dirección habitual en <a className="text-[#D4AF37] underline" href="/cliente/cuenta">Mi cuenta</a>.</p>}
  {agentMode&&<label className="grid gap-1 text-sm">Correo del cliente (necesario para Premium)<input name="remitente_email" type="email" maxLength={254} className={input}/><span className="text-xs text-zinc-400">Usa el correo de su propia cuenta FIVIP. Administración validará los beneficios.</span></label>}
- <label className="grid gap-1 text-sm">Dirección<input name="remitente_direccion" required maxLength={300} autoCapitalize="characters" onChange={caps} className={input}/></label>
  </section>
  <section className={section}><h2 className="font-bold text-lg">Destinatario en Venezuela</h2>
  {contacts.map(([key,label])=><label className="grid gap-1 text-sm" key={key}>{label}<input name={'destinatario_'+key} required maxLength={300} type={key==='telefono'?'tel':'text'} autoCapitalize="characters" onChange={caps} className={input}/></label>)}
@@ -61,14 +63,14 @@ export function ShippingRequest({context,sent,agentMode=false}:{context:Shipping
  </section>
  <div className={section}>
  <h2 className="font-bold text-lg">Contenido de la encomienda</h2>
- <p className="text-sm text-zinc-300">Agrega los paquetes y declara lo que contienen y su valor. FIVIP pesará y medirá cada paquete al recibirlo. No necesitas saber los kilos ni las medidas.</p>
+ <p className="text-sm text-zinc-300">Declara lo que contiene tu paquete y su valor. FIVIP lo pesará y medirá al recibirlo. No necesitas saber los kilos ni las medidas.</p>
  {context.premium&&<p className="text-sm text-[#D4AF37]">Premium · {context.premium_kg} kg disponibles</p>}
- {kind==='general'&&<p className="text-xs text-zinc-400">Declara el contenido de cada paquete. FIVIP reunirá las declaraciones en un máximo de 10 líneas por encomienda.</p>}
- {rows.map((r,i)=><div key={r.id} className="grid gap-3 rounded-xl border border-zinc-700 p-3">
- <div className="flex justify-between items-center"><strong>Paquete {i+1}</strong>{rows.length>1&&<button type="button" className="px-3 py-2 text-sm text-[#D4AF37]" onClick={()=>setRows(old=>old.filter((_,j)=>j!==i))}>Quitar</button>}</div>
- <div className="rounded-lg border border-zinc-700"><h3 className="px-4 pt-3 font-semibold text-sm">Contenido y valor FOB</h3>{kind==='electronic'?<ElectronicDeclaration/>:<SmartDeclaration prefix={'pkg_'+i+'_'}/>}</div>
- </div>)}
- {kind==='general'&&<button type="button" className="rounded-xl border border-[#D4AF37] p-3 font-semibold text-[#D4AF37]" disabled={rows.length>=10} onClick={()=>{const id=nextId.current++;setRows(old=>[...old,blank(id)])}}>＋ Agregar paquete</button>}
+ {kind==='general'&&<p className="text-xs text-zinc-400">Puedes agregar varios artículos dentro del paquete. FIVIP agrupará la declaración en un máximo de 10 líneas.</p>}
+ <p className="rounded-lg border border-[#D4AF37]/40 bg-[#292318] p-3 text-sm text-[#D4AF37]"><strong>1 paquete por pre-registro.</strong> Si tienes otro paquete, crea un pre-registro separado.</p>
+ <div className="grid gap-3 rounded-xl border border-zinc-700 p-3">
+ <strong>Paquete único</strong>
+ <div className="rounded-lg border border-zinc-700"><h3 className="px-4 pt-3 font-semibold text-sm">Contenido y valor FOB</h3>{kind==='electronic'?<ElectronicDeclaration/>:<SmartDeclaration prefix="pkg_0_"/>}</div>
+ </div>
  <div className="rounded-xl bg-[#292318] p-4 text-sm text-zinc-300"><p className="font-semibold text-[#D4AF37]">Flete pendiente de recepción</p><p className="mt-2">Tarifa estándar US$11/kg. El importe final y el descuento Premium, si corresponde, se calculan con el peso y las medidas reales en almacén. No se genera un cobro al pre-registrar.</p>{kind==='electronic'&&<p className="mt-2 text-amber-400">Electrónicos sujetos a aprobación de transporte y cobertura.</p>}</div></div>
  {state.error&&<p role="alert" className="text-red-300">{state.error}</p>}
  <button disabled={pending||(!agentMode&&active>=3)||(door?(!region||!city):!agency)} className="rounded-xl bg-[#D4AF37] px-4 py-4 font-bold text-black disabled:opacity-50">{pending?'Enviando…':'Enviar pre-registro'}</button>

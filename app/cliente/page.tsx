@@ -48,7 +48,7 @@ export default async function ClientePage() {
  const [profile, membership, balance, membershipDetails, benefits, publishedRates] = await Promise.all([
     supabase
       .from('customer_profiles')
-     .select('full_name, country, whatsapp, document_country, document_type, document_number')
+     .select('full_name, country, whatsapp, document_country, document_type, document_number, shipping_address')
       .eq('id', user.id)
       .maybeSingle(),
 
@@ -106,7 +106,7 @@ const remainingDays = validExpiry
       ? 'No disponible'
       : `${balance.data} FP`
 
-  if (!profile.error && (!profile.data?.full_name || !profile.data?.country || !profile.data?.whatsapp || !profile.data?.document_country || !profile.data?.document_type || !profile.data?.document_number)) return <main className="min-h-dvh bg-[#101010] p-4 text-white"><div className="mx-auto max-w-md space-y-4"><BrandLogo/><CustomerProfileForm fullName={profile.data?.full_name} country={profile.data?.country} whatsapp={profile.data?.whatsapp} documentCountry={profile.data?.document_country} documentType={profile.data?.document_type} documentNumber={profile.data?.document_number}/><SecureSignOut><button type="submit" className="text-sm text-zinc-300">Cerrar sesión</button></SecureSignOut></div></main>
+  if (!profile.error && (!profile.data?.full_name || !profile.data?.country || !profile.data?.whatsapp || !profile.data?.document_country || !profile.data?.document_type || !profile.data?.document_number)) return <main className="min-h-dvh bg-[#101010] p-4 text-white"><div className="mx-auto max-w-md space-y-4"><BrandLogo/><CustomerProfileForm fullName={profile.data?.full_name} country={profile.data?.country} whatsapp={profile.data?.whatsapp} documentCountry={profile.data?.document_country} documentType={profile.data?.document_type} documentNumber={profile.data?.document_number} shippingAddress={profile.data?.shipping_address}/><SecureSignOut><button type="submit" className="text-sm text-zinc-300">Cerrar sesión</button></SecureSignOut></div></main>
   return (
     <div
       id="inicio"
