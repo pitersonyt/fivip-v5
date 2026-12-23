@@ -4,7 +4,7 @@ import { useId, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ComputedField, TextField } from '@/components/forms/form-fields'
-import { MAX_PACKAGES, VOLUMETRIC_DIVISOR, SHIPMENT_PRICE_USD_PER_KG, SHIPMENT_PEN_MARGIN, adjustedShipmentPenRate, billableWeight, formatKg, formatBillableKg, formatUsd, formatPen, volumetricWeight } from '@/lib/encomiendas'
+import { MAX_PACKAGES, VOLUMETRIC_DIVISOR, SHIPMENT_PRICE_USD_PER_KG, adjustedShipmentPenRate, billableWeight, formatKg, formatBillableKg, formatUsd, formatPen, volumetricWeight } from '@/lib/encomiendas'
 import type { ShipmentQuoteRate } from '@/lib/encomiendas-data'
 
 type PackageRow = { key: number; ancho: string; largo: string; alto: string; peso: string }
@@ -183,7 +183,7 @@ export function PackageList({
         </div>
         {quoteRate && rate !== null ? (
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-            {quoteRate.source === 'binance_p2p' ? 'Binance P2P' : 'Referencia configurada'}: S/ {rateText(quoteRate.reference)} + {SHIPMENT_PEN_MARGIN * 100}% = S/ {rateText(rate)} por USD.
+            {quoteRate.source === 'binance_p2p' ? 'Binance P2P' : 'Referencia configurada'}: S/ {rateText(rate)} por USD · Sin margen de cambio.
             {' '}Referencia del {new Date(quoteRate.referenceAt).toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' })}. Se confirma al guardar.
           </p>
         ) : (

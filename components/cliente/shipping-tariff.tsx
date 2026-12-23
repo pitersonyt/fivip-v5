@@ -20,6 +20,7 @@ export function ShippingTariff({ context }: { context: TariffContext | null }) {
       <div>
         <h2 id="shipping-tariff-title" className="text-lg font-bold text-[#D4AF37]">Tarifas de encomiendas</h2>
         <p className="mt-1 text-sm text-zinc-300">Perú → Venezuela · Flete por kilo facturable</p>
+        <p className="mt-1 text-xs text-zinc-300">{typeof standard === 'number' && Number.isFinite(standard) && standard > 0 ? 'Tasa: S/ '+(standard / SHIPMENT_PRICE_USD_PER_KG).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:8})+' por dólar · Sin recargo cambiario.' : 'Conversión a soles sin recargo cambiario. Tasa pendiente.'}</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-xl border border-zinc-700 bg-[#111] p-3">
