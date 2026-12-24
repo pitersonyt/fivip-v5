@@ -73,3 +73,19 @@ test('shipment payment notifications open the exact permitted payment screen',as
   assert.equal(opened,origin+path)
  }
 })
+
+test('Rate publication click opens the correct rates screen for each role',async()=>{
+ for(const p of ['/cliente/tasas','/agente/tasas','/empresa/tasas/11111111-2222-4333-8444-555555555555']){
+  let opened
+  await makeWorker({openWindow:async url=>{opened=url;return {url}},matchAll:async()=>[]})(p)
+  assert.equal(opened,origin+p)
+ }
+ let opened
+ await makeWorker({openWindow:async url=>{opened=url;return {url}},matchAll:async()=>[]})('/empresa/tasas/not-a-uuid')
+ assert.equal(opened,origin+'/')
+ for(const file of ['../app/api/fivip-push/route.ts','../components/pwa-receiver.tsx']){
+  const content=readFileSync(new URL(file,import.meta.url),'utf8')
+  assert.ok(content.includes("'/cliente/tasas'"))
+  assert.ok(content.includes("'/agente/tasas'"))
+ }
+})

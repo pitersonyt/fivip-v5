@@ -40,8 +40,8 @@ export async function POST(req:Request){
   let body:Uint8Array<ArrayBuffer>|string=''
   if(notice!==undefined){
    if(typeof notice?.title!=='string'||typeof notice?.body!=='string'||typeof p256dh!=='string'||typeof auth!=='string')return Response.json({error:'invalid notice'},{status:400})
-   const allowed=['/agente/comisiones','/empresa/comisiones','/cliente/solicitudes','/cliente/encomiendas','/encomiendas/pre-registros','/empresa/remesas/solicitudes','/entretenimiento/fazzil','/cliente/fazzil','/empresa/deudas','/empresa/billeteras','/agente/billetera','/agente/remesas','/remittances/historial','/clientes','/empresa']
-   const payload={title:notice.title.slice(0,120),body:notice.body.slice(0,300),id:String(notice.id??'').slice(0,80),url:safeShipmentPaymentLink(notice.url)??safeFazzilLink(notice.url)??(allowed.includes(notice.url)?notice.url:'/')}
+   const allowed=['/cliente/tasas','/agente/tasas','/agente/comisiones','/empresa/comisiones','/cliente/solicitudes','/cliente/encomiendas','/encomiendas/pre-registros','/empresa/remesas/solicitudes','/entretenimiento/fazzil','/cliente/fazzil','/empresa/deudas','/empresa/billeteras','/agente/billetera','/agente/remesas','/remittances/historial','/clientes','/empresa']
+   const payload={title:notice.title.slice(0,120),body:notice.body.slice(0,300),id:String(notice.id??'').slice(0,80),url:safeShipmentPaymentLink(notice.url)??safeFazzilLink(notice.url)??((allowed.includes(notice.url)||(typeof notice.url==='string'&&/^\/empresa\/tasas\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(notice.url)))?notice.url:'/')}
    body=Uint8Array.from(encryptPush(payload,p256dh,auth))
    headers['Content-Encoding']='aes128gcm';headers['Content-Type']='application/octet-stream'
   }
