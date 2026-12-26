@@ -11,6 +11,7 @@ import {
   Wallet,
   UserCircle,
   UserPlus,
+  Download,
 } from 'lucide-react'
 
 import { BrandLogo } from '@/components/brand-logo'
@@ -192,6 +193,7 @@ export default async function LoginPage({searchParams}:{searchParams:Promise<{ne
 
             </div>
 
+            <Link href="/instalar" className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/50 px-3 py-2 text-sm font-bold text-[#D4AF37]"><Download size={19}/> Instalar FIVIP PRO y activar avisos</Link>
             <footer className="mt-7 space-y-2 text-center">
 
               <p className="flex items-center justify-center gap-2 text-xs text-zinc-400">

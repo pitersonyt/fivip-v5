@@ -10,6 +10,7 @@ import {
   Headset,
   Wallet,
   UserCircle,
+  Download,
 } from 'lucide-react'
 
 import { createClient } from '@/lib/supabase/server'
@@ -122,6 +123,7 @@ const remainingDays = validExpiry
           </a></div>
         </header>
 
+        <a href="/instalar" className="mb-4 flex items-center gap-3 rounded-xl border border-[#D4AF37]/40 bg-[#181818] p-3 text-sm font-semibold text-[#D4AF37]"><Download size={20} className="shrink-0"/><span>Instalar FIVIP PRO y configurar notificaciones</span></a>
         <section className="mb-6">
 
           <p className="text-sm text-zinc-400">
