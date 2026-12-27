@@ -12,6 +12,7 @@ export async function sendStoreOrder(slug:string,key:string,items:unknown,note:s
  if(!storeSlug.test(slug)||!storeUUID.test(key)||!Array.isArray(items)||items.length<1||items.length>30||typeof note!=='string'||note.length>500)return {error:'Revisa el pedido.'}
  const s=await session();if(!s)return {error:'Inicia sesión con tu cuenta FIVIP para pedir.'}
  const r=await s.db.rpc('fivip_store_order_create',{p_slug:slug,p_key:key,p_items:items,p_note:note})
+ if(r.error?.message.includes('Usa una moneda mayorista por pedido'))return {error:'Los productos seleccionados requieren pedidos separados por moneda mayorista.'}
  if(r.error||!r.data)return {error:'No se pudo solicitar. Verifica tu perfil, precio, disponibilidad y pedidos pendientes.'}
  revalidatePath(paths.buyer);return {id:String(r.data)}
 }
