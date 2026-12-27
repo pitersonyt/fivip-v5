@@ -1,8 +1,9 @@
 'use server'
 import {createClient} from '@/lib/supabase/server'
 import {redirect} from 'next/navigation'
+import {randomUUID} from 'node:crypto'
 import {revalidatePath} from 'next/cache'
-import {parseMhSnapshot,parseMhTariff,mhCode,mhCategories} from '@/lib/store-mh'
+import {parseMhSnapshot,parseMhTariff,mhCode,mhCategories,mhPhotoBucket,mhPhotoBytes,mhPhotoPath,isMhJpeg} from '@/lib/store-mh'
 const path='/empresa/tienda/proveedores'
 export async function importMhSnapshot(form:FormData){
  const db=await createClient();if(!db)redirect('/login')
@@ -36,4 +37,25 @@ export async function saveMhModel(form:FormData){
  const bool=(s:string)=>s==='unknown'?null:s==='yes'
  const r=await db.from('fivip_store_mh_catalog').update({model_code,color,gramaje_20_01:bool(heavy),manga_larga:bool(long)}).eq('category',category).eq('source_code',source_code).select('source_code').single()
  revalidatePath(path);redirect(path+'?'+new URLSearchParams({category,q:source_code,resultado:r.error?'error':'model_saved'}))
+}
+
+export async function saveMhPhoto(form:FormData):Promise<{ok:boolean;skipped?:boolean;message:string}>{
+ const db=await adminDb(),category=String(form.get('category')??''),code=String(form.get('source_code')??''),file=form.get('photo')
+ const bad=(message:string)=>({ok:false,message})
+ if(!Object.hasOwn(mhCategories,category)||!mhCode.test(code)||form.get('authorized')!=='yes'||!(file instanceof File)||file.type!=='image/jpeg'||file.size>mhPhotoBytes||!isMhJpeg(new Uint8Array(await file.arrayBuffer())))return bad('Foto o código inválido. Usa una imagen autorizada.')
+ const existing=await db.from('fivip_store_mh_catalog').select('photo_path').eq('category',category).eq('source_code',code).maybeSingle()
+ if(existing.error||!existing.data)return bad('Código no encontrado en este corte.')
+ const previous=existing.data.photo_path as string|null
+ if(previous&&form.get('replace')!=='yes')return {ok:true,skipped:true,message:'Ya tiene foto; se conservó.'}
+ const objectPath=category+'/'+randomUUID()+'.jpg'
+ const storage=db.storage.from(mhPhotoBucket)
+ const uploaded=await storage.upload(objectPath,file,{contentType:'image/jpeg',upsert:false,cacheControl:'60'})
+ if(uploaded.error)return bad('No se pudo guardar la foto.')
+ let update=db.from('fivip_store_mh_catalog').update({photo_path:objectPath,photo_confirmed_at:new Date().toISOString()}).eq('category',category).eq('source_code',code)
+ update=previous?update.eq('photo_path',previous):update.is('photo_path',null)
+ const saved=await update.select('source_code').maybeSingle()
+ if(saved.error||!saved.data){await storage.remove([objectPath]);return bad('El registro cambió o no se pudo asociar. Intenta nuevamente.')}
+ if(previous&&mhPhotoPath.test(previous))await storage.remove([previous])
+ revalidatePath(path)
+ return {ok:true,message:'Foto guardada.'}
 }

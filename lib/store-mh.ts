@@ -42,3 +42,14 @@ export function mhColorSuggestion(category:string,code:string){
  if(category==='slim'&&/^(BLANCO|CHOCOLATE|GRIS|NEGRO|SILK)(?:[ A-Z+]+)?$/.test(code))return code
  return ''
 }
+
+export const mhPhotoBucket='fivip-store-mh-drafts'
+export const mhPhotoBytes=450*1024
+export const mhPhotoPath=/^(regular|slim|boxy)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/
+export function mhCodeFromFilename(filename:string){
+ const match=/^(.+)\.(?:jpe?g|png|webp)$/i.exec(filename)
+ return match&&mhCode.test(match[1])&&match[1]===match[1].trim()?match[1]:null
+}
+export function isMhJpeg(bytes:Uint8Array){
+ return bytes.length>=4&&bytes.length<=mhPhotoBytes&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255&&bytes[bytes.length-2]===255&&bytes[bytes.length-1]===217
+}
