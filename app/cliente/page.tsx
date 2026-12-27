@@ -25,6 +25,7 @@ const services = [
   { name: 'Remesas', icon: ArrowLeftRight },
   { name: 'Encomiendas', icon: Package },
   { name: 'FAZZIL TV', icon: Tv },
+  { name: 'FIVIP STORE', icon: Package },
   { name: 'Juegos', icon: Gamepad2 },
   { name: 'Membresías', icon: Crown },
   { name: 'Soporte', icon: Headset },
@@ -226,7 +227,9 @@ const remainingDays = validExpiry
 
           <div className="fivip-module-grid grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
 
-            {services.map(({ name, icon: Icon }) => name === 'Membresías' ? (
+            {services.map(({ name, icon: Icon }) => name === 'FIVIP STORE' ? (
+              <a key={name} href="/tienda" className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-[#D4AF37]/50 bg-[#292216] p-3 sm:p-4 md:min-h-36"><Icon className="h-8 w-8 text-[#D4AF37]"/><span className="text-sm font-semibold">{name}</span><span className="text-xs text-[#D4AF37]">Ver tiendas →</span></a>
+            ) : name === 'Membresías' ? (
               <a key={name} href="/cliente/membresia" className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-[#D4AF37]/50 bg-[#292216] p-3 sm:p-4 md:min-h-36">
                 <Icon className="h-8 w-8 text-[#D4AF37]" />
                 <span className="text-center text-sm font-semibold">{name}</span>

@@ -24,6 +24,7 @@ const modules = [
   { name: 'Historial de remesas', icon: History },
   { name: 'Mis comisiones', icon: Banknote },
   { name: 'Mi perfil', icon: UserCircle },
+  { name: 'Mi tienda', icon: Package },
 ]
 
 export default async function AgentPage() {
@@ -168,7 +169,7 @@ export default async function AgentPage() {
 {modules.map((module) => {
 
   const href =
-    module.name === 'Encomiendas' ? '/agente/encomiendas' : module.name === 'Recepciones de dinero'
+    module.name === 'Mi tienda' ? '/agente/tienda' : module.name === 'Encomiendas' ? '/agente/encomiendas' : module.name === 'Recepciones de dinero'
       ? '/agente/billetera'
       : module.name === 'Nueva remesa'
       ? '/agente/remesas'

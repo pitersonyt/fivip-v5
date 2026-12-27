@@ -9,6 +9,8 @@ export async function proxy(request: NextRequest) {
     destination.pathname = '/portal'
     return NextResponse.redirect(destination)
   }
+  // Public catalog only; management paths remain inside the authenticated role routes.
+  if (request.nextUrl.pathname === '/tienda' || /^\/tienda\/[a-z0-9][a-z0-9-]{2,39}$/.test(request.nextUrl.pathname)) return NextResponse.next()
   if (request.nextUrl.pathname === '/portal') return NextResponse.next()
   // Exact public installation page; no access to private routes is granted.
   if (request.nextUrl.pathname === '/instalar') {

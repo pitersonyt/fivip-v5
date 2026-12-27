@@ -28,6 +28,7 @@ export default function Portal(){
     <div className="mx-auto grid max-w-md gap-3">
      <Link href="/instalar" className="flex min-h-14 items-center justify-center gap-3 rounded-xl bg-[#D4AF37] p-4 font-bold text-[#101010]"><Download size={21}/> Instalar aplicación · Gratis</Link>
      <Link href="/login" className="flex min-h-14 items-center justify-center gap-3 rounded-xl border border-[#D4AF37]/60 p-4 font-bold text-[#D4AF37]">Iniciar sesión <ArrowRight size={20}/></Link>
+     <Link href="/tienda" className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-zinc-700 p-3 text-sm font-semibold text-[#D4AF37]">Ver FIVIP STORE</Link>
      <Link href="/registro" className="flex min-h-14 items-center justify-center gap-3 rounded-xl border border-[#D4AF37]/60 p-4 font-bold text-[#D4AF37]"><UserPlus size={20}/> Crear mi cuenta</Link>
     </div>
     <p className="mt-5 text-xs text-zinc-400">Clientes · Agentes · Administradores</p>
