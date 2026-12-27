@@ -2,7 +2,7 @@
 import {redirect} from 'next/navigation'
 import {revalidatePath} from 'next/cache'
 import {createClient} from '@/lib/supabase/server'
-import {companyId,storeUUID,storeSlug,storeCurrencies} from '@/lib/store'
+import {companyId,storeUUID,storeSlug,storeCurrencies,departmentValid} from '@/lib/store'
 import {randomUUID} from 'node:crypto'
 import {parseVariantBatch,maxPhotoBytes} from '@/lib/store-variants'
 const value=(f:FormData,k:string)=>String(f.get(k)??'').trim()
@@ -69,12 +69,14 @@ export async function saveProduct(mode:Mode,form:FormData){
  const current=await db.from('fivip_storefronts').select('id,slug').eq('id',id).maybeSingle()
  if(!current.data||current.error)done(mode,null,'denied')
  const sku=value(form,'sku'),name=value(form,'name'),category=value(form,'category'),variant=value(form,'variant'),description=value(form,'description'),currency=value(form,'currency'),fulfillment=value(form,'fulfillment'),stockStr=value(form,'stock'),costStr=value(form,'cost'),priceStr=value(form,'price')
+ const department=value(form,'department')||'GENERAL'
+ if(!departmentValid(department))done(mode,id,'invalid')
  const validNum=(s:string)=>/^\d+(?:\.\d{1,2})?$/.test(s)&&Number(s)<1e12
  if(!sku||sku.length>60||name.length<2||name.length>120||!category||category.length>60||variant.length>100||description.length>600||!storeCurrencies.includes(currency as typeof storeCurrencies[number])||!['OWN','ON_ORDER'].includes(fulfillment)||!validNum(costStr)||!validNum(priceStr)||Number(priceStr)<=0||!/^\d+$/.test(stockStr)||Number(stockStr)>1000000)done(mode,id,'invalid')
  if(product){const check=await db.from('fivip_store_products').select('id').eq('id',product).eq('store_id',id).maybeSingle();if(check.error||!check.data)done(mode,id,'denied')}
  let image:string|null=null
  try{image=await upload(db,id,form.get('image'))}catch{done(mode,id,'image_error')}
- const record={sku,name,category,variant,description,currency,cost:Number(costStr),price:Number(priceStr),stock:fulfillment==='ON_ORDER'?0:Number(stockStr),fulfillment,active:form.get('active')==='on',...(image?{image_path:image}:{})}
+ const record={sku,name,category,department,variant,description,currency,cost:Number(costStr),price:Number(priceStr),stock:fulfillment==='ON_ORDER'?0:Number(stockStr),fulfillment,active:form.get('active')==='on',...(image?{image_path:image}:{})}
  const q=product?db.from('fivip_store_products').update(record).eq('id',product).eq('store_id',id):db.from('fivip_store_products').insert({...record,store_id:id})
  const r=await q.select('id').single()
  if(r.error)done(mode,id,'product_error')

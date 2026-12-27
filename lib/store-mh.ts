@@ -23,3 +23,15 @@ export function mhIsFresh(checkedAt:string,now=Date.now()){
  const time=Date.parse(checkedAt)
  return Number.isFinite(time)&&time<=now&&now-time<=86400000
 }
+export const mhTariffKeys=['base_6','base_12','base_24','base_36','base_50','base_100','xl_extra','gramaje_extra','manga_extra'] as const
+export type MhTariff=Record<typeof mhTariffKeys[number],number>
+export const mhTierKeys=['base_6','base_12','base_24','base_36','base_50','base_100'] as const
+export function parseMhTariff(form:FormData):MhTariff|null{
+ const vals=mhTariffKeys.map(k=>{const v=String(form.get(k)??'').trim();return /^\d{1,7}(?:\.\d{1,2})?$/.test(v)?Number(v):NaN})
+ if(vals.some((v,i)=>!Number.isFinite(v)||v<0||i<6&&v===0))return null
+ return Object.fromEntries(mhTariffKeys.map((k,i)=>[k,vals[i]])) as MhTariff
+}
+export function mhUnitCost(t:MhTariff,tier:typeof mhTierKeys[number],size:MhSize,heavy:boolean|null,long:boolean|null){
+ if(heavy===null||long===null)return null
+ return Math.round((Number(t[tier])+(size==='XL'?Number(t.xl_extra):0)+(heavy?Number(t.gramaje_extra):0)+(long?Number(t.manga_extra):0))*100)/100
+}

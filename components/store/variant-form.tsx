@@ -2,7 +2,7 @@
 import {useState} from 'react'
 import {useFormStatus} from 'react-dom'
 import {saveVariantBatch} from '@/app/actions/store'
-import {storeCurrencies} from '@/lib/store'
+import {storeCurrencies,storeDepartments} from '@/lib/store'
 import {maxColors,maxSizes,maxPhotoBytes} from '@/lib/store-variants'
 const field='mt-1 block w-full min-w-0 rounded-lg border border-zinc-600 bg-[#101010] p-2.5 text-white'
 const secondary='rounded-lg border border-[#D4AF37]/50 px-3 py-2 text-sm text-[#D4AF37]'
@@ -16,7 +16,7 @@ export function VariantForm({mode,store,central}:{mode:'admin'|'agent';store:str
  <div className="grid gap-3 sm:grid-cols-3">
  <label className="text-sm">Código de modelo<input name="model" required pattern="[A-Za-z0-9][A-Za-z0-9-]{0,23}" maxLength={24} placeholder="BL-001" className={field}/></label>
  <label className="text-sm">Nombre de la prenda<input name="name" required minLength={2} maxLength={120} placeholder="Blusa acanalada" className={field}/></label>
- <label className="text-sm">Categoría<input name="category" required maxLength={60} placeholder="Blusas" className={field}/></label>
+ <label className="text-sm">Sección<select name="department" required className={field} defaultValue=""><option value="" disabled>Seleccionar</option>{Object.entries(storeDepartments).filter(([k])=>k!=='GENERAL').map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label className="text-sm">Categoría<input name="category" required maxLength={60} placeholder="Blusas" className={field}/></label>
  </div>
  <label className="block text-sm">Descripción<textarea name="description" maxLength={600} rows={2} className={field}/></label>
  <section className="space-y-3 rounded-xl border border-zinc-700 p-3"><h3 className="font-bold">Precios base por unidad</h3><div className="grid gap-3 sm:grid-cols-3"><label className="text-sm">Moneda<Currency name="currency" value={currency} onChange={setCurrency}/></label><Money key={'cost'+currency} name="cost" label={'Costo ('+currency+')'} zero/><Money key={'price'+currency} name="price" label={'Precio al detal ('+currency+')'}/></div>
