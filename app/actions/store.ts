@@ -4,6 +4,7 @@ import {revalidatePath} from 'next/cache'
 import {createClient} from '@/lib/supabase/server'
 import {companyId,storeUUID,storeSlug,storeCurrencies} from '@/lib/store'
 import {randomUUID} from 'node:crypto'
+import {parseVariantBatch,maxPhotoBytes} from '@/lib/store-variants'
 const value=(f:FormData,k:string)=>String(f.get(k)??'').trim()
 type Mode='admin'|'agent'
 const base=(m:Mode)=>m==='admin'?'/empresa/tienda':'/agente/tienda'
@@ -79,4 +80,27 @@ export async function saveProduct(mode:Mode,form:FormData){
  if(r.error)done(mode,id,'product_error')
  revalidatePath('/tienda/'+current.data.slug)
  done(mode,id,'saved')
+}
+
+export async function saveVariantBatch(mode:Mode,form:FormData){
+ const {db,agent}=await guard(mode),id=value(form,'store_id')
+ if(!storeUUID.test(id))done(mode,null,'invalid')
+ const current=await db.from('fivip_storefronts').select('id,slug,agent_id').eq('id',id).maybeSingle()
+ if(!current.data||current.error||(mode==='agent'&&current.data.agent_id!==agent))done(mode,null,'denied')
+ const batch=parseVariantBatch(form,mode==='admin'&&current.data.agent_id===null)
+ if(!batch)done(mode,id,'variants_invalid')
+ const colors=[...new Set(batch.rows.map(r=>r.colorIndex))]
+ const files=colors.map(i=>form.get('photo_'+i))
+ if(files.some(f=>f instanceof File&&f.size>0&&(f.size>maxPhotoBytes||!['image/jpeg','image/png','image/webp'].includes(f.type))))done(mode,id,'variants_photo')
+ // Preflight avoids uploading duplicates; the unique index remains the atomic race guard.
+ const existing=await db.from('fivip_store_products').select('sku').eq('store_id',id).in('sku',batch.rows.map(r=>r.sku))
+ if(existing.error||existing.data?.length)done(mode,id,'variants_error')
+ const images=new Map<number,string|null>()
+ try{for(let i=0;i<colors.length;i++)images.set(colors[i],await upload(db,id,files[i]))}catch{done(mode,id,'variants_photo')}
+ const rows=batch.rows.map(({colorIndex,...row})=>({...row,image_path:images.get(colorIndex)??null}))
+ const r=await db.rpc('fivip_store_create_variants',{p_store:id,p_rows:rows,p_wholesale_currency:batch.wholesaleCurrency})
+ if(r.error||r.data!==rows.length)done(mode,id,'variants_error')
+ revalidatePath('/tienda/'+current.data.slug)
+ revalidatePath(base(mode)+'/mayorista')
+ done(mode,id,'variants_saved')
 }
