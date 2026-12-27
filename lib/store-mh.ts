@@ -53,3 +53,7 @@ export function mhCodeFromFilename(filename:string){
 export function isMhJpeg(bytes:Uint8Array){
  return bytes.length>=4&&bytes.length<=mhPhotoBytes&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255&&bytes[bytes.length-2]===255&&bytes[bytes.length-1]===217
 }
+
+// Public supplier URLs are for the admin's private review, never for customer publication.
+export const mhReferencePhotoUrl=/^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{20,100}=w400$/
+export function mhReferencePhoto(value:string|null|undefined){return value&&mhReferencePhotoUrl.test(value)?value:null}
