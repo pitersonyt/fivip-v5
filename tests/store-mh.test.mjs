@@ -26,3 +26,9 @@ test('supplier catalog is admin private and separate from store products',()=>{
  assert.match(sql,/PRIMARY KEY \(category,source_code\)/)
  assert.doesNotMatch(sql,/INSERT INTO public.fivip_store_products|SECURITY DEFINER/)
 })
+
+test('preserves supplier labels containing spaces, plus signs and unusual punctuation',()=>{
+ const rows=parseMhSnapshot('BLANCO + AZUL | M\n2#N3000} | S,M,L,XL\n2#ZGK0469 (3) | S','regular')
+ assert.deepEqual(rows.map(r=>r.source_code),['BLANCO + AZUL','2#N3000}','2#ZGK0469 (3)'])
+ assert.equal(parseMhSnapshot('<script>|S','regular'),null)
+})

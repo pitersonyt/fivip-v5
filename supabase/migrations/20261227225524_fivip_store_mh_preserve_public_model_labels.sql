@@ -1,0 +1,1 @@
+ALTER TABLE public.fivip_store_mh_catalog DROP CONSTRAINT fivip_store_mh_catalog_source_code_check, ADD CONSTRAINT fivip_store_mh_catalog_source_code_check CHECK (source_code ~ '^[A-Za-z0-9][A-Za-z0-9#._/ +(){}-]{0,79}$' AND source_code=trim(source_code));

@@ -3,7 +3,7 @@ export const mhCategories={regular:'Regular Fit',slim:'Slim Fit',boxy:'Boxy Fit'
 export type MhCategory=keyof typeof mhCategories
 export const mhSizes=['S','M','L','XL'] as const
 export type MhSize=typeof mhSizes[number]
-export const mhCode=/^[A-Za-z0-9][A-Za-z0-9#._/-]{0,79}$/
+export const mhCode=/^[A-Za-z0-9][A-Za-z0-9#._/ +(){}-]{0,79}$/
 export function parseMhSnapshot(input:string,category:string){
  if(!Object.hasOwn(mhCategories,category)||input.length>100000)return null
  const lines=input.trim().split(/\r?\n/).filter(s=>s.trim())
@@ -34,4 +34,11 @@ export function parseMhTariff(form:FormData):MhTariff|null{
 export function mhUnitCost(t:MhTariff,tier:typeof mhTierKeys[number],size:MhSize,heavy:boolean|null,long:boolean|null){
  if(heavy===null||long===null)return null
  return Math.round((Number(t[tier])+(size==='XL'?Number(t.xl_extra):0)+(heavy?Number(t.gramaje_extra):0)+(long?Number(t.manga_extra):0))*100)/100
+}
+
+// A visible color label is a suggestion, never a confirmed design or translation.
+export function mhColorSuggestion(category:string,code:string){
+ if(category==='boxy'&&code.startsWith('BASIC '))return code.slice(6)
+ if(category==='slim'&&/^(BLANCO|CHOCOLATE|GRIS|NEGRO|SILK)(?:[ A-Z+]+)?$/.test(code))return code
+ return ''
 }
