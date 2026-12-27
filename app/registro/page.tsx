@@ -1,7 +1,7 @@
 
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   UserPlus,
@@ -148,6 +148,9 @@ export default function RegistroPage() {
 
   const [state, formAction, pending] =
     useActionState(registerCustomer, initialState)
+  const [referral,setReferral]=useState('')
+  useEffect(()=>{const ref=new URLSearchParams(window.location.search).get('ref')??'';if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ref))setReferral(ref)},[])
+
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-[#101010] px-4 py-8 text-white">
@@ -186,7 +189,7 @@ export default function RegistroPage() {
 
               </div>
 
-              <form action={formAction} className="space-y-4">
+              <form action={formAction} className="space-y-4"><input type="hidden" name="referral" value={referral}/>{referral&&<p className="text-sm text-[#D4AF37]">Invitación FIVIP recibida</p>}
 
                 <div>
                   <label htmlFor="full_name" className="mb-2 block text-sm text-[#D4AF37]">

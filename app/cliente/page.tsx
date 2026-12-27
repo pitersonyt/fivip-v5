@@ -279,6 +279,8 @@ const remainingDays = validExpiry
           <a href="https://wa.me/51903471428" target="_blank" rel="noopener noreferrer" className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-[#D4AF37]/50 px-3 py-2 font-semibold text-[#D4AF37]">Contactar por WhatsApp</a>
         </section>
         <footer id="cuenta" className="mt-10 border-t border-zinc-800 pt-6">
+          <a href="/cliente/historial" className="flex items-center justify-between rounded-xl border border-zinc-700 p-4"><span>Historial de mis servicios</span><span className="text-[#D4AF37]">Ver historial →</span></a>
+          <a href="/cliente/referidos" className="flex items-center justify-between rounded-xl border border-zinc-700 p-4"><span>Invitar amigos</span><span className="text-[#D4AF37]">Referidos →</span></a>
           <a href="/cliente/cuenta" className="flex items-center justify-between rounded-xl border border-zinc-700 p-4"><span>Mi cuenta</span><span className="text-[#D4AF37]">Ver perfil →</span></a>
           <p className="mt-6 text-center text-xs text-zinc-500">FIVIP PRO V6 - SUPER APP</p>
         </footer>

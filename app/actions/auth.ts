@@ -88,6 +88,9 @@ export async function signIn(
     redirect('/empresa')
   }
 
+  const {data:currentUser}=await supabase.auth.getUser()
+  const referral=currentUser.user?.user_metadata?.referral_code
+  if(typeof referral==='string'&&/^[0-9a-f-]{36}$/i.test(referral))await supabase.rpc('fivip_claim_referral',{p_code:referral})
   redirect(safeShipmentPaymentLink(next,'customer')??safeFazzilLink(next,'customer')??'/cliente')
 }
 
@@ -165,12 +168,14 @@ export async function registerCustomer(
     }
   }
 
+  const referral=String(formData.get("referral")??"")
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
       data: {
-        full_name: fullName
+        full_name: fullName,
+        referral_code: /^[0-9a-f-]{36}$/i.test(referral)?referral:undefined
       }
     }
   })
@@ -270,6 +275,8 @@ export async function verifyCustomerCode(
   if (agents.length > 0) {
     redirect('/agente')
   }
+  const referral=data.user?.user_metadata?.referral_code
+  if(typeof referral==='string'&&/^[0-9a-f-]{36}$/i.test(referral))await supabase.rpc('fivip_claim_referral',{p_code:referral})
   redirect('/cliente')
 }
 

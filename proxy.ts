@@ -92,7 +92,7 @@ if (isAuthConfirm || isRegister || isRecovery) {
 }
 
   // Customer screens are explicitly allowlisted; permissions are also checked on each page.
-  const isClientRoute = ['/cliente','/cliente/remesas','/cliente/encomiendas','/cliente/solicitudes','/cliente/tasas','/cliente/cuenta','/cliente/membresia','/cliente/fazzil','/cliente/fazzil/acceso'].includes(pathname)
+  const isClientRoute = ['/cliente','/cliente/remesas','/cliente/encomiendas','/cliente/solicitudes','/cliente/tasas','/cliente/cuenta','/cliente/membresia','/cliente/fazzil','/cliente/fazzil/acceso','/cliente/historial','/cliente/referidos'].includes(pathname)
 
   if (!user || userError) {
     if (isLogin) return response
@@ -174,7 +174,7 @@ if (isAuthConfirm || isRegister || isRecovery) {
 
   // Only existing principal-company screens with their own server-side checks.
   const principalManager = companies.some(c => c.company_id === '4b3e0add-49d9-4657-9952-2ba6c3ee3c7a' && c.can_operate === true && ['owner', 'admin'].includes(c.company_role))
-  const operationalRoutes = ['/empresa/comisiones','/empresa/billeteras','/empresa/deudas','/empresa/gastos','/empresa/finanzas','/empresa/remesas','/empresa/remesas/nueva','/empresa/remesas/historial','/empresa/remesas/solicitudes']
+  const operationalRoutes = ['/empresa/comisiones','/empresa/billeteras','/empresa/deudas','/empresa/gastos','/empresa/finanzas','/empresa/remesas','/empresa/remesas/nueva','/empresa/remesas/historial','/empresa/remesas/solicitudes','/empresa/control','/empresa/control/operaciones']
   const isRemittanceDetail = /^\/empresa\/remesas\/historial\/(gestion|comprobante)\/[0-9a-f-]{36}$/i.test(pathname)
   const isOperationalRoute = principalManager && (operationalRoutes.includes(pathname) || isRemittanceDetail)
   if (pathname === '/empresa' || isOwnRatesRoute || isOperationalRoute) {

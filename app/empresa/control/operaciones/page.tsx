@@ -1,0 +1,23 @@
+import {redirect} from 'next/navigation'
+import {createClient} from '@/lib/supabase/server'
+export const dynamic='force-dynamic'
+const company='4b3e0add-49d9-4657-9952-2ba6c3ee3c7a'
+const card='rounded-xl border border-zinc-700 bg-[#181818] p-4'
+const money=(x:unknown)=>x==null?'Sin valorar':Number(x).toLocaleString('es-PE',{maximumFractionDigits:4,minimumFractionDigits:2})
+type Summary={label:string;start_day:string;end_day:string;completed:number;valued:number;profit:number|null}
+type TV={provider:string;accounts:number;cost:number;revenue:number;margin:number}
+export default async function Page(){
+ const db=await createClient();if(!db)redirect('/login')
+ const {data:{user}}=await db.auth.getUser();if(!user)redirect('/login')
+ const access=await db.rpc('fivip_can_manage_company',{p_company_id:company});if(access.error||access.data!==true)redirect('/empresa')
+ const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
+ const [summary,audit]=await Promise.all([db.rpc('fivip_operations_summary',{p_company_id:company,p_day:day}),db.from('fivip_operation_audit').select('id,entity_id,entity_type,actor_id,changed_at,before_status,after_status,before_amount,after_amount').eq('company_id',company).order('changed_at',{ascending:false}).limit(100)])
+ const rows:Summary[]=summary.data?.remittances??[],tv:TV[]|null=summary.data?.fazzil??null
+ return <main className="min-h-dvh bg-[#101010] p-4 text-white"><div className="mx-auto max-w-5xl space-y-4">
+ <a href="/empresa/control" className="text-[#D4AF37]">← Centro de control</a><h1 className="text-2xl font-bold">Control de operaciones</h1>
+ <section className={card}><h2 className="mb-3 font-bold">Remesas · comparación de resultados (USDT)</h2>{summary.error?<p role="alert">No se pudo cargar el resumen.</p>:<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{rows.map(r=><div className="rounded-lg border border-zinc-700 p-3" key={r.label}><p>{r.label}</p><p className="text-xs text-zinc-400">{r.start_day} – {r.end_day}</p><p className="my-2 text-xl font-bold text-[#D4AF37]">{money(r.profit)}</p><p className="text-sm">{r.valued}/{r.completed} operaciones valoradas</p>{r.valued!==r.completed&&<p className="text-amber-300 text-xs">Resultado parcial</p>}</div>)}</div>}<p className="mt-3 text-xs text-zinc-400">Solo movimientos confirmados valorados; no incluye gastos y costos externos sin registrar. El mes actual puede estar incompleto.</p></section>
+ {tv!==null&&<section className={card}><h2 className="font-bold">FAZZIL TV · margen bruto del mes (USD)</h2><p className="my-2 text-xs text-zinc-400">Solo activaciones confirmadas con pago verificado y cuenta asignada. Ingreso según precio USD del plan; no es conversión del abono real. Excluye beneficios gratuitos, gastos y diferencias de cambio.</p>{tv.length===0?<p>Sin activaciones pagadas valorables.</p>:tv.map(t=><div className="mt-3 grid gap-2 rounded-lg border border-zinc-700 p-3 sm:grid-cols-4" key={t.provider}><strong>{t.provider} · {t.accounts}</strong><span>Ingreso {money(t.revenue)}</span><span>Costo {money(t.cost)}</span><span className="text-[#D4AF37]">Margen {money(t.margin)}</span></div>)}</section>}
+ <section className={card}><h2 className="font-bold">Auditoría de remesas</h2><p className="my-2 text-xs text-zinc-400">Últimos 100 eventos desde la activación. Incluye cambios de estado o importe; no se guardan documentos ni contraseñas.</p>{audit.error?<p>No se pudo consultar auditoría.</p>:!audit.data?.length?<p>Sin eventos nuevos.</p>:audit.data.map(r=><article key={r.id} className="border-t border-zinc-700 py-3"><p className="text-xs text-zinc-400">{new Date(r.changed_at).toLocaleString('es-PE',{timeZone:'America/Lima'})} · {r.entity_type==='fivip_remittances'?'Remesa':'Solicitud'}</p><p>{r.before_status??'Creación'} → {r.after_status} · {r.before_amount??'—'} → {r.after_amount}</p><p className="break-all text-xs text-zinc-400">Operación: {r.entity_id} · Actor: {r.actor_id??'Sistema'}</p></article>)}</section>
+ <section className={card}><h2 className="font-bold">Resumen diario y respaldo</h2><p className="mt-2 text-sm text-zinc-300">Resumen del día anterior programado a las 9:00 a. m. (Lima), en notificaciones de administración.</p><p className="mt-3 text-sm text-amber-300">Respaldo externo y restauración: todavía sin verificar. No se ha activado un plan de pago.</p><a href="https://supabase.com/dashboard/project/xrfaegbburrdadbrazxf/database/backups" target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-[#D4AF37] underline">Administrar respaldos en Supabase</a></section>
+ </div></main>
+}
