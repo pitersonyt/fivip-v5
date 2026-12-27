@@ -14,6 +14,7 @@ export async function configureWholesale(form:FormData){
  const db=await dbSession(),id=v(form,'product'),store=v(form,'store'),enabled=v(form,'enabled')==='true',p=v(form,'price'),s=v(form,'suggested'),c=v(form,'currency')
  if(!storeUUID.test(id)||!storeUUID.test(store)||(enabled&&(!price(p)||!price(s)||!currency(c))))done('admin',store,'invalid')
  const r=await db.rpc('fivip_store_wholesale_config_v2',{p_product:id,p_enabled:enabled,p_price:enabled?Number(p):null,p_suggested:enabled?Number(s):null,p_currency:enabled?c:null})
+ if(v(form,'return_inventory')==='true'){revalidatePath('/tienda');revalidatePath('/empresa/tienda');revalidatePath('/empresa/tienda/mayorista');redirect('/empresa/tienda?'+new URLSearchParams({tienda:store,resultado:r.error||r.data!==true?'wholesale_error':'saved'}))}
  done('admin',store,r.error||r.data!==true?'error':'saved')
 }
 export async function setWholesaleOffer(mode:Mode,form:FormData){
