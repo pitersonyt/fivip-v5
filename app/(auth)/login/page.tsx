@@ -35,7 +35,7 @@ const services = [
 
 export default async function LoginPage({searchParams}:{searchParams:Promise<{next?:string}>}) {
   const params=await searchParams
-  const next=safeShipmentPaymentLink(params.next)??safeFazzilLink(params.next)
+  const next=(typeof params.next==='string'&&/^\/tienda\/[a-z0-9][a-z0-9-]{2,39}$/.test(params.next)?params.next:null)??safeShipmentPaymentLink(params.next)??safeFazzilLink(params.next)
   return (
     <main className="fivip-responsive fivip-installed-screen min-h-dvh bg-[#101010] text-white">
 

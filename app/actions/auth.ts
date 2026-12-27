@@ -91,7 +91,7 @@ export async function signIn(
   const {data:currentUser}=await supabase.auth.getUser()
   const referral=currentUser.user?.user_metadata?.referral_code
   if(typeof referral==='string'&&/^[0-9a-f-]{36}$/i.test(referral))await supabase.rpc('fivip_claim_referral',{p_code:referral})
-  redirect(safeShipmentPaymentLink(next,'customer')??safeFazzilLink(next,'customer')??'/cliente')
+  redirect((typeof next==='string'&&/^\/tienda\/[a-z0-9][a-z0-9-]{2,39}$/.test(next)?next:null)??safeShipmentPaymentLink(next,'customer')??safeFazzilLink(next,'customer')??'/cliente')
 }
 
 export async function signOut() {

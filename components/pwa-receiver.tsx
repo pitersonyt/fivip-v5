@@ -4,7 +4,7 @@ import {captureInstallPrompt,markAppInstalled} from '@/lib/pwa-install'
 import {FIVIP_WORKER_PATH} from '@/lib/pwa-config'
 import {safeFazzilLink} from '@/lib/fazzil-links'
 import {safeShipmentPaymentLink} from '@/lib/shipment-payment-links'
-const paths=new Set(['/cliente/tasas','/agente/tasas','/agente/comisiones','/empresa/comisiones','/empresa/control/operaciones','/cliente/solicitudes','/cliente/encomiendas','/encomiendas/pre-registros','/empresa/remesas/solicitudes','/entretenimiento/fazzil','/cliente/fazzil','/empresa/deudas','/empresa/billeteras','/agente/billetera','/agente/remesas','/remittances/historial','/clientes','/empresa','/'])
+const paths=new Set(['/cliente/tienda','/agente/tienda/pedidos','/empresa/tienda/pedidos','/cliente/tasas','/agente/tasas','/agente/comisiones','/empresa/comisiones','/empresa/control/operaciones','/cliente/solicitudes','/cliente/encomiendas','/encomiendas/pre-registros','/empresa/remesas/solicitudes','/entretenimiento/fazzil','/cliente/fazzil','/empresa/deudas','/empresa/billeteras','/agente/billetera','/agente/remesas','/remittances/historial','/clientes','/empresa','/'])
 export function PwaReceiver(){
  useEffect(()=>{
   window.addEventListener('beforeinstallprompt',captureInstallPrompt)

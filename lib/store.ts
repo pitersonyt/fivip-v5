@@ -6,7 +6,7 @@ export const storeUUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 export const storeImagePath=/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/
 export type Storefront={id:string;agent_id:string|null;slug:string;name:string;description:string;whatsapp:string|null;logo_path:string|null;published:boolean}
 export type PublicStore=Pick<Storefront,'slug'|'name'|'description'|'logo_path'|'whatsapp'>
-export type Product={id:string;store_id:string;sku:string;name:string;category:string;variant:string;description:string;currency:string;cost:number;price:number;stock:number;fulfillment:'OWN'|'ON_ORDER';active:boolean;image_path:string|null}
+export type Product={id:string;store_id:string;sku:string;name:string;category:string;variant:string;description:string;currency:string;cost:number;price:number;stock:number;reserved?:number;fulfillment:'OWN'|'ON_ORDER';active:boolean;image_path:string|null}
 export type PublicProduct=Pick<Product,'sku'|'name'|'category'|'variant'|'description'|'currency'|'price'|'image_path'>&{availability:'AVAILABLE'|'ON_ORDER'|'SOLD_OUT'}
 export function productMoney(amount:number,currency:string){return Number(amount).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+currency}
 export function storeImageUrl(base:string|undefined,path:string|null){return base&&path&&storeImagePath.test(path)?base+'/storage/v1/object/public/fivip-store-images/'+path:null}

@@ -1,8 +1,9 @@
 import {notFound} from 'next/navigation'
-import {ArrowLeft,Package,Store,Search} from 'lucide-react'
+import {ArrowLeft,Store,Search} from 'lucide-react'
 import {createClient} from '@/lib/supabase/server'
 import {supabaseUrl} from '@/lib/supabase/config'
-import {storeSlug,storeImageUrl,productMoney,storeBase,type PublicProduct,type PublicStore} from '@/lib/store'
+import Cart from '@/components/store/cart'
+import {storeSlug,storeImageUrl,storeBase,type PublicProduct,type PublicStore} from '@/lib/store'
 export const dynamic='force-dynamic'
 type Props={params:Promise<{slug:string}>;searchParams:Promise<{q?:string;categoria?:string}>}
 async function getCatalog(slug:string){if(!storeSlug.test(slug))return null;const db=await createClient();if(!db)return null;const res=await db.rpc('fivip_store_public_catalog',{p_slug:slug});return res.error?null:res.data as {store:PublicStore;products:PublicProduct[]}|null}
@@ -13,10 +14,12 @@ export default async function Page({params,searchParams}:Props){
  const {store,products}=catalog,query=await searchParams,q=(query.q??'').slice(0,100).toLowerCase().trim(),category=(query.categoria??'').slice(0,60)
  const categories=[...new Set(products.map(p=>p.category))],visible=products.filter(p=>(!category||p.category===category)&&(!q||[p.name,p.sku,p.variant,p.category].join(' ').toLowerCase().includes(q)))
  const logo=storeImageUrl(supabaseUrl,store.logo_path)
+ const db=await createClient(),auth=await db?.auth.getUser(),uid=auth?.data.user?.email_confirmed_at?auth.data.user.id:null
+ const profile=uid?await db?.from('customer_profiles').select('id').eq('id',uid).maybeSingle():null
  return <main className="min-h-dvh bg-[#101010] p-4 text-white sm:p-8"><div className="mx-auto max-w-6xl space-y-5">
  <a href="/tienda" className="inline-flex items-center gap-2 text-[#D4AF37] text-sm"><ArrowLeft size={17}/> Todas las tiendas</a>
  <header className="flex items-center gap-4 rounded-3xl border border-[#D4AF37]/40 bg-gradient-to-br from-[#302718] to-[#181818] p-5 sm:p-8"><div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-zinc-800">{logo?<img src={logo} alt="" className="h-full w-full object-cover"/>:<Store className="text-[#D4AF37]" size={36}/>}</div><div><h1 className="text-2xl font-bold sm:text-4xl">{store.name}</h1>{store.description&&<p className="mt-2 text-zinc-300">{store.description}</p>}</div></header>
  <form className="flex flex-wrap gap-2"><input name="q" defaultValue={query.q?.slice(0,100)??''} placeholder="Buscar producto" className="min-w-40 flex-1 rounded-lg border border-zinc-700 bg-[#181818] p-3"/><select name="categoria" defaultValue={category} aria-label="Categoría" className="rounded-lg border border-zinc-700 bg-[#181818] p-3"><option value="">Todas las categorías</option>{categories.map(cat=><option key={cat}>{cat}</option>)}</select><button className="rounded-lg bg-[#D4AF37] px-4 font-bold text-black" aria-label="Buscar"><Search size={20}/></button></form>
- {!visible.length?<p className="rounded-2xl border border-zinc-700 bg-[#181818] p-6 text-zinc-300">{products.length?'No hay coincidencias.':'Esta tienda aún no ha publicado productos.'}</p>:<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{visible.map(p=>{const image=storeImageUrl(supabaseUrl,p.image_path),available=p.availability==='AVAILABLE',byOrder=p.availability==='ON_ORDER';const contact=store.whatsapp&&p.availability!=='SOLD_OUT'?'https://wa.me/'+store.whatsapp+'?text='+encodeURIComponent('Hola, quisiera consultar '+p.name+' ('+p.sku+(p.variant?' · '+p.variant:'')+') de '+store.name):null;return <article key={p.sku} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-[#181818]"><div className="aspect-square bg-[#242424]">{image?<img src={image} alt={p.name} className="h-full w-full object-cover" loading="lazy"/>:<div className="flex h-full items-center justify-center text-zinc-500"><Package size={42}/></div>}</div><div className="flex flex-1 flex-col gap-2 p-3"><span className={'self-start rounded-full px-2 py-1 text-xs '+(available?'bg-green-900/50 text-green-200':byOrder?'bg-amber-900/50 text-amber-200':'bg-zinc-800 text-zinc-400')}>{available?'Disponible':byOrder?'Por encargo':'Agotado'}</span><h2 className="font-semibold break-words">{p.name}</h2><p className="text-xs text-zinc-400">{p.variant||p.category} · {p.sku}</p>{p.description&&<p className="text-xs text-zinc-300">{p.description}</p>}<p className="mt-auto text-lg font-bold text-[#D4AF37]">{productMoney(p.price,p.currency)}</p>{contact?<a href={contact} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#D4AF37] p-2 text-center text-sm font-bold text-black">Consultar</a>:<span className="rounded-lg border border-zinc-700 p-2 text-center text-xs text-zinc-400">{p.availability==='SOLD_OUT'?'No disponible':'Contacto no configurado'}</span>}</div></article>})}</div>}
- <p className="text-center text-xs text-zinc-500">Consulta directamente con el vendedor. Esta página no realiza cobros ni reserva stock.</p></div></main>
+ <Cart store={store} products={products} visible={visible} base={supabaseUrl} canBuy={!!profile?.data}/>
+ </div></main>
 }

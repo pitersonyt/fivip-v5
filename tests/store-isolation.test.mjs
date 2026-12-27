@@ -40,5 +40,5 @@ test('catalog image paths are scoped with bounded size and do not accept arbitra
 })
 test('no orders or financial operations created in first phase',()=>{
  assert.doesNotMatch(sql,/INSERT INTO public\.(fivip_remittances|fivip_bank_transactions|fivip_store_orders)/)
- assert.match(read('app/tienda/[slug]/page.tsx'),/no realiza cobros ni reserva stock/)
+ assert.match(read('app/tienda/[slug]/page.tsx'),/<Cart /)
 })
