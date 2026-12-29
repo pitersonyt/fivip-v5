@@ -14,7 +14,7 @@ export async function importMhSnapshot(form:FormData){
  if(!rows||form.get('verified')!=='on')redirect(path+'?resultado=invalid')
  const result=await db.from('fivip_store_mh_catalog').upsert(rows,{onConflict:'category,source_code'})
  if(result.error)redirect(path+'?resultado=error')
- revalidatePath(path)
+ revalidatePath(path);revalidatePath(path+'/vista');revalidatePath(path+'/editor')
  redirect(path+'?'+new URLSearchParams({category,resultado:'saved',count:String(rows.length)}))
 }
 
@@ -28,15 +28,15 @@ export async function saveMhTariff(form:FormData){
  const db=await adminDb(),values=parseMhTariff(form)
  if(!values)redirect(path+'?resultado=invalid')
  const r=await db.from('fivip_store_mh_tariffs').update(values).eq('id',true).select('id').single()
- revalidatePath(path);redirect(path+'?resultado='+(r.error?'error':'tariff_saved'))
+ revalidatePath(path);revalidatePath(path+'/vista');revalidatePath(path+'/editor');redirect(path+'?resultado='+(r.error?'error':'tariff_saved'))
 }
 export async function saveMhModel(form:FormData){
  const db=await adminDb(),v=(k:string)=>String(form.get(k)??'').trim()
  const category=v('category'),source_code=v('source_code'),model_code=v('model_code'),color=v('color'),heavy=v('gramaje'),long=v('manga')
  if(!Object.hasOwn(mhCategories,category)||!mhCode.test(source_code)||!model_code||model_code.length>40||!color||color.length>40||!['yes','no','unknown'].includes(heavy)||!['yes','no','unknown'].includes(long)||form.get('verified')!=='on')redirect(path+'?resultado=invalid')
  const bool=(s:string)=>s==='unknown'?null:s==='yes'
- const r=await db.from('fivip_store_mh_catalog').update({model_code,color,gramaje_20_01:bool(heavy),manga_larga:bool(long)}).eq('category',category).eq('source_code',source_code).select('source_code').single()
- revalidatePath(path);redirect(path+'?'+new URLSearchParams({category,q:source_code,resultado:r.error?'error':'model_saved'}))
+ const r=await db.from('fivip_store_mh_catalog').update({model_code,color,is_cover:false,gramaje_20_01:bool(heavy),manga_larga:bool(long)}).eq('category',category).eq('source_code',source_code).select('source_code').single()
+ revalidatePath(path);revalidatePath(path+'/vista');revalidatePath(path+'/editor');redirect(path+'?'+new URLSearchParams({category,q:source_code,resultado:r.error?'error':'model_saved'}))
 }
 
 export async function saveMhPhoto(form:FormData):Promise<{ok:boolean;skipped?:boolean;message:string}>{
@@ -56,6 +56,18 @@ export async function saveMhPhoto(form:FormData):Promise<{ok:boolean;skipped?:bo
  const saved=await update.select('source_code').maybeSingle()
  if(saved.error||!saved.data){await storage.remove([objectPath]);return bad('El registro cambió o no se pudo asociar. Intenta nuevamente.')}
  if(previous&&mhPhotoPath.test(previous))await storage.remove([previous])
- revalidatePath(path)
+ revalidatePath(path);revalidatePath(path+'/vista');revalidatePath(path+'/editor')
  return {ok:true,message:'Foto guardada.'}
+}
+
+export async function editMhCatalog(input:{action:string;category:string;codes:string[];model?:string;colors?:Record<string,string>;cover?:string;verified?:boolean}):Promise<{ok:boolean;message:string}>{
+ const db=await adminDb()
+ const bad=(message:string)=>({ok:false,message})
+ if(!input||!['group','ungroup','hide','show','cover','add'].includes(input.action)||!Object.hasOwn(mhCategories,input.category)||!Array.isArray(input.codes)||input.codes.length<1||input.codes.length>100||new Set(input.codes).size!==input.codes.length||input.codes.some(c=>typeof c!=='string'||c!==c.trim()||!mhCode.test(c)))return bad('Selección inválida.')
+ if(input.action==='group'&&(input.verified!==true||typeof input.model!=='string'||!input.model.trim()||input.model.trim().length>40||input.codes.some(c=>typeof input.colors?.[c]!=='string'||!input.colors[c].trim()||input.colors[c].trim().length>40)))return bad('Confirma el modelo y cada color.')
+ const colors=input.action==='group'?Object.fromEntries(input.codes.map(c=>[c,input.colors![c].trim()])):{}
+ const r=await db.rpc('fivip_mh_edit_catalog',{p_action:input.action,p_category:input.category,p_codes:input.codes,p_model:input.action==='group'?input.model!.trim():null,p_colors:colors,p_cover:input.action==='group'&&input.cover?input.cover:null})
+ if(r.error)return bad(r.error.code==='P0001'?r.error.message:'No se pudo guardar. Actualiza e intenta nuevamente.')
+ revalidatePath(path);revalidatePath(path+'/vista');revalidatePath(path+'/editor')
+ return {ok:true,message:'Cambios guardados · '+r.data+' referencia(s).'}
 }
