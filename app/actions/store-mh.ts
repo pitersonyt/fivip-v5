@@ -71,3 +71,12 @@ export async function editMhCatalog(input:{action:string;category:string;codes:s
  revalidatePath(path);revalidatePath(path+'/vista');revalidatePath(path+'/editor')
  return {ok:true,message:'Cambios guardados · '+r.data+' referencia(s).'}
 }
+
+export async function setMhBrand(input:{category:string;codes:string[];brand:string}):Promise<{ok:boolean;message:string}>{
+ const db=await adminDb()
+ if(!input||!Object.hasOwn(mhCategories,input.category)||typeof input.brand!=='string'||input.brand.trim().length>60||!Array.isArray(input.codes)||input.codes.length<1||input.codes.length>100||new Set(input.codes).size!==input.codes.length||input.codes.some(c=>typeof c!=='string'||c!==c.trim()||!mhCode.test(c)))return {ok:false,message:'Selección o marca inválida.'}
+ const r=await db.rpc('fivip_mh_set_brand',{p_category:input.category,p_codes:input.codes,p_brand:input.brand.trim().toUpperCase()})
+ if(r.error)return {ok:false,message:r.error.code==='P0001'?r.error.message:'No se pudo asignar la marca.'}
+ revalidatePath(path);revalidatePath(path+'/vista');revalidatePath(path+'/editor')
+ return {ok:true,message:'Marca guardada · '+r.data+' referencia(s).'}
+}

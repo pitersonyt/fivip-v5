@@ -57,3 +57,6 @@ export function isMhJpeg(bytes:Uint8Array){
 // Public supplier URLs are for the admin's private review, never for customer publication.
 export const mhReferencePhotoUrl=/^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{20,100}=w400$/
 export function mhReferencePhoto(value:string|null|undefined){return value&&mhReferencePhotoUrl.test(value)?value:null}
+
+export const mhBrandPresets=['NIKE','ADIDAS','OAKLEY','PUMA','LACOSTE','TOMMY HILFIGER','CALVIN KLEIN','HUGO BOSS','REEBOK','UNDER ARMOUR','SIN MARCA'] as const
+export function mhBrandLabel(brand:string){return brand?({'NIKE':'Nike','ADIDAS':'Adidas','OAKLEY':'Oakley','PUMA':'Puma','LACOSTE':'Lacoste','TOMMY HILFIGER':'Tommy Hilfiger','CALVIN KLEIN':'Calvin Klein','HUGO BOSS':'Hugo Boss','REEBOK':'Reebok','UNDER ARMOUR':'Under Armour','SIN MARCA':'Sin marca'} as Record<string,string>)[brand]??brand:'Sin clasificar'}
